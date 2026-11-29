@@ -69,6 +69,9 @@ li { margin-bottom: .6rem; }
 <h3>DexLink：用手與物體的互動模板串出靈巧操作</h3>
 <p>Jia Deng 團隊：給定任務 waypoint，把靜態的手與物體互動模板 retarget 到目標物體上，串成近似的參考軌跡，再用 residual RL 在模擬裡練成閉迴路策略。不需要物體專屬的人類示範，效能就能追上 dense reference tracking 的方法，模板也能跨尺度、跨實例、跨類別轉移。<a href="https://arxiv.org/abs/2611.34936">arXiv:2611.34936</a></p>
 
+<h3>ArtLang-4D：用「關節狀態」而不是影片時間來索引語言場</h3>
+<p>Ravi Ramamoorthi 等人：「拉得最開的那個抽屜」「門開一半」這類描述跟物體狀態有關，3D 語言場分不出來，4D 語言場又以影片時間為索引，沒有運動學意義。ArtLang-4D 從單支 RGB-D 影片重建關節物體，自動找出 screw joint，並把語言場改成以正規化的關節狀態 t 來索引；查詢時同時回傳部件和它所描述的狀態，指令則只沿著恢復出來的關節移動該部件。在 Articulate-100 的 100 個物體上，關節與部件幾何都比基線準。<a href="https://arxiv.org/abs/2611.33511">arXiv:2611.33511</a></p>
+
 <h2>新聞與討論</h2>
 
 <h3>超過一半的 WordPress 網站，一月時會跑在已停止支援的 PHP 上</h3>
@@ -85,6 +88,9 @@ li { margin-bottom: .6rem; }
 
 <h3>Disk Utility 需要一點愛</h3>
 <p>The Eclectic Light Company 抱怨 macOS 的 Disk Utility 幾乎每一版都有 bug。最新的是 Golden Gate 27.2：建立空白磁碟映像時，改了大小再換格式，大小會被重設成 100 MB，而且觸控板會被鎖住，只能按 Tab 解開。作者推測和 27.2 新加的 Sidecar 與觸控螢幕支援有關，並說 27.3 看起來會修掉鎖死的問題，但大小被重設的 bug 會留著。<a href="https://eclecticlight.co/2026/11/28/disk-utility-needs-loving-care-and-attention/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50678153">HN 討論</a></p>
+
+<h3>一台 50 英鎊的 FM 合成器，社群做出 277 個韌體</h3>
+<p>M-Vave FM-1 是一台手機大小、主打重現 Yamaha DX7 音色的 27 鍵合成器，2026 年 6 月上市。社群很快拆機、逆向韌體和網頁安裝程式，先後出現開源的 Felucca（附瀏覽器模擬器）和 SLOOP（把它變成四軌 groovebox，3 個合成器軌、153 種音色、37 組鼓組），The Firmware Hub 現在列了 277 個韌體。廠商的回應是提供工具和文件支持社群，而不是發律師信。作者也提醒：不少韌體是 AI 生成的換皮版本，有的把機型代碼寫死，刷錯型號會出問題。<a href="https://www.hashbangcode.com/article/m-vave-fm-1-fm-synthesizer-and-success-open-source">原文</a>｜<a href="https://news.ycombinator.com/item?id=50629853">HN 討論</a>。留言補充這是整個音訊硬體圈的趨勢：Akai 開放 MPC、Erica Synths 公開 LXR 鼓機原始碼，Synthstrom Deluge 開源後多年來持續有社群更新。</p>
 
 <h3>輕鬆一下：吳郭魚其實有兩副下顎</h3>
 <p>慈鯛科（包括吳郭魚）在喉嚨裡演化出第二副「咽頜」，可以把獵物往深處拖，這可能也是牠們什麼都能吃的原因之一。同樣的結構在哺乳類身上變成了舌骨，是人體唯一不和其他骨頭直接相連的骨頭。作者的結論：如果你怕《大白鯊》，那吳郭魚在科學上應該可怕兩倍。<a href="https://signoregalilei.com/2026/11/01/tilapia-are-multi-jawed-monsters/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50642567">HN 討論</a></p>
