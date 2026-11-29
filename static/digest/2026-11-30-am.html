@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-11-30（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-11-30（週一）</h1>
+<p><b>今日導讀</b>：感恩節週末 arXiv 沒有新的列表，今天改從上週還沒讀到的論文裡挑。三篇深度閱讀剛好都在講「不要用比需要的更多的東西」：MEMO 讓每顆 Gaussian 自己帶完整的時間軌跡，不再靠固定網格抽 mesh；LiveVAE 發現 video VAE 其實只看鄰近區域，用 window attention 換掉整套卷積；SOLVE 則把機器人示範壓成每次抓放只要五、六個 keypose，讓 LLM agent 直接寫姿態。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. MEMO：讓動態場景的每一幀都有一個 mesh</h3>
+<p><a href="https://arxiv.org/abs/2611.34939">arXiv:2611.34939</a>｜cs.CV｜University of Washington、University of Michigan（Roy Or-El、Jeong Joon Park、Ira Kemelmacher-Shlizerman）</p>
+<p><b>問題</b>：現在的 dynamic Gaussian splatting（4DGS、Deformable-3DGS、SC-GS、FreeTimeGS……）只為外觀最佳化，沒有任何表面表示。要拿 mesh，只能事後從很多視角 render depth，做 TSDF fusion 再跑 marching cubes；floater 一多，表面就又髒又破。少數能重建動態表面的方法（D-2DGS、DG-Mesh）又都要 foreground mask、只處理單一物體，而且訓練很慢。</p>
+<p><b>方法</b>：核心是一個受 Gaussian process 啟發的 per-Gaussian 運動模型：每顆 Gaussian 的位移和旋轉，都是一組時間軸上的 Gaussian kernel 的加權和。kernel 中心（inducing time）用 sigmoid 限制在各自的 bin 裡，避免擠在一起；兩端再額外各放 kernel 到序列外，讓頭尾幀也是內插而不是外插。因為 kernel 覆蓋整條時間軸，opacity 可以固定不變，每顆 Gaussian 在每一幀都是有效的表面元素（相對地，polynomial 軌跡只在短時間窗內成立，所以別人要讓 opacity 隨時間變化）。幾何沿用 Gaussian Wrapping 的 oriented normal，法向量跟著同一個旋轉增量轉，不用多加參數；抽 mesh 時對 pivot 做 Delaunay 四面體化，在 vacancy field 的 0.5 等值面跑 marching tetrahedra。第二個關鍵是初始化：從每幀的 COLMAP 點雲出發，用 Kalman filter 前後追蹤、Mahalanobis gate 剔除錯配，得到貫穿整段序列的 3D track，再用 GP regression 以閉式解擬合每顆 Gaussian 的權重，大幅快速運動在訓練前就已經對上。loss 是光度 loss 加 RaDe-GS 的 depth-normal consistency 和 Gaussian Wrapping 的 normal alignment，densification 用 Mini-Splatting2 的 4D 版本。</p>
+<p><b>結果</b>：作者自建 Blender-Moments（9 個動畫場景、每幀 50 個訓練視角和 10 個測試視角、任一幀都有 GT mesh）。主要指標是要求位置和法向同時對上的 joint F-score：MEMO 0.556（表面取樣）/ 0.746（測試視角法向），次佳的 DG-Mesh 是 0.410、D-2DGS 是 0.541；normal Chamfer 24.6°，其他方法在 32° 以上。Chamfer distance 則是 D-2DGS 的 0.46 略好於 MEMO 的 0.51，作者也指出 CD 幾乎不懲罰表面雜訊。同一個模型改用 TSDF 抽 mesh，F-score 掉到 0.468，可見表示法和抽取方式各占一半功勞。外觀方面，Blender-Moments PSNR 34.96 最佳，SelfCap PSNR 27.14 最佳，Neural 3D Video 30.74 則略低於 4DGS 的 31.29。訓練時間在 Blender-Moments 上 18 分鐘（A100），DG-Mesh 要 142 分鐘。拿掉軌跡初始化後合成場景 PSNR 從 34.84 掉到 26.88。</p>
+<p><b>限制與疑問</b>：每幀的 mesh 是獨立抽的，相鄰幀不共享頂點，沒有 temporal correspondence；運動依賴初始 track，tracker 漏掉的細長快速部件會糊掉；每顆 Gaussian 都存自己的運動，模型是所有方法裡最大的。實驗是多視角同步相機，單目場景完全沒碰。</p>
+<p><b>為什麼值得看</b>：「每顆 Gaussian 帶一條貫穿全序列的 GP 式軌跡」是個很乾淨的設計，可以直接接到需要每幀幾何的下游任務：物理互動、relighting、或機器人 real-to-sim 的動態資產。可以接著想的是：把 track 初始化換成 learned point tracker（例如 4D 重建模型的輸出），或在 mesh 之間加 correspondence 拿到可以 rig 的序列。</p>
+
+<h3>2. LiveVAE：video VAE 其實只看鄰居，所以用 causal window attention 換掉它</h3>
+<p><a href="https://arxiv.org/abs/2611.34912">arXiv:2611.34912</a>｜cs.CV｜Meituan、Great Bay University GVC Lab、HKUST、University of Macau（通訊作者含 Xiaodong Cun、Yong Zhang）</p>
+<p><b>問題</b>：影片生成走向 causal、few-step（Self Forcing、Rolling Forcing 這一類）之後，延遲瓶頸移到了 VAE。主流 video VAE 用重型 causal 3D 卷積，成本隨解析度快速上升；既有加速方法幾乎都只加速 decoder，但 streaming 編輯、reference-to-video 也需要快速的 encoder。</p>
+<p><b>方法</b>：作者先對 MiniMax-H3 和 Wan2.2 的 VAE 做 effective receptive field 分析（normalized squared input gradient，再用 frame replacement 測試交叉驗證），發現 encoder 和 decoder 的輸入輸出依賴都集中在目標附近：空間上一個小鄰域就占了 95–100% 的 gradient energy，時間上也只靠前幾個 latent frame。於是 LiveVAE 直接在 latent grid 上用對稱的 Transformer：space-to-depth patchify → 12 層 causal window attention（CWA）block → 線性投影，3D RoPE 和底下 DiT 的規格對齊。CWA 拆成逐幀的 2D neighborhood attention，再用 log-sum-exp 重新加權合併成精確的 3D 結果，所以能用現成的 NATTEN 類 kernel；streaming 時每個 block 只保留固定數量的前幾幀 KV cache。訓練分三階段：encoder 在 latent 空間對齊 teacher（L2 加 posterior KL，並且要求凍結的 teacher decoder 解得回來）、decoder 用 teacher encoder 的 latent 做重建、最後聯合微調並加上 Real-ESRGAN U-Net 初始化的判別器（adaptive weight 限制對抗梯度）。推論端另外做了 attention operator fusion、分區 torch.compile，以及 FFN 的 FP8 QAT（最後一層 decoder FFN 不量化，因為輸入超出 FP8 範圍，單層就掉 7 dB 以上）。</p>
+<p><b>結果</b>：在 UltraVideo 的 200 段影片上，H3 版在 480p 到 2160p 四個解析度的 PSNR 都比官方 teacher 高 0.07–0.90 dB；encoder 快 5.2–6.2 倍、decoder 快 3.0–3.3 倍，而 LynnReal-Omni、Solar-X、StreamRender-H3 這些只換 decoder 的方法只有 1.3–1.7 倍。加上推論優化後端到端最高 13.4 倍，PSNR 差距在 0.13 dB 以內。H3 在 480p 的 peak memory 從 8.8 GB 降到 4.4 GB，2160p 只要 14.1 GB（Solar-X 直接 OOM）。只用 480p 和 720p 訓練，就能直接外推到 2160p。生成端：Wan2.2 text-to-video 的 VBench-2.0 總分 0.581 對 0.582；H3 的 CodeVideoBench reference-to-video 總分 84.0 對 84.1。</p>
+<p><b>限制與疑問</b>：LPIPS 仍比 teacher 差（480p 0.054 對 0.041）；H3 text-to-video 的 Human Fidelity 從 0.830 掉到 0.784、Physics 從 0.802 掉到 0.781，人像細節可能是弱點。Wan2.2 原本的 encoder 就快，所以那邊 encoder 只快 1.4–1.6 倍。學生模型有 2B 以上參數，比 TAE 系列大兩個數量級，在邊緣裝置上不一定划算。訓練資料是內部的。</p>
+<p><b>為什麼值得看</b>：對做 interactive world model 或即時影片編輯的人，這篇說明了「VAE 不需要全域時空建模」，而且有 receptive field 分析作為證據，不只是工程上的取巧。可以接著想：同樣的局部性分析能否套在 3D/4D latent（例如 Gaussian 或 point latent 的 tokenizer）上？機器人 world model 的 observation encoder 是否也能用 bounded KV cache 做成真正的 streaming？</p>
+
+<h3>3. SOLVE：示範可以壓成幾個 keypose，所以讓 LLM agent 直接寫 keypose</h3>
+<p><a href="https://arxiv.org/abs/2611.34750">arXiv:2611.34750</a>｜cs.RO / cs.CV｜清華大學電子工程系、NVIDIA</p>
+<p><b>問題</b>：用 frontier multimodal LLM 直接控制機器人的 agent 現在落在兩個極端：step-wise agent 每次呼叫只走一小步，延遲、成本和誤差一起累積；code-as-policy 依賴 primitive library，沒涵蓋到的任務就要人手補，而且只有程式跑完才拿得到回饋。作者問：agent policy 合適的動作粒度到底是多少？</p>
+<p><b>方法</b>：先做資料分析。把 57,534 個成功的 DROID episode 和 RoboDojo 的示範，用 Ramer–Douglas–Peucker 簡化成以直線相連的 keypose（位置線性內插、姿態 slerp，保留每個夾爪事件）。在 2 cm / 10° 的容差下，一次抓或放在 DROID 只需要 6.0 個 keypose（原本 96 個 action），一個 DROID episode 的中位數是 13 個 keypose；超過 91% 的移動距離落在長於 5 cm 的線段上。SOLVE 因此只給 agent 幾個工具：<b>move_eef</b> 一次寫最多 5 個絕對 6-DoF 末端姿態（夾爪「到了才動作」、每個 keypose 可以自訂加減速 ramp），由 motion planner 沿直線執行；<b>query_points</b> 讓 agent 指定幾個像素，取回 3D 座標並標註來源：模擬裡用 plane-induced patch warping 加 NCC 沿 epipolar line 三角化，失敗時退回用桌面高度校正尺度的 Depth Anything 3，實機則用 FoundationStereo 的雙目深度。agent 會依來源決定要不要重測。此外還有離線的自我改進：在和評測不重疊的 layout 上跑 rollout、寫筆記，再把三輪獨立筆記合併成每個任務最多 5 條、至少兩次 rollout 支持的「When 情境：動作」規則。</p>
+<p><b>結果</b>：RoboDojo 官方評測（GPT-6 Astra、加經驗規則）74.5%，比最佳榜上作品 GO-3 Nano Preview 高 18.1 個百分點；同一個模型用 step-wise 方式（RoboProbe）只有 22.5%。沒有示範的 Open 維度 72.8%，VLA 和 world-action model 都沒超過 22.9%。RoboLab（Franka、120 個任務）84.5%，比 SenseNova-RoboRSI 高 27.4 個百分點。平均每個 episode 成本 1.7 美元，step-wise 的 GPT-6 Astra Direct 是 21.1 美元。實機 UR12e 上 16 個 zero-shot 任務成功 75/85（88%），包括間隙 1 mm 的 peg-in-hole、自己拿筆素描，以及和真人下五子棋 10 戰全勝。消融：只換成 sparse keypose 就從 22.9% 到 49.5%，加上 query_points 到 62.2%，合併規則到 68.3%。三角化在被接受的 37% 像素上中位誤差 4.6 mm，單純用射線打桌面是 51.6 mm。</p>
+<p><b>限制與疑問</b>：每次模型呼叫要好幾秒，實機每個 episode 平均 6.6 分鐘；需要力回饋或連續回饋的接觸任務，keypose 做不到（作者建議和 learned low-level policy 結合）。讓筆記一直演化 20 輪，成功率反而在 15 輪後下降、波動很大，所以最後是凍結合併後的規則。結果高度依賴 GPT-6 等級的閉源模型。</p>
+<p><b>為什麼值得看</b>：「SOLVE 寫的 keypose 數量和人類示範需要的數量，rank correlation 0.90」這個觀察很有意思，說明 agent 學到的粒度和人類操作接近。對 VLA 研究者，這也是個警訊：沒有任何機器人訓練的 agent，在 generalization 和 Open 任務上大幅領先。可以接著想：用 keypose 作為 VLA 的中介 action 表示，或把 query_points 這種「agent 主動要深度」的介面接到 3D foundation model 上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>RIPPLE：讓人形機器人在彈跳床上平衡、連跳</h3>
+<p>作者在 MJLab 裡加入 ElasticMembrane（預張力的質點彈簧網格，模擬空間耦合的下陷與回彈），分階段把剛性地面的技能轉到彈性地面，只用本體感覺。MagicBot Z1 zero-shot 部署後能在彈跳床上平衡、連續跳，並從平台走上彈跳床；同一策略能容忍訓練值 0.35 到 2.8 倍的剛度。<a href="https://arxiv.org/abs/2611.34569">arXiv:2611.34569</a></p>
+
+<h3>Nav4Manip：導航和靈巧操作一起演化</h3>
+<p>王鶴（He Wang）團隊的工作：指出導航只走到「一公尺內」對靈巧操作不夠，要精確的底座位置與朝向。導航模型用多任務 co-tuning、rejection sampling fine-tuning 和 RLAIF 三階段訓練，並吃操作端的回饋；操作端則訓練一個 world-action model。另外建立了 Nav-N-Manip benchmark 和成對的導航與操作軌跡資料。<a href="https://arxiv.org/abs/2611.34655">arXiv:2611.34655</a></p>
+
+<h3>MERLoc：用 3DGS 掃描渲染出密集參考影像來做定位</h3>
+<p>Markus Gross、Moritz Bächer 等人把一次 metric 3DGS 掃描，依機器人的形態與相機，離線渲染成密集的參考影像記憶，再依位姿而非外觀檢索參考影像，避開重複結構和人群干擾。在真實資料上，十種 backend 和 split 組合中有九種位置 RMSE 降低 15–60%，在 Jetson Orin NX 上跑 5 Hz。<a href="https://arxiv.org/abs/2611.34932">arXiv:2611.34932</a></p>
+
+<h3>OmniPersist：鏡頭轉開再轉回來，移動的物體還在</h3>
+<p>action-conditioned 影片 world model 的老問題：畫面外的動態物體會變形或消失。這篇在同一個 diffusion model 裡同時生成透視影片和低幀率的全景流，用 Geometric Anchoring 和 Temporal Compensation 連接兩者，不需要額外模型或初始全景輸入，也不限定相機控制的方式。<a href="https://arxiv.org/abs/2611.32473">arXiv:2611.32473</a></p>
+
+<h3>FlipVLA：翻幾個 bit 就能在 VLA 裡植入後門</h3>
+<p>不需要重新訓練，只在 FC-GELU-FC 結構裡找一個 selector channel 和一個下游 amplifier 權重，用有限數量的 bit flip 植入「看到特定物體就出錯」的後門。在 OpenVLA-OFT 和 GR00T N1.7、四個 LIBERO suite 上攻擊成功率 90.22–100%，乾淨場景的任務成功率最多只掉 1.5 個百分點。部署 VLA 的人該注意硬體層級的攻擊面。<a href="https://arxiv.org/abs/2611.33810">arXiv:2611.33810</a></p>
+
+<h3>700 條肌肉的全身動作追蹤，6.3 分鐘訓完</h3>
+<p>把 SuperMimic（透過學到的 world model 反向傳播來訓練追蹤策略）擴展到 MS-Human-700 和 MyoFullBody。訓練配方的改動包括：觀測不含肌肉幾何、資料收集和更新並行、用 Beta 分布的探索雜訊讓激活保持在 [0,1]，以及 50 Hz 控制。單張 RTX 5090 上 6.3 分鐘就達到原論文 3.9 小時的 return（快 37 倍），測試時再用 world model 修正動作，位置誤差再降 26%。<a href="https://arxiv.org/abs/2611.33460">arXiv:2611.33460</a></p>
+
+<h3>DexLink：用手與物體的互動模板串出靈巧操作</h3>
+<p>Jia Deng 團隊：給定任務 waypoint，把靜態的手與物體互動模板 retarget 到目標物體上，串成近似的參考軌跡，再用 residual RL 在模擬裡練成閉迴路策略。不需要物體專屬的人類示範，效能就能追上 dense reference tracking 的方法，模板也能跨尺度、跨實例、跨類別轉移。<a href="https://arxiv.org/abs/2611.34936">arXiv:2611.34936</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>超過一半的 WordPress 網站，一月時會跑在已停止支援的 PHP 上</h3>
+<p>作者整理 WordPress.org 自 2015 年以來的統計：約三分之一的網站已經在 PHP 官方不再修補的版本上，PHP 8.2 在 12 月 31 日結束支援後，比例會到 53%。停止支援四年的 PHP 7.4 仍占 14%，比已經出了兩年的 8.4 還多。主機商可以自己修補舊 PHP，但外掛不會等：WooCommerce、Contact Form 7 已經往新版 PHP 移動，而 WordPress 幾乎所有安全漏洞都出在外掛。<a href="https://adamgreenough.net/blog/wordpress-php-versions/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50683972">HN 討論</a>。HN 上有人補充升級卡關的實際原因：PHP 8.0 有參數預設值順序的 deprecation，8.2 禁止隨意建立 dynamic property，都會弄壞不少舊程式碼。</p>
+
+<h3>重載無人機代替吊車，把 55 噸太陽能板送上屋頂</h3>
+<p>在 Bentley Motors 位於 Crewe 的塗裝廠，屋頂承重不允許整盤（36 片、接近一噸）板子直接放上去。AutoSpray Systems 的重載無人機改成在地面裝載區和屋頂接收區之間來回，每趟兩片 27.3 kg 的面板，「just-in-time」地交給安裝人員。依這些數字推算大約是上千趟飛行。<a href="https://www.constructionenquirer.com/2026/11/23/heavy-lift-drones-deliver-55-tonnes-of-solar-panels-to-live-site/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50687944">HN 討論</a>。留言裡有人提到下一個瓶頸其實是安裝本身，這倒是 humanoid 和移動操作可以接手的題目。</p>
+
+<h3>Rust 的新 trait solver 要在 1.102 上線，效能是最後的大魔王</h3>
+<p>這是一場 EuroRust 2026 演講的文字版，從零開始解釋 trait solver 是什麼、為什麼它像 Prolog，以及從 2015 年的 Chalk 到 2022 年開始的「project zero」（目標是零 soundness bug）。效能的關鍵在於快取和 canonicalization：把變數改名、剔除無關的 bound 來提高快取命中率，許多 crate 能省下接近 80% 的 trait solving。把 opaque type 從快取鍵移到快取值之後，wg-grammar 的命中率從 73% 到 79%，編譯時間從 28 秒降到 14 秒。<a href="https://donsz.nl/blog/optimizing-rustcs-next-trait-solver">原文</a>｜<a href="https://news.ycombinator.com/item?id=50641990">HN 討論</a>。有留言指出文章著重在修掉病態案例，依十月的測試，整體大約仍有 6% 的效能退步。</p>
+
+<h3>重新看 importance sampling：會變號的函數，variance 永遠降不到零</h3>
+<p>一篇為光線追蹤課程準備的筆記，用變分法加 Lagrange multiplier 推導最佳取樣分布：p 應該正比於 |f|，而不是 f。最小 variance 等於 4 乘上正值部分的積分、再乘上負值部分積分的絕對值，所以只要被積函數會變號，就不可能做到 zero-variance。解法是 stratified sampling 或 control variate（加上常數讓函數變成非負）。對做 differentiable rendering、梯度估計的人是很實用的直覺。<a href="https://lisyarus.github.io/blog/posts/revisiting-importance-sampling.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50667848">HN 討論</a></p>
+
+<h3>Disk Utility 需要一點愛</h3>
+<p>The Eclectic Light Company 抱怨 macOS 的 Disk Utility 幾乎每一版都有 bug。最新的是 Golden Gate 27.2：建立空白磁碟映像時，改了大小再換格式，大小會被重設成 100 MB，而且觸控板會被鎖住，只能按 Tab 解開。作者推測和 27.2 新加的 Sidecar 與觸控螢幕支援有關，並說 27.3 看起來會修掉鎖死的問題，但大小被重設的 bug 會留著。<a href="https://eclecticlight.co/2026/11/28/disk-utility-needs-loving-care-and-attention/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50678153">HN 討論</a></p>
+
+<h3>輕鬆一下：吳郭魚其實有兩副下顎</h3>
+<p>慈鯛科（包括吳郭魚）在喉嚨裡演化出第二副「咽頜」，可以把獵物往深處拖，這可能也是牠們什麼都能吃的原因之一。同樣的結構在哺乳類身上變成了舌骨，是人體唯一不和其他骨頭直接相連的骨頭。作者的結論：如果你怕《大白鯊》，那吳郭魚在科學上應該可怕兩倍。<a href="https://signoregalilei.com/2026/11/01/tilapia-are-multi-jawed-monsters/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50642567">HN 討論</a></p>
+</article>
+</body>
+</html>
