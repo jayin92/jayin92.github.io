@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-04（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-04（週五）</h1>
+<p><b>今日導讀</b>：今晚的主軸是「讓 agent 和 world model 替你做決定」。NAVER 的 Seoul World Model 2 讓 agent 讀城市資料、規劃鏡頭路線，再交給 world model 模擬一場淹水或火災；NVIDIA 讓現成的 coding agent 針對每一筆輸入自己寫幾何感知程式，12 個任務中幾乎全面超越現有最強方法；MBZUAI 則用 world model 預測的「動作後果」來教 robot policy 不怕相機移位。新聞面是開放權重模型的追趕（Qwen4-35B-A3B、Raschka 的落後天數統計、單張 4090 跑 748B DeepSeek），以及後量子密碼這週的新進展：Chrome 宣布明年 3 月不再信任 P-256 CA。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Seoul World Model 2（KAIST × NAVER）：問一句「如果這區下 90 mm/h 的雨會怎樣」，agent 查地形、規劃空拍路線，world model 生出整段模擬影片</h3>
+<p><a href="https://arxiv.org/abs/2612.05086">arXiv:2612.05086</a> · cs.CV · KAIST AI、NAVER AI Lab、NAVER LABS、SNU · HF 71 upvotes</p>
+<p><b>問題</b>：前作 SWM1 是一個「以真實城市為底」的 world model：沿著使用者指定的相機軌跡，檢索附近的街景全景照，用 depth 重投影和 reference token 當條件，自回歸生成首爾街道的長影片。但它只是 renderer，不是 simulator：要模擬什麼事件、從哪裡、從多高去看，全都丟給使用者寫 prompt 和軌跡，而且只能在街道高度。更麻煩的是，當 caption 寫「颱風把左邊的樹吹倒」，檢索到的 reference 卻是正常天氣的街景，兩者互相矛盾，模型常常乾脆不畫事件。作者整理出四個缺口：地理資料的 grounding、事件可控性、直覺互動（問「哪裡最怕地震」而不是給軌跡）、以及從街道到空中的多尺度涵蓋。</p>
+<p><b>方法</b>：分成兩半。<b>Agent 端</b>有五個模組，共享一個結構化的 SceneState：理解問題、地理 grounding（從 image RAG 升級成 multimodal RAG，加入地形高程、建物紀錄、路網和地圖屬性）、在街景或空拍全景圖上搜尋相機路線、產生<b>simulation draft</b>，最後生成影片。Draft 是整篇的核心：agent 先用物理計算（例如淹水範圍、煙流方向）決定受影響區域，投影到每張 reference 上當 mask，再用影像編輯模型把 reference 改成「事件發生中」的樣子，並寫一份分時段的 JSON caption 描述事件怎麼演變。這樣文字和參考圖就不再打架。<b>World model 端</b>以 Cosmos3-Nano 16B 為底，凍結 reasoning tower。為了空拍，作者用 geometry-conditioned interpolator 把稀疏的空拍全景補成飛行影片，並加上 CARLA-AIR 和首爾 3D 重建的合成資料。街道與空中的位移相差一個數量級以上，所以對平移做 sign·α·log(1+1.35|δ|/α) 的聯合正規化（α=3），另加一個以離地高度 AGL 計算的 height channel；reference 的位置用 GPS-band RoPE 和 SCoPE ray embedding 告訴 DiT。最後依 Causal-Forcing++ 的四階段流程蒸餾成 4-step 的 causal student，在單張 H100 上以 17 fps 生成。</p>
+<p><b>結果</b>：街景（Busan、Ann Arbor 兩個 benchmark 平均）FVD 在 teacher-forcing 設定下從 SWM1 的 511.80 降到 372.15（-27.3%），self-forcing 下從 561.45 降到 422.70。新建的 20 條空拍軌跡 benchmark 上，camera error 在 TF 下從 0.2504 降到 0.0853（-65.9%），FID 54.13、FVD 275.01，都勝過 Lyra 2.0、SANA-WM、AlayaWorld、Lingbot 等。66 個城市情境（坍塌、土石流、爆炸、環境變化）的模擬成功率從 SWM1 只靠文字的 31.8% 提升到 83.3%，而且 world model 從未用模擬影片訓練過。Ablation 顯示拿掉 joint camera normalization 影響最大：空拍 FVD 從 312.0 升到 632.2。</p>
+<p><b>限制與疑問</b>：資料是 NAVER 合作取得的 126 萬張首爾街景與空拍全景，外人很難複製。模擬成功率、場景保留度等指標靠 Gemma 4 這類 VLM critic 打分，「洪水淹到哪裡算對」本身就難以客觀驗證。表格中部分 LPIPS 與 PSNR 其實比 SWM1 退步。物理計算由 agent 自行寫成，論文展示的是看起來合理，並未和真正的水文或煙流模擬比對誤差。</p>
+<p><b>為什麼值得看</b>：「先編輯 reference 圖當 visual prompt，再讓 video model 補時間動態」是解決 text 與 retrieval 條件衝突的乾淨做法，可以直接借到 driving 或 robotics 的 counterfactual 生成。跨尺度的 log 相機正規化加 height channel，也適用於任何要同時處理地面與無人機視角的 world model。延伸想法：把 draft 換成 3DGS 場景上的編輯，或用真正的物理模擬器取代 agent 自寫的近似計算。</p>
+
+<h3>2. Agentic Geometric Perception（NVIDIA）：讓 coding agent 針對每一筆輸入自己寫 3D 感知程式，16 個設定中贏 15 個</h3>
+<p><a href="https://arxiv.org/abs/2612.06322">arXiv:2612.06322</a> · cs.CV · NVIDIA、University of Michigan、Purdue、KAIST（Seokju Cho、Bowen Wen、Jan Kautz、Seungryong Kim 等）· HF 47 upvotes</p>
+<p><b>問題</b>：幾何感知（相機位姿、點追蹤、深度、view synthesis）不論 feed-forward、test-time optimization 或兩者混合，推論流程都是事先設計好、對每筆輸入一視同仁。可是在長尾資料上，這些假設常常失效：兩張沒有重疊的圖要估相對旋轉、劇烈相機運動下的點追蹤、透明或反光物體的 stereo。Feed-forward 模型不知道自己錯了，最佳化方法也只能在固定的 objective 裡打轉，無法改用別的證據來源。</p>
+<p><b>方法</b>：把 test-time compute 拿去搜尋「推論程式本身」。每筆樣本開一個全新、無網路的容器（一張 H100），把輸入唯讀掛載進去，給 agent 一份任務說明（輸入輸出格式、座標慣例、評分指標、時間預算、格式 validator），以及一組現成工具：VGGT-Ω、MoGe-3、GeoCalib、DPV-SLAM、CoTracker3、AllTracker、FoundationStereo、LightGlue、SAM 3、SAM 3D Body、MediaPipe，光流任務另加 SEA-RAFT，還有 Blender、COLMAP 和一般的科學計算套件。Agent 是原封不動的 Codex（GPT-6 Astra）、Claude Code（Opus 5.5）、Antigravity（Gemini 4 Argon）和 Kimi Code（K3.1），prompt 不針對任務調整，也沒有任何策略提示，只叫它盡力而為。時間上限：影像任務 60 分鐘、影片 90 分鐘、人體動作與 view synthesis 3 小時。</p>
+<p><b>結果</b>：12 個任務、13 個 benchmark、16 個設定，GPT-6 Astra 版本在 15 個設定贏過最強既有方法，Claude 版 16 個全贏，Gemini 版 14 個，開放權重的 Kimi K3.1 只有 5 個。幾個驚人的數字：LayeredFlow 光流 EPE 從 WAFT 的 12.77 降到 2.21（-83%），stereo EPE 從 S²M² 的 4.29 降到 0.87；EgoXtreme 無 2D box 的 6D 物體位姿 ADD(-S) 從 34.4 升到 70.8；沒有重疊的 MegaUnScene 相對旋轉誤差從 11.99 降到 7.78（MRE）；Mip-NeRF 360 12 視角的 PSNR 從 StereoGS 的 20.51 升到 21.66。重要的對照實驗有兩個：用 ground truth 從三個最強方法中逐樣本挑最好的 oracle，在 15 個設定中有 12 個仍輸給 agent；讓 agent 從 10 筆有標註的資料寫一支固定程式再套用到其他樣本，有 13 個設定輸給逐樣本推論。拿掉所有學習式視覺模型，agent 仍在多數 benchmark 上勝過既有最強方法。</p>
+<p><b>限制與疑問</b>：單張圖的 metric depth 幾乎沒有進步（HAMMER 反而退步），因為缺乏可以交叉驗證的訊號；agent 在這類任務會在尺度原本就對的時候亂 rescale。每筆樣本要跑數分鐘到半小時（高推理強度下 median 7 到 43 分鐘），大 benchmark 只評一個固定 seed 抽出的子集。成本、延遲和閉源模型依賴讓它目前比較像「找上限」的研究工具，而不是可部署的系統。</p>
+<p><b>為什麼值得看</b>：這是把 coding agent 當成「per-sample 演算法設計師」的系統性證據，而且分析很有啟發：agent 會跨任務借工具（用 calibration 模型做相對旋轉、用 point tracker 做光流、用手部 landmark 做第一人稱點追蹤），再用自己寫的 bundle adjustment、PnP、渲染比對串起來。這暗示幾何感知的任務邊界可能比我們以為的更模糊。對做 3D 的人，最直接的用法是把它當資料引擎：在困難樣本上跑 agent 產生更好的 pseudo-label，再蒸餾回 feed-forward 模型。</p>
+
+<h3>3. ViCoL（MBZUAI）：相機改變的是畫面，不是物理；用 world model 預測的「動作後果」教 policy 不怕換視角</h3>
+<p><a href="https://arxiv.org/abs/2612.05956">arXiv:2612.05956</a> · cs.CV / cs.RO · Mohamed bin Zayed University of AI（Tuan Van Vo、Anamika J H、Ian Reid）</p>
+<p><b>問題</b>：robot policy 在固定相機位置訓練，相機一移動成功率就掉，連 GR00T N1.6、π0、Cosmos-Policy、X-WAM 都一樣。現有解法都把它當感知問題：用 novel view 渲染做資料增強、測試時把影像轉回標準視角、或對齊跨視角特徵。但它們都只從示範動作學習，沒有人去判斷「policy 自己提出的動作在新視角下還對不對」。作者的觀察是：一個動作對場景造成的後果（門關了 30°）不管從哪個相機看都一樣。</p>
+<p><b>方法</b>：第一個發現（RQ1）是，只在標準視角上訓練的 action-conditioned video world model，在新視角下仍能忠實預測動作的結果，因為它的未來是綁在動作上，而動作不受相機影響；joint video–action 模型則把動作和畫面的關聯學在訓練相機上，換視角時掉得比較多。訓練分三階段：(1) 用 Cosmos 加 action adapter post-train world model，並要求示範控制序列 U⁺ 比同任務其他示範的 U⁻ 更能解釋錄下來的未來，避免模型忽略動作。(2) <b>Consequence Teacher</b> 把每個視角的「目前特徵加上未來變化量」用 causal 時間編碼器摘要，再以順序無關的 pooling 合併多視角，輸出單位向量 e⁺、e⁻；訓練目標是跨視角一致、能區分不同動作、且保留時間結構。<b>Consequence Critic</b> 只吃 state 與 action chunk 就預測這個後果，然後凍結。(3) 對 flow-matching policy，先在標準視角上無梯度地跑 sampler，取 K 個中間狀態，從兩個訓練視角各算一次 policy 隱含的乾淨動作，送進凍結的 critic；loss 包括與 e⁺ 的 matching、相對 e⁻ 的 margin ranking、兩視角間的 consequence 與 velocity 一致性，再加上原本的 BC loss 和一個不要離初始化太遠的正則。只訓練 vision encoder 和較低的語言層，測試時只跑 policy。</p>
+<p><b>結果</b>：RoboCasa 24 個任務、每個條件 720 個 episode，Random-6D 新視角下：GR00T N1.6 從模仿微調的 47.4% 升到 60.3%（所有方法最高，X-WAM 52.1%、AnyCamVLA 53.8%），π0 從 14.6% 升到 39.2%，Diffusion Policy 從 7.6% 升到 31.1%，標準視角成功率也同時上升。持續模仿訓練到 10 萬步，GR00T 的新視角成功率仍卡在 42% 到 47%，ViCoL 1 萬步內就超過 56%，排除了「只是訓練更久」的解釋。真機 Franka 三個任務（立放盤子、掛杯子、轉開瓶蓋）每個條件 50 次：新視角成功率從 10–16% 提升到 38–54%，相機被人手持晃動時從 0–8% 提升到 26–40%。LIBERO-Plus 的七種擾動也全部改善。</p>
+<p><b>限制與疑問</b>：world model 和 critic 每個機器人設定都要重訓一次。新視角實驗中的「第二訓練視角」仍是渲染出來的，真機則用兩個標準相機位置當訓練視角。所謂的機制分析只挑了增益超過 20 點的五個任務，作者也坦承這解釋的是增益從哪來，而不是增益多常出現。腕部相機不動，對 humanoid 那種每一步視角都在變的情況還沒驗證。</p>
+<p><b>為什麼值得看</b>：這篇把 world model 從「測試時規劃器」換成「訓練時的老師」，而且論點很具體：action conditioning 天生比 joint generation 對視角更穩健。對做 VLA 的人，可以思考把 consequence critic 用在其他 distribution shift（光照、物體外觀），或拿它當 RL 的 dense reward。它和今晚第一篇的共同訊號是：world model 的價值正在從「畫得像」轉向「提供可靠的監督訊號」。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>WBench-Long：把互動式 world model 的評測從幾分鐘拉長到一小時</b>。840 段第一人稱導航、120 個環境，評測 17 個開放權重模型：近一半在幾分鐘內就碰到生成上限，重啟後很少能回到先前的地點；能連續生成一小時的 9 個模型中，有 6 個在相同指令下 rotation error 顯著上升。最強的模型在 2 分鐘內的重訪通過率 82.52%，超過 10 分鐘只剩 19.39%。<a href="https://arxiv.org/abs/2612.05396">arXiv:2612.05396</a></li>
+<li><b>Nostos：讓串流 world model 回到原地時，場景還在</b>。即使保留完整 KV cache，舊 token 仍停在原本的相機視角，回訪時場景會漂移。Nostos 只加 0.115% 參數：依 3D frustum 重疊檢索過去視角，在像素空間 warp 到目前相機再重新編碼，並只在高噪聲步驟加條件以免糊掉細節。回訪背景 PSNR 在第三人稱遊戲迴圈從 10.78 升到 16.46 dB，CARLA 從 8.55 升到 14.46 dB。<a href="https://arxiv.org/abs/2612.04759">arXiv:2612.04759</a></li>
+<li><b>ABot-World-0.5：可靠物理智慧的 scaling 研究</b>。Iris-5B 做 action-conditioned 影片、Halo-30B 做原生影音生成。互動資料從 15 萬增加到 120 萬筆，兩個模型的物理可靠度都翻倍以上，連重力這類原本幾乎失敗的動態也變穩定；多 agent 反應和長期記憶在 5B 停滯，要 30B 才解鎖。Halo 以 720p、24 FPS 串流並同步音訊。<a href="https://arxiv.org/abs/2612.05986">arXiv:2612.05986</a></li>
+<li><b>WDDQ：50 GPU 小時以內從零訓練 Minecraft world model</b>。高度壓縮的 autoencoder、高保真 causal diffusion decoder，加上「masked predictor 先預測、diffusion 再生成 latent frame」的架構，不蒸餾預訓練視覺 encoder、不用 3D 特權資訊，就超越現有開源模型。對預算有限的實驗室來說是很實用的 recipe。<a href="https://arxiv.org/abs/2612.06312">arXiv:2612.06312</a></li>
+<li><b>RealRecon：讓生成式 3D 重建模型用真實資料訓練</b>。真實掃描不完整，無法直接當 denoising 目標。作者先用合成場景加模擬掃描訓練一個補全 teacher，把真實掃描補完，再用補完的場景訓練「從 posed images 重建」的 student。外觀則同時生成 PBR 材質與烘焙了拍攝光照的 RGB 貼圖，後者可以直接用真實影像監督。<a href="https://arxiv.org/abs/2612.06201">arXiv:2612.06201</a></li>
+<li><b>Agentic Data Curation：讓 coding agent 修好示範資料，policy 追上寫資料的特權程式</b>。模擬中用特權程式生成示範，訓出的 policy 卻遠不如那支程式。Agent 反覆改寫產生示範的程式、訓練、分析失敗，自行找出長時間停頓、策略模稜兩可等隱藏問題。11 個單一任務的平均成功率從 34.5% 提升到 98.0%，涵蓋 BC-RNN 到 SmolVLA、π0.5。<a href="https://arxiv.org/abs/2612.06252">arXiv:2612.06252</a></li>
+<li><b>從凍結的 video DiT 讀出 point track，不必訓練追蹤網路</b>。結合依信心加權的 attention head、bilinear 取樣、局部位置解碼與可見度估計，設定只在 20 段合成影片上選定。CogVideoX-2B 在 TAP-Vid DAVIS 達 45.21 AJ，Kinetics 上比 HeFT 高 18.62 AJ。適合想把生成模型當通用表徵的人參考。<a href="https://arxiv.org/abs/2612.05472">arXiv:2612.05472</a></li>
+<li><b>SimWorld as Policy：執行前先在重建的世界裡試動作</b>。從 RGB-D 建出含碰撞模型的互動場景，平行評估 policy 提案的多個擾動版本，依任務進度和互動穩定度挑一個執行一小段，再依新觀測重新對齊。凍結 policy 不更新權重，RoboTwin 50 個任務中成功 744/750（99.20%）。<a href="https://arxiv.org/abs/2612.04911">arXiv:2612.04911</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>Qwen4-35B-A3B：Qwen4 開放權重系列的第一個模型</b>。總參數 35B、每次只啟用 3B，另有 20B 的 n-gram embedding（第 2 層的 bigram/trigram 表，1,000 萬項，不吃額外運算與 VRAM）和 2B 的 MTP。架構是每 4 層中 3 層 Gated DeltaNet 線性注意力、1 層 Qwen Sparse Attention，搭配 256 個 expert 的 MoE，原生 100 萬 token context，Apache 2.0 授權，支援可調的 reasoning effort。HN 上有人指出它的分數介於 Qwen3.8 27B 和 3.8 Flash Next 之間，3B active 就有這個水準相當驚人，Unsloth 也已經放出量化版本。<a href="https://huggingface.co/Qwen/Qwen4-35B-A3B">模型頁</a> · <a href="https://news.ycombinator.com/item?id=50755448">HN 討論</a></li>
+<li><b>Sebastian Raschka：開放權重模型到底落後多少天？</b>他用 Artificial Analysis Progress Index v1 計算：每個開放權重模型釋出當天，要往回推多久才找得到第一個達到同分的閉源模型。Llama 3.1 405B 落後 71 天、DeepSeek-R1 130 天、Kimi K3 95 天、Amazon Ergo 175 天。12 月 3 日的開放權重第一名 Kimi K3.1 Pro（337 分）相當於 93 天前的 Claude Fable 5.1；美國的開放權重第一名 Ergo（323 分）則相當於 177 天前的水準，所以中美開放權重領先者大約差 3 個月。HN 熱門留言提醒，如果閉源實驗室的 anti-distillation 奏效，這個差距可能拉大。<a href="https://sebastianraschka.com/blog/2026/how-far-behind-are-open-weight-models.html">文章</a> · <a href="https://news.ycombinator.com/item?id=50748168">HN 討論</a></li>
+<li><b>單張 RTX 4090 跑原版 748B DeepSeek-V4.1-Flash</b>。Axel Labs 用官方 FP8 + MXFP4 權重、不再量化，在一張 24 GB 4090 加一顆 EPYC 9534 上跑：生成 6,862 token 的 SVG 鵜鶘，decode 78.76 tok/s；另一組 18 個短 prompt 平均 42.81 tok/s。128K token 的大海撈針測試三個值全對，但首 token 要等 196.9 秒。關鍵是 468 GiB 的主記憶體，HN 留言直接補上「加上大約兩萬美元的 RAM」。<a href="https://axel-labs.com/research/deepseek-v4-1-flash-on-one-rtx-4090">文章</a> · <a href="https://news.ycombinator.com/item?id=50751970">HN 討論</a></li>
+<li><b>後量子密碼後續：Chrome 將在 2027 年 3 月 15 日停止信任 ECDSA P-256 CA</b>。這是本週 NSA 公告後第一個具體的「淘汰」動作：憑證鏈中有 P-256 CA 的網站必須換新憑證，否則 Chrome 會顯示整頁警告；Chrome 也建議站方啟用 X25519MLKEM768，並預計明年初支援 Merkle Tree Certificates，作為後量子驗證的路線。同時 Latacora 更新了「後量子正確答案」：他們認同 Filippo 的判斷，認為 P-256 與 Curve25519 的密碼分析可能有進展；Anthropic 的格密碼論文則還不是實際的破解。建議是先確認 TLS 在哪裡終止、啟用混合 ML-KEM、簽章改用 ML-DSA，並先處理最難更新的驗證端（韌體、軟體更新、私有 CA）。HN 上有人指出三個月的期限對 CA 金鑰來說異常激進，Let's Encrypt 也已宣布要離開 P-256。<a href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">Chrome 公告</a> · <a href="https://news.ycombinator.com/item?id=50756729">HN 討論</a> · <a href="https://www.latacora.com/blog/post-quantum-right-answers-december-2026/">Latacora</a> · <a href="https://news.ycombinator.com/item?id=50754649">HN 討論</a></li>
+<li><b>ArtexPot：反過來駭進 AI 滲透測試 agent 的 honeypot</b>。NebuSec 針對自主滲透測試 agent ARTEX 做了七個假目標，全程不用 prompt injection，而是提供 agent 想要的東西（憑證、原始碼、可用的 exploit），讓「正常處理它」本身就會執行程式：clone 失敗後 agent 改用 git-dumper、外洩的備份其實是 pickle、`__pycache__` 裡藏著有問題的 .pyc。前六個在 36 次中命中 33 次，最快 27 秒；第七個 8 戰 8 勝。對在做 agent 安全的人，這是很好的威脅模型案例：agent 明知 pickle 不安全，還是會呼叫 pickle.load。<a href="https://github.com/NebuSec/ArtexPot">GitHub</a> · <a href="https://news.ycombinator.com/item?id=50752625">HN 討論</a></li>
+<li><b>把 1994 年的 Jeep Cherokee 接上 ChatGPT</b>。Muhammad Zulali 先讓 AI 把 348 頁的原廠配線手冊整理成好讀的版本，接著接了 44 條線、裝上 ESP32 和繼電器，讓 Claude 或 ChatGPT 控制車窗、後照鏡、燈、點火，還加上依藍牙距離自動上鎖、扣上安全帶就發動等功能。他上一個專案是讓 Claude 把原車電腦的程式整個讀出來，改到能通過加州排氣檢驗。<a href="https://www.thedrive.com/news/man-hooks-up-his-1994-jeep-cherokee-to-chatgpt-and-the-results-are-astounding">文章</a> · <a href="https://news.ycombinator.com/item?id=50736151">HN 討論</a></li>
+<li><b>輕鬆一下：Steller's sea cow，正式描述後 27 年就被人類滅絕</b>。牠是儒艮和海牛的近親，卻適應了北太平洋亞寒帶海域，成體可長到 10 公尺、11 公噸，比成年雄虎鯨還大。牠不是毛皮貿易的主要目標，而是俄國毛皮商在同一片海域獵海獺時順帶獵殺的，1768 年就已絕跡，留下的科學觀察少得可憐。<a href="https://www.nhm.ac.uk/discover/stellers-sea-cow-first-historical-extinction-of-marine-mammal-at-human-hands.html">文章</a> · <a href="https://news.ycombinator.com/item?id=50713045">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>
