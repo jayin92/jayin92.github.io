@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-02（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-02（週三）</h1>
+<p><b>今日導讀</b>：今天三篇深度閱讀都在處理同一件事：「看起來對」和「真的對」之間的落差。CohereWorld 用 RL 讓互動式 world model 繞一圈回來時，世界還是同一個；PoolBot 讓人形機器人走到每一顆球旁邊、把整局撞球打完，而且只挑自己真的打得到的球；4DAnything 則把慢的 test-time optimization 當成老師，教出一個幾分鐘就能從手機影片重建完整 4D 物體的 feed-forward 模型。新聞這邊則是 AI 工具碰上人與制度的摩擦：Linux 維護者對 AI 審查爆氣、一家新創被 Claude 停權、以及 App Store 審查被一個遠端開關輕鬆繞過。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. CohereWorld：用兩種「一致性 reward」讓互動式 world model 繞一圈回來時，世界還是同一個</h3>
+<p><a href="https://arxiv.org/abs/2612.02452">arXiv:2612.02452</a>｜cs.CV｜清華、中科大、美團、華中科大、南京大學</p>
+<p><b>問題</b>：互動式影片 world model（給歷史畫面和相機動作，自回歸地生成下一段影片）在短片段、小幅相機運動下已經很逼真，但視角一大或探索一久，誤差會沿著自回歸鏈累積：物體變形、消失，回到原地時地標和佈局都變了。過去的解法是更好的 SFT 資料、記憶模組或顯式 3D 先驗，但這些不是改架構，就是讓推論變重。作者想用 RL post-training 直接監督「場景有沒有被保存下來」，而且推論流程完全不變。</p>
+<p><b>方法</b>：核心觀察是「不同動作分支、以及之後的回訪，描述的應該是同一個場景」，由此設計兩個 reward。<b>Cross-Action Branch Consistency</b>：從同一段歷史出發、用同一份 Gaussian noise 但不同相機動作生成兩個分支（8 組共 16 個候選），用凍結的 Depth Anything 3 估深度與相機，透過重投影找出兩分支都看得到的背景，再把 DINOv2 patch 特徵的語意對應（P）、深度一致性（G）、以及相對於最後一張歷史畫面的資訊保留（I，用 masked VIF 和邊緣保留分數）乘在一起。I 這一項是為了防止兩個分支「一起把細節弄丟卻彼此一致」。最終 reward 是加權平均、最差位置、與最後一格三者的組合，對局部失敗與後段漂移都敏感。<b>Long-Horizon Loop Consistency</b>：讓相機沿著一條先走出去、再用反向變換原路走回來的封閉軌跡，在相同目標位姿上比較去程和回程畫面的 DINOv2 全域相似度與雙向深度誤差。兩者再加上沿用 WorldCompass 的動作跟隨（相機平移／旋轉分類準確率）和 HPSv3 畫質 reward，用 DiffusionNFT 更新。訓練是分階段的：第 1 到 20 步只用動作與畫質暖身，21 到 36 步加入 cross-action，37 到 54 步換成 loop。基底是 8B 的 HY-WorldPlay，只用 4,228 筆 CohereData 輸入，沒有額外 SFT。</p>
+<p><b>結果</b>：在作者自建的 CohereBench 上，381 幀的長時設定裡，相對於同一個 backbone 上重現的 WorldCompass，跨循環 Phase 一致性從 0.9027 到 0.9199，動作準確率從 33.84% 到 47.80%，HPSv3 也從 2.68 到 3.36；原始 WorldPlay 在這個長度的動作準確率只有 19.42%、HPSv3 甚至是負的。14B 的 LingBot-v2 動作準確率更高（57.15%），但四項 loop 一致性指標都輸給 CohereWorld，作者藉此強調「跟得上指令」和「保存場景」是兩回事。VBench 上，三種長度的 subject 與 background consistency 都是最高，subject consistency 對 WorldCompass 的差距從 125 幀的 0.007 擴大到 381 幀的 0.017。消融顯示只用 cross-action 時分支一致性最好但 loop 指標不穩，只用 loop 則畫質下降；分階段訓練優於交替或同時使用兩種 reward。把一致性打分換成 SSIM 時畫質最高，但 381 幀的 Phase 一致性只有 0.8771。</p>
+<p><b>限制與疑問</b>：主要評測是作者自己的 benchmark，而且 reward 和評測都建立在 DINOv2、DA3 這類凍結模型上，模型有沒有學會「騙過 DA3」而非真的保持 3D 一致，值得用獨立的重建（例如跑 SfM）再驗一次。數字的絕對差距不大（多數在 0.01 到 0.02），而且只處理靜態背景，動態物體被 mask 掉，作者也把「動態場景與物體互動的一致性」留給未來。</p>
+<p><b>為什麼值得看</b>：這是把 3D 幾何一致性變成 RL reward、而不是架構先驗的乾淨範例，對想讓 world model 支援 SLAM 式回訪、或要拿生成場景訓練導航 policy 的人很實用。「同噪聲、不同動作」的成對比較，也可以搬到 VLA 的 world-action model 上，用來檢查模型想像的未來是否在不同動作下保有一致的場景。</p>
+
+<h3>2. PoolBot：人形機器人走到每一顆球旁邊，把整局撞球打完</h3>
+<p><a href="https://arxiv.org/abs/2612.01696">arXiv:2612.01696</a>｜cs.RO｜北京大學</p>
+<p><b>問題</b>：人形機器人的 locomotion 與全身控制進步很快，桌球、羽球、足球都有人做，但這些運動的難點在「及時趕到」，方向有點誤差可以容忍。撞球正好相反：球是靜止的、時間很充裕，但母球出桿方向差一點，目標球就進不了袋；球桿還必須越過桌邊、不能碰到桌面或其他球。而且每一桿都會改變球局，機器人得一再挑選可行的球與站位。作者把它拆成三個挑戰：浮動基座上的精度、受限極嚴的出桿空間，以及從零用 RL 學出桿時 reward 太稀疏。</p>
+<p><b>方法</b>：階層式架構，在 Isaac Lab 模擬 29 自由度的 Unitree G1，一支 1.45 m 的剛性球桿固定在右前臂上。上層是<b>execution-aware 規劃器</b>：對每一組目標球與袋口算出 ghost ball，過濾掉切角超過 75°、路徑被擋、或球桿仰角越不過桌邊的候選，再為每個候選嘗試最多六個站位，只保留能通過出桿腳本運動學檢查的。剩下的用 64 次 Monte Carlo 模擬打分，每次對出桿加上方向 0.6°、速度 0.02 m/s 標準差的誤差，刻意比實際 policy 的誤差大；成功條件還包括母球停在離每條邊至少 4 cm 處，讓下一桿打得到。沒有好的進球機會時就打安全球。下層有兩個 PPO policy：<b>行走 policy</b>用 pure pursuit 的前視點繞桌走到目標位姿，reward 用多個寬度不同的 tanh kernel（tanh 在零誤差附近仍保有斜率，不像 Gaussian 會變平），讓最後一毫米、最後零點一度都還有獎勵。<b>擊球 policy</b>是疊在腳本動作上的 RL residual：腳本用 IK 與 minimum-jerk 軌跡把球桿帶到球後、瞄準、後拉、出桿，再加上補償重力與慣性的前饋力矩；policy 只學修正量，reward 在母球離桿那一刻依方向與速度誤差給一次。訓練從行走 policy 真實停下來的狀態開始。</p>
+<p><b>結果</b>：只用腳本時，有效擊球只有 11.0%，70.8% 的回合因球桿碰到不該碰的東西提早結束；加上 residual 後，在 0.2 到 0.8 m/s 的範圍內，出桿方向中位誤差 0.10°、速度 5 mm/s。行走 policy 在 4,096 次測試中 99.68% 達到 2 cm／2° 的到位條件，中位誤差 1.1 mm 與 0.08°。整局比賽在 512 個從沒調過參的隨機球局中清台 405 局（79.1%），平均每局打進 7.42 顆，只有三局摔倒。消融裡，拿掉腳本的 policy 有效擊球從未超過 0.2%（它學會把球桿停在球後 24 cm 不動，因為這樣就不會被懲罰）；拿掉規劃時的運動學檢查，清台數少 120 局。最有意思的是：用同一個規劃器但把出桿直接設在母球上（理想執行），清台率是 93.2%；再把機器人真實的出桿誤差隨機加回去，只降到 92.6%。所以 14 個百分點的差距幾乎不是精度問題，而是母球貼邊時球桿只能壓著球打向邊，球沿著邊滾進袋，這種失誤佔了沒清台的 107 局裡的 56 局。</p>
+<p><b>限制與疑問</b>：全部在模擬，球的位置直接從模擬器讀，沒有感知；球桿綁在前臂上而非用手和手架，只打母球正中心；規則也放寬了（沒有開球、可任意順序進球）。真機上 0.1° 的精度能保留多少，是最大的問號。</p>
+<p><b>為什麼值得看</b>：這篇是「規劃器只產生身體真的做得到的計畫」的教科書示範，配上「腳本動作加 RL residual」解決稀疏 reward，對任何「走過去、再做一個精密動作」的 loco-manipulation 任務都適用。誤差回放那個實驗也很值得借用：把執行誤差從規劃失誤裡分離出來，常常會發現瓶頸不在你以為的地方。附帶一提，作者在致謝中說明他們用 Claude Code 寫實驗程式、跑實驗和分析。</p>
+
+<h3>3. 4DAnything：把慢的 4D 最佳化當老師，教出幾分鐘就能從手機影片重建完整 4D 物體的模型</h3>
+<p><a href="https://arxiv.org/abs/2612.02443">arXiv:2612.02443</a>｜cs.CV｜Carnegie Mellon University（Kris Kitani、Fernando De la Torre 等）</p>
+<p><b>問題</b>：從單目影片重建動態物體的完整 4D（幾何、外觀、變形、以及它在場景中怎麼移動），現在有兩條路。最佳化方法能處理真實影片，但每段要幾十分鐘到幾小時；feed-forward 方法很快，但只用合成 4D 資產訓練，泛化到真實影片很差，而且通常只在物體自身座標系裡「原地變形」，不知道物體在場景中怎麼移動。</p>
+<p><b>方法</b>：三個設計。第一，從 SAM 3D 出發，它本來就能從單張影像預測完整 3D 形狀、外觀與相機座標系下的姿態。作者讓兩個 rectified-flow DiT 的前 12 層維持單幀 self-attention，後 12 層交替做單幀與跨幀 attention，跨幀時沿用同一組權重、不新增參數，讓某一幀看得到的部分能補上另一幀被遮住的地方；所有幀共用同一份初始噪聲，避免相鄰幀落到不同的 mode 造成抖動。第二，這樣得到的是一串彼此沒有對應關係的逐幀 latent，因此作者複製 SAM 3D 的 Gaussian decoder，做成 canonical 與 deformation 兩支：canonical 支 attend 到所有幀，產生一組能解釋每一幀的 canonical Gaussians；deformation 支用 1,000 個 control node 預測每一幀的旋轉、平移與應變，Gaussian 再用 LBS 跟著移動。loss 是 track、局部等距、和 render 三項。第三，資料：用 Lift4D 在約 8 萬段真實影片上離線最佳化出 4D pseudo-ground truth，用 LLM verifier 依幾何、外觀與多視角一致性過濾，總共 97,806 段訓練序列，真實資料佔 81.8%。最後用 Flow-DPO 做 post-training：每段影片抽 5 個候選，verifier 評分，最高和最低的組成偏好對。</p>
+<p><b>結果</b>：在 Syn4D 上，4D Chamfer distance 0.184、F-score 0.264、FVD 681.5，都優於最強的 feed-forward 基線 Motion 3-to-4（0.199、0.198、783.5）以及逐幀跑 SAM 3D（0.213、0.223、1269.1）。Motion-80 上大致與 object-centric 的 feed-forward 方法打平或小勝（CD 0.126 對 0.132）。真實影片測試集（DAVIS、Wikimedia、Mixkit 共 39 段）上，CLIP 0.827、tracking EPE 0.056 是最佳；和它的老師 Lift4D 相比，CLIP 0.827 對 0.826、CLIP-T 0.276 對 0.277，大致打平，FVD 則是 309.9 對 254.9 輸給老師。但每段 8 幀只要約 2.7 分鐘，Lift4D 約 30 分鐘。消融顯示拿掉真實資料時所有指標下降，拿掉 DPO 則模型會照抄 pseudo-ground truth 從最佳化繼承來的錯。</p>
+<p><b>限制與疑問</b>：canonical Gaussians 建在單一幀的稀疏結構上，物體分裂這類大拓撲變化很難表示；跨幀 attention 涵蓋所有幀，記憶體隨影片長度成長。真實影片上沒有 ground truth，評估只能靠 CLIP、FVD 和 2D 追蹤，這些指標對幾何正確性的鑑別力有限。另外輸入還需要外部的 mask（SAM 3）與 pointmap（DA3）。</p>
+<p><b>為什麼值得看</b>：「慢的最佳化方法離線產生 pseudo-GT，加 verifier 過濾，再用 DPO 修正繼承來的錯」這套流程，幾乎可以原封不動搬到其他缺少 3D/4D 標註的任務上，例如手物互動或 articulated object。對機器人來說，能從一般影片快速得到物體的完整 4D 與軌跡，也是從人類影片學操作的一塊關鍵拼圖。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Video Models as Generative Renderers：影片生成正在從「發明內容」轉向「忠實渲染」</h3>
+<p><a href="https://arxiv.org/abs/2612.02428">arXiv:2612.02428</a>　今天 HF 最高票（104）。這是一份 82 頁的綜述，主張影片模型正被當成「生成式 renderer」：內容與運動在上游由 prompt、參考圖、或遊戲引擎與模擬器給的空間代理指定，模型只負責保持這些規格並補足細節。作者整理了 340 多篇工作、比較 72 個系統，把條件輸入分成從純文字到「外部建構的結構」四個層級，想快速掌握這個領域全貌的話很適合當地圖。</p>
+
+<h3>Freehand（Microsoft）：給模型一個 shell、自己的記憶和一個計量表，其餘讓它自己決定</h3>
+<p><a href="https://arxiv.org/abs/2612.02442">arXiv:2612.02442</a>　HF 第二高票。作者把 Bitter Lesson 套到 agent harness：主流 harness 事先決定了提示策略、工具組、timeout 和記憶壓縮，對弱模型是拐杖、對前沿模型反而是籠子。Freehand 在五個領域、三個模型家族的 11 個設定中，全部贏過各模型的官方 harness（Codex、Claude Code、Gemini CLI），平均高 5.1 分、成本低 49%；但換成較弱的模型時，官方 harness 又贏回來。</p>
+
+<h3>World Action Models 是很強的半監督模仿學習者</h3>
+<p><a href="https://arxiv.org/abs/2612.02020">arXiv:2612.02020</a>　在兩個模擬 benchmark 上，只用少量「影片加動作」示範、搭配大量只有影片的示範來 post-train WAM，就能追平全部示範都有動作的版本，而且不需要推斷偽動作。作者用探針和因果測試發現：預測未來畫面需要大量影片，從想像的未來讀出動作卻只需要少量動作標註，因此建議先錄純影片、只在讀出無法遷移時補動作。對資料收集策略很有參考價值。</p>
+
+<h3>LeanWAM：world-action model 的未來 token 不需要每一層都更新</h3>
+<p><a href="https://arxiv.org/abs/2612.02077">arXiv:2612.02077</a>　WAM 通常沿用影片生成器的全深度處理未來 token，訓練很貴。LeanWAM 的觀察是：目前觀測的 token 本來就在每一層被更新，未來 token 可以透過 attention 借用它們，不必每層都算。用稀疏深度路由後，在 LIBERO、RoboTwin 2.0 和真機任務上訓練成本最多降到 1/2.04，成功率還略有提升。</p>
+
+<h3>4K4World：2 秒從不到 10 張 4K 照片重建出能渲染 4K 的 3DGS</h3>
+<p><a href="https://arxiv.org/abs/2612.01299">arXiv:2612.01299</a>　feed-forward 3DGS 要做到 4K 時，記憶體和計算都會爆。作者先把多視角觀測融合進一個近細遠粗的稀疏 frustum voxel grid，再逐步注入 2K、4K 影像特徵，最後用渲染與輸入的差異來修正 Gaussians。只在 DL3DV 上訓練，在六個資料集上的新視角合成品質贏過 feed-forward 與逐場景最佳化的基線。</p>
+
+<h3>World Turing Machine：可讀寫的 3D 世界記憶</h3>
+<p><a href="https://arxiv.org/abs/2612.00140">arXiv:2612.00140</a>　把空間世界模型做成 Address 加 Content 的記憶體，Reader 先從記憶預測即將看到的特徵，Writer 再用預測殘差修正內容、用幾何證據更新位址，記憶本身不受直接監督。同一個 Reader 既能預測沒去過的位姿，也能反過來做位姿匹配；在 ViewSuite 上只靠搜尋候選位姿就達到 68.5% 成功率，比 ViewAgent 高 15.9 個百分點。</p>
+
+<h3>DominoPlanner：把物理因果寫成可執行的程式，再交給影片模型去畫</h3>
+<p><a href="https://arxiv.org/abs/2612.02403">arXiv:2612.02403</a>　訓練一個規劃器把程式工具組合成可驗證的物理計畫，由 PhyHarness 執行並檢查是否符合事件規格，再把數值、結構與外觀控制送進凍結的影片生成器。用 10 萬筆驗證過的工具軌跡做 SFT，再用 solver 回饋做 RL；在 PhyGenBench、VideoPhy-2 上對多個 backbone 都有提升，也提出一個檢查連鎖因果事件的 DominoChainBench。和昨天的 Mundo 是同一股「物理交給程式、像素交給模型」的潮流。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Squashfs 作者對 AI 審查爆氣：「我只是這該死的 Squashfs 作者，我懂什麼」</h3>
+<p><a href="https://lkml.iu.edu/hypermail/linux/kernel/2611.2/22806.html">LKML 原信</a>　Squashfs 維護者 Phillip Lougher 為了回應最近一波 AI 產生的漏洞報告，送出 23 個修補。Andrew Morton 把整串 patch 丟給 Claude Fable 審，它在沙盒裡自己編 kernel、在 VM 裡跑，找到一個真 bug（08/23 開啟 debug 時 squashfs_lookup() 會對 NULL inode 取值），也質疑其他幾個 patch 的相容性。Lougher 承認 bug，但對其他質疑強烈反彈：有些檢查正是另一套 AI 工具 Sashiko 要求他加的，現在換一個 AI 說不該加；他認為 AI 缺乏脈絡，會讓人陷入永無止境的來回修改，最後宣布不讓 Morton 再處理 Squashfs。<a href="https://news.ycombinator.com/item?id=50713966">HN 討論</a>裡多數人同情維護者，有人指出問題的核心是專案的「部落知識」沒寫下來，AI 照規矩挑錯，下一個人又用 AI 改回去。</p>
+
+<h3>「Anthropic 在一年最忙的一週把我們停權」</h3>
+<p><a href="https://weli.dev/blog/anthropic-suspended-us-in-the-most-critical-time-of-the-year/">原文</a>　一家做電商客服 agent 的新創，黑色星期五後一週突然收到「claude-opus-5-5 is suspended for this organization」。一週前推論供應商的 Trust &amp; Safety 曾來信，說部分流量疑似 distillation；他們說被標記的其實是回歸測試（同一組腳本對話對新舊版本各跑多次，再由模型評分），幾小時內就回覆並主動提供 log、程式碼和專用 key，之後卻毫無回音。好在他們每個呼叫都有跨模型家族的 fallback，自動切到 GPT，商家沒有察覺；他們每天在模型上花約 1,300 美元，其中近 1,000 花在 Opus 5.5。<a href="https://news.ycombinator.com/item?id=50716345">HN 討論</a>的重點是供應商風險和 fallback 的價值；也有人說「我的訂單在哪」這類問題本來就不該先讓 LLM 自由發揮。對要跑大量重複 eval 的研究者來說，這也是個提醒。</p>
+
+<h3>Simon Willison：用程式畫圖，比圖像模型更有用</h3>
+<p><a href="https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/">原文</a>　他用 Gemini 4 Neon 產生一張 1970 年代風格的鴞鸚鵡保育 SVG 海報，重點是每個元素都能直接編輯。他的論點是：解釋圖、海報、UI、遊戲素材這類需求，用程式（SVG、HTML、Blender 腳本、shader）產生比點陣圖像模型更好改；寫實照片才是圖像模型的主場。他原本以為 Anthropic 沒有圖像模型是產品缺口，結果文字模型自己長出了用程式做設計的能力，這又是一次 Bitter Lesson。<a href="https://news.ycombinator.com/item?id=50724017">HN 討論</a>裡一位離開 Figma、改做圖像模型設計工具的人反駁：可編輯不等於好看。也有人分享讓模型操作 Darktable 修照片的經驗。</p>
+
+<h3>Baidu Unlimited-SVG：0.5B active 參數把任何圖重畫成可編輯的 SVG</h3>
+<p><a href="https://huggingface.co/baidu/Unlimited-SVG">模型頁</a>　剛好呼應上一則。這個模型建在 DeepSeek-OCR 上，DeepEncoder 把 2048×2048 的影像壓成 1,024 個 vision token，MoE 解碼每個 token 只啟用約 0.5B 參數，所以能撐住超過一萬個 token 的長 SVG 輸出。MIT 授權、可本地部署；作者建議 CAD 與圖表用低溫度保精確，照片則用 0.5 到 0.8 的溫度避免重複迴圈。對做向量化、或想把圖像轉成可編輯結構表示的人很值得試。<a href="https://news.ycombinator.com/item?id=50725676">HN 討論</a></p>
+
+<h3>19 個假的 Meta 廣告管理 App 通過 App Store 審查，其中兩個還買到 Apple 最上面的廣告位</h3>
+<p><a href="https://husseinsaleh.com/2026/12/01/fake-meta-ads-manager-apps-pass-app-store-review-apple-ads/">原文</a>　研究者在 11 月 18 到 30 日間找到 19 個由不同開發者帳號上架的 App，審查時是無害的記帳或報價工具，上架後由攻擊者遠端打開開關，變成假的「Meta Ads Manager」，在 App 內開啟真的 Facebook 登入頁並取走 session cookie，因此兩步驗證也擋不住。他示範在飛航模式下 App 是正常工具，一連網幾秒就變身，期間完全沒有更新。他 2025 年 7 月就回報過同樣手法；文章發表隔天 Apple 下架了全部 19 個 App，但沒有回應。<a href="https://news.ycombinator.com/item?id=50714812">HN 討論</a>有人認為偵測大段「暗程式碼」根本不需要 LLM，多年前就能靜態做到。</p>
+
+<h3>Z2RAM：沒有電容、可以疊層的記憶體，目標是密度五倍的 SRAM</h3>
+<p><a href="https://spectrum.ieee.org/sram-memory-z2ram">IEEE Spectrum</a>　Georgia Tech 分拆的 Nagare Labs（Pat Gelsinger 的 Playground 領投 500 萬美元）用兩顆氧化物半導體電晶體取代 DRAM 的電容：一顆寫、一顆讀，讀取不會破壞資料，最佳情況讀取約 1 到 2 ns。製程低於 450°C，可以疊在完成的 CMOS 晶圓上，第一代目標 6 層、每平方毫米 185 Mb，約 SRAM 的五倍。難題是寫入結束時的電容耦合干擾、以及臨界電壓在偏壓與溫度下的漂移。他們也特別提到機器人邊緣 AI：視覺模型需要的容量不大，但非常需要低延遲。<a href="https://news.ycombinator.com/item?id=50720630">HN 討論</a>有人提醒 AMD 二十年前授權過一家叫 Z-RAM 的公司，宣傳幾乎一樣，結果「理論上很密，實際上存不住位元」。</p>
+
+<h3>Borderlands 3 玩家幫忙找到與發炎性腸道疾病相關的細菌</h3>
+<p><a href="https://today.ucsd.edu/story/bacteria-linked-to-inflammatory-bowel-disease-identified-with-help-from-millions-of-gamers">UC San Diego</a>　Borderlands 3 裡內建的小遊戲 Borderlands Science 讓玩家解謎，實際上是在對齊腸道微生物的基因序列，2020 年以來有超過 600 萬人參與。UCSD 與 McGill 用約 2 萬名玩家的資料訓練 AI，學習玩家的對齊策略後套用到大規模微生物體資料，找到 Alistipes 與 Pseudoruminococcus 兩個屬和發炎性腸道疾病的關聯。後者是較新命名的屬，過去可能因分類不同而被忽略。人類解法當訓練資料、AI 放大規模，是很漂亮的 human-in-the-loop 案例。<a href="https://news.ycombinator.com/item?id=50720734">HN 討論</a></p>
+
+<h3>Michael Levin 的「柏拉圖空間假說」：細胞、生物與 AI 的行為來自一個非物理的空間？</h3>
+<p><a href="https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/">Quanta Magazine</a>　做出 xenobot、anthrobot 和雙頭渦蟲的 Tufts 生物學家 Levin 提出，生物與 agent 的形態和目標導向行為，就像數學真理一樣，是從一個非物理的「柏拉圖空間」進入物理載體的。他舉的例子之一是：在 bubble sort 中讓部分數字無法移動時，演算法會暫時把順序弄亂再繞過障礙，他稱之為「延遲滿足」。合作者 Sara Walker 認為這仍是程式設計加上選擇效應的結果；Ricard Solé 也不買帳，但同意 Levin 的實驗結果確實需要解釋。對思考 emergent capability 的人來說，是一篇好的週末讀物。<a href="https://news.ycombinator.com/item?id=50718594">HN 討論</a></p>
+</article>
+</body>
+</html>
