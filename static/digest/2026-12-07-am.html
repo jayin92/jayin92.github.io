@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-07（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-07（週一）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新清單，今天改從上週五清單裡還沒讀到的論文挑。主題是「該給生成模型多少控制」：PrevisWorld 發現 3D 預覽給得越細，影片反而越假；LangSteer 不碰 policy 權重，只在推論時用 value map 推它一把；FWC-WAM 讓未來畫面只在訓練時當老師，部署時完全不出現。新聞則有騰訊用開源模型解數學開放問題，以及本地模型到底夠不夠用的爭論。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. PrevisWorld（阿里巴巴）：3D 預覽做得越細，影片反而越不自然</h3>
+<p><a href="https://arxiv.org/abs/2612.02018">arXiv:2612.02018</a>｜cs.CV｜Alibaba Group（HF 44 票）</p>
+<p><b>問題</b>：影片生成模型畫面很真，但不太聽導演的話，物件擺位、移動路線、互動時機和運鏡常常不對。一種解法是 agentic 3D previsualization：讓 code agent 在 Blender 裡搭場景、渲染一段黏土風格的 proxy 動畫，再交給 omni-reference 影片模型照著生成。問題是這條 pipeline 環節太多，只看最後的影片，看不出瓶頸在哪一段。</p>
+<p><b>方法</b>：benchmark 共 205 個任務，分成 text、image、video 三種輸入（T2C 105、I2C 50、V2C 50）。每個任務都有三個細節層級，創作目標保持不變：L1 只有方塊級的空間配置與軌跡，L2 加上可動關節、姿勢和接觸，L3 再加上細部幾何與手指、表情的時序。評估分三段：先用帶時間戳記證據的 checkpoint 判斷 proxy 本身對不對，再由 agentic judge 檢查影片是否忠於 proxy（11 個面向、35 個子檢查），最後做盲評，不讓評審看到 proxy 和系統名稱，用 Gemini-4-Argon 寫觀察紀錄、GPT-6.1-Sol 打分。共測了 8 個 code agent 和 6 個影片模型。</p>
+<p><b>結果</b>：proxy 建得對不對，最好的 GPT-6 Astra 是 58.94%，Claude Opus 5.5 以 58.69% 緊追在後，最低的 GLM-5.3-Flash 只有 23.61%。24 組 agent 與子集的組合，從 L1 到 L3 全部下降，跌幅 11–32 個百分點。從影片重建（V2C）最難，沒有 agent 超過 40%。互動與形變是最弱的一環：T2C L3 有 36 個形變任務，沒有一個腳本用到 Blender 的 cloth 或 soft-body 解算器。影片端在六個模型的平均下，proxy 越細，fidelity 從 3.97 升到 4.17，perceptual realism 卻從 3.95 掉到 2.96。端到端盲評裡，四個 backend 都是不給 proxy、純文字生成（Native）分數最高，例如 Seedance 2.5 是 3.80，L1 是 3.45，L3 只剩 2.99。</p>
+<p><b>限制與疑問</b>：評分幾乎都靠 VLM 和 LLM 評審。作者用 526 組人類盲測配對比較驗證過 agent 的排名，但影片品質的分數仍然倚重 judge。影片端分析固定用 GPT-6 Astra 生成 proxy，端到端評估也只有 50 個任務。作者自己也承認，目前整條 pipeline 的感知品質仍輸給直接做 T2V。</p>
+<p><b>為什麼值得看</b>：結論可以直接拿來用：proxy 只負責 layout、路線、時序和接觸，外觀、材質和細部表演交給文字描述，3D 細節只加在真正能解決歧義的地方。作者提議生成模型應該學會「自適應地弱化」過度指定的 reference，這和 robot world model 拿模擬器 rollout 當條件時遇到的 sim-to-real 外觀落差，是同一類問題。</p>
+
+<h3>2. LangSteer（MIT CSAIL，Nicholas Roy、Andreea Bobu）：不重訓 policy，用 VLM 寫出的 value map 在 denoising 時導引</h3>
+<p><a href="https://arxiv.org/abs/2612.04646">arXiv:2612.04646</a>｜cs.RO｜MIT CSAIL</p>
+<p><b>問題</b>：language-conditioned 的 diffusion policy 和 VLA，把「理解指令」和「產生動作」綁在同一個模型裡。只要指令換個同義詞、句子寫得囉嗦，或省略了要從場景才推得出的資訊，成功率就大幅下降。要修正通常得重新標資料、重新訓練。</p>
+<p><b>方法</b>：把語意 grounding 移到 policy 外面。VLM composer（GPT-5.4-mini）讀取指令、RGB 影像和 3D bounding box（實機用 SAM3），寫出短的 Python 程式，在 voxel 上標出三種東西：要靠近的 affordance map、要避開的 avoidance map，以及需要時的 SO(3) 旋轉目標。每個 denoising step 先用 Tweedie 公式預測乾淨軌跡，在 value map 上算 cost，再把梯度以 classifier guidance 的形式加回 noise 預測，強度隨步數線性衰減。3D Diffuser Actor 的位置和旋轉各自走不同的 noise head；在 flow-matching 的 π0.5 上則改成修正 velocity。另外有個選用的「指令蒸餾」：把原始指令改寫成「pick up the block」這種短句再給 policy。</p>
+<p><b>結果</b>：在 CALVIN（34 個任務，每個條件 30 次）上測四種指令擾動，LangSteer 都保持在未擾動成功率的 3.1 個百分點以內。原本的 language-conditioned baseline 最多掉 50.4 點，在「從場景才看得出意圖」的 P4 只剩 16.3%，LangSteer 約 74%。π0.5 加上 LangSteer，在囉嗦指令的 P3 達到 91.4%。Isaac Sim 的六個偏好場景合計，LangSteer 成功 155/170（約 91%），keypoint reward 的 VLS 只有 79/170；避開爐火那題是 39/40 對 16/40。實機 Franka 上，放碗任務從 7/20 進步到 16/20，工具對齊從 10/20 到 18/20，模式選擇全對，剩下的失敗是滑落這類執行錯誤。</p>
+<p><b>限制與疑問</b>：steering 只能在 policy 已經學會的模式之間選，生不出新行為。階段切換靠夾取判斷和距離門檻的 heuristic。guidance 強度、voxel 解析度這些超參數論文裡都沒給，得去看 code。指令蒸餾在本來就寫清楚的指令上，會讓成功率掉最多 3.7 點。</p>
+<p><b>為什麼值得看</b>：這是一個很乾淨的「VLM 當 cost designer、generative policy 當 motion prior」切分，和 VoxPoser 一脈相承，但把 value map 接進了現代的 diffusion 和 flow policy。可以延伸的方向：把 value map 換成從 3DGS 場景查詢的語意場，或拿同一套機制在推論時加入安全約束。</p>
+
+<h3>3. FWC-WAM（長安大學 × Manifold AI × 清華 × 港大）：未來畫面只在訓練時當老師</h3>
+<p><a href="https://arxiv.org/abs/2612.05117">arXiv:2612.05117</a>｜cs.RO｜Chang'an University、Manifold AI、Tsinghua、HKU</p>
+<p><b>問題</b>：World Action Model 同時學影片動態和動作，但共用特徵、聯合 denoise 或拿生成的未來當條件，都無法保證 policy 真的看對地方。模型可能把未來預測得很好，動作卻依賴背景或畫面邊緣這類虛假線索。拿生成的未來當輸入，部署時又多了一個慢、又不確定的中間步驟。</p>
+<p><b>方法</b>：以 FastWAM 為基礎（Wan2.2-TI2V-5B 影片分支加 30 層 action 分支）。在影片 latent 上，對每個位置算與前一幀、與第一幀的 RMS 差異，取時間上的最大值作為「變化能量」，再依相機做 robust normalization，得到一張總和為 1 的軟目標。FPA 把 action query 對當前觀測 token 的原生 attention（第 24–29 層平均）用 Jensen–Shannon divergence 拉向這張目標（λ=0.5）。UAD 則在變化支持度最低的 50% token 裡，挑出 attention 最高的 5% 當 hard negative 壓下去（λ=0.1），並用一個 gate 在變化太分散時自動關掉。這些都只在訓練時存在，推論圖和 FastWAM 完全一樣。</p>
+<p><b>結果</b>：LIBERO 達到 98.6%，FastWAM 是 97.6%，已經接近飽和。重點在 zero-shot 的 LIBERO-Plus：平均 79.1%，FastWAM 只有 51.5%（相對提升 53.6%），HiMem-WAM 是 76.0%。相機擾動從 16.4 升到 51.9，雜訊擾動從 37.7 升到 81.1。RoboTwin 2.0 平均 92.8%，Fast-WAM 是 91.9%。實機雙臂 ALOHA 兩個任務平均從 35% 升到 60%。消融實驗的對照很漂亮：同一 backbone 下，聯合 denoise 是 74.0，以生成的未來為條件的 IDM-WAM 是 74.5，FWC-WAM 是 79.1，而且動作生成速度維持約 2.0 FPS，另外兩者約 1.0–1.2。監督放在最後 6 層效果最好，放在全部 30 層反而掉到 72.4。</p>
+<p><b>限制與疑問</b>：相機擾動仍是最弱的一項，背景擾動輸給 Bridge-WA（74.2 對 94.3）。實機只有兩個任務、一個 baseline、每個任務 30 次。attention 圖只是診斷用，不代表因果。幾個 loss 權重沒有公開。</p>
+<p><b>為什麼值得看</b>：這篇給「world model 對 policy 到底有什麼用」一個具體答案：不是拿來當輸入，而是教 policy 該看哪裡。這個想法很容易移植，例如用 optical flow 或 3D scene flow 取代 latent 差分當目標，或套用到 VLA 的 vision token attention 上。</p>
+
+<h2>快速瀏覽</h2>
+<p><b>GRIPWorld：用單次前向的深度分支引導 robot world model</b>（<a href="https://arxiv.org/abs/2612.04926">2612.04926</a>）<br>action-conditioned 的深度預測分支每個預測窗只跑一次前向，就把中間特徵拿去引導 RGB denoising，不需要先生成完整的未來深度序列，再加上針對夾爪互動區域的監督。作者展示它能用於 policy 評估，也能生成合成資料來改進 policy。</p>
+<p><b>OrganizeIt（Jingjin Yu 等）：把生成的「整理後」圖片編譯成擺放程式</b>（<a href="https://arxiv.org/abs/2612.04581">2612.04581</a>）<br>給一句「organize it」，VLM 先規劃，image generator 畫出整齊的預覽圖，再兵分兩路解析：VLM 把列、對齊這類關係寫成帶參數的程式，perception 端用 mesh 對位補上間距和角度，所有目標姿態一次聯合求解。附 1,000 組人工驗證的亂與整齊配對資料集，並有實機實驗。</p>
+<p><b>ORDER（Lorenzo Torresani 等）：時間本身就是標籤</b>（<a href="https://arxiv.org/abs/2612.04679">2612.04679</a>）<br>只用影片內的相對時間位置當監督來 post-train 視覺 encoder，不需要任何步驟標註。EgoPER 的 step retrieval mAP 從 43.7 提升到最高 64.1；把目標打亂反而掉到 25.9，低於凍結的 backbone，說明訊號確實來自時序。</p>
+<p><b>PEACH：用每秒數百幀的高速視覺讓 VLA 抓住加速中的物體</b>（<a href="https://arxiv.org/abs/2612.05027">2612.05027</a>）<br>在預訓練 VLA 旁邊加一個讀高速影像的輕量模組，編碼物體運動狀態，再配上約 100 Hz 更新的非同步 flow-matching action expert。模擬的輸送帶夾取（最快 1.8 m/s）中，等速成功率 86.9%，最強 baseline 只有 15.0%。目前只有模擬結果，實機還在規劃中。</p>
+<p><b>Policy-Sufficient Memory（北大）：讓 policy 自己學該記住什麼</b>（<a href="https://arxiv.org/abs/2612.05151">2612.05151</a>）<br>固定數量的記憶 slot，用可學的 keep、write、accumulate、forget 混合算子更新，只靠標準模仿學習的 loss 訓練。在 RMBench 上，Diffusion Policy 從 5.8% 提升到 26.6%，Mem-0 從 39.2% 提升到 48.2%。</p>
+<p><b>0-Flow：flow 向量算一次，接下來幾個 action chunk 重複用</b>（<a href="https://arxiv.org/abs/2612.04832">2612.04832</a>）<br>運動連續的時候，從歷史到未來動作的 latent 位移變化不大，所以把 one-step flow 的向量快取起來，並用自適應 gate 決定何時重算。LIBERO 15 個任務省下 55.4% 推論時間，實機省 54.6%，成功率相近。</p>
+<p><b>TensorLean（Columbia）：第一次形式化驗證量產級 GPU kernel</b>（<a href="https://arxiv.org/abs/2612.05654">2612.05654</a>）<br>直接驗證編譯後的 PTX，用 Lean 4 機械化語意，涵蓋 data race、終止性、功能正確性和浮點誤差上界。測了 FlashAttention-2/3/4、DeepGEMM 和 Liger Kernel 的 2,078 個 kernel instance，證明 1,180 個正確，也找到 66 個之前沒人發現的 bug。</p>
+<p><b>FLUNG 8B（Black Forest Labs，Robin Rombach）：從頭訓練的語言 flow model</b>（<a href="https://arxiv.org/abs/2612.06003">2612.06003</a>）<br>以 variational flow matching 在約 1T token 的開源資料上訓練。在 1B 規模的對照實驗中，平行解碼時品質保持得比 discrete diffusion 好得多，8B 版本可以蒸餾出最多 13 倍的加速。做影像生成的團隊轉向文字，值得留意。</p>
+
+<p><b>Objev（Henghui Ding 等）：一個模型處理各種「選哪個物件」的決策</b>（<a href="https://arxiv.org/abs/2612.04416">2612.04416</a>）<br>外部模型先產生候選的 mask、box 或 track，每個候選以「從 VLM 自己的視覺特徵 pool 出的 token 加上文字座標」輸入，用一次 Yes/No 讀出替所有候選打分，可以選一個、多個或都不選。在新提出的 Objev-Bench 上，Objev-4B 的 exact-set accuracy 是 64.6%，已發表的決策模型最多 18.2%。作者也坦白：在 gRefCOCO 上的領先，主要來自 backbone 和資料。</p>
+<h2>新聞與討論</h2>
+<p><b>騰訊 Hyra：開源模型解出 65 個數學開放問題</b><br>騰訊混元發表的 <a href="https://hy.tencent.ai/research/hymath?langVersion=en">HyMath 研究頁</a>（HN 600+ 分），主張開源模型也能當數學家可靠的研究助手。根據 <a href="https://github.com/Tencent-Hunyuan/Hyra-results">Hyra-results repo</a>，在 HYM140 benchmark 上，Hy4 模型單獨解出 52 題，再搭配多 agent 定理證明系統 HyProver 多解出 13 題。例子包括 Petty 等邊集猜想的 5 維情形，以及 Yau circle-action 猜想在 7 維的反例；每個結果都附可獨立檢查的 artifact。<a href="https://news.ycombinator.com/item?id=50784883">HN 討論</a>有人認為真正的主角是 Lean 這種試錯回饋迴圈，模型只是操作者；也有人指出結果沒有索引，要逐個資料夾點進去看。</p>
+<p><b>「本地模型已經夠用了」</b><br>Alec Potluri 的 <a href="https://www.potluria.com/blog/local-models-are-good-enough-now">文章</a> 說，自從 Qwen3.8-27B 推出後，他就停用了 Claude 訂閱。他的門檻是：量化後能放進 24GB 顯卡、支援影像輸入、8-bit KV cache 能撐超過 200K context。代價是不能同時跑很多 session，所以需要自己寫 agent scheduler。<a href="https://news.ycombinator.com/item?id=50783316">HN 討論</a>（360+ 則留言）大多持保留態度：有人說 Qwen3.8 27B 大約只和 Haiku 打平；也有人算過，在硬體漲價的時候，除非用量很大，否則回本不了，隱私才是唯一站得住的理由。</p>
+<p><b>LLM 產生的 UI 有哪些「味道」</b><br>一份 <a href="https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb">gist</a> 列出 AI 生成介面的通病：標題上方的小寫 monospace 標籤、對永久狀態也閃個不停的 badge、紫色漸層和模糊光斑、卡片裡再套卡片、滿版 emoji、行銷腔文案。最有意思的是「第二層陷阱」：刻意反 AI 風之後，又全都變成奶油色底、serif 配 mono、赤陶色點綴。<a href="https://news.ycombinator.com/item?id=50783703">HN 討論</a></p>
+<p><b>Intel 確認 Hyper-Threading 勘誤「不會修」</b><br><a href="https://tldrdailynews.com/news/technology/technology/intel-confirms-unfixable-hyper-threading-flaw-in-alder-raptor-and-meteor-lake-cpus-blwieqih1m">報導</a> 指出，Intel 11 月的規格更新列出 Alder Lake、Raptor Lake（含 Refresh）、Meteor Lake 和部分 Core Ultra 200U：當同一顆核心的另一個執行緒跑長延遲指令時，這個執行緒可能被拖慢。勘誤標示為「No Fix」，只能等主機板和筆電廠商用 BIOS 緩解，觸發條件也沒有公開。<a href="https://news.ycombinator.com/item?id=50781892">HN 討論</a>裡有人好奇「特定的微架構條件」到底是什麼，會不會變成 side channel。</p>
+<p><b>後量子密碼後續：ecdlp.live，看橢圓曲線多快被破</b><br><a href="https://ecdlp.live/">ecdlp.live</a> 是一個每日「破曲線」競速排行榜和金絲雀，從瀏覽器裡就能跑的 36-bit 暖身曲線，到 P-192，再到 Ed25519、secp256k1、P-256、P-384 這些「生產環境金絲雀」，附 Rust CLI。這是延續上週 ECC 疑雲的新動作。<a href="https://news.ycombinator.com/item?id=50785772">HN 討論</a>有留言說網站是 Nick Sullivan 做的，並推測他預期很快就會有人想在玩具曲線上公開展示新攻擊。</p>
+<p><b>Mirage：22 MB 的手機端多任務視覺模型</b><br>Cactus Compute 的 <a href="https://cactuscompute.com/blog/mirage">Mirage</a> 有 51.3M 參數，大多數權重是 2-bit，一次前向就同時輸出描述、偵測框、分割、OCR 和小型 scene graph。在 Galaxy S26 NPU 上端到端只要 74 ms。不過文章沒給標準的偵測和分割 benchmark 數字，適合當機器人或穿戴裝置的前端參考。<a href="https://news.ycombinator.com/item?id=50785139">HN 討論</a></p>
+<p><b>Gemini API 可以在對話中途更換 system instruction</b><br>Google 的 <a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-api-mid-conversation-updates/">公告</a>：在 Interactions API 裡插入 <b>system_input</b> 步驟，就能在對話中途改變指令或增減工具，而且不會讓 prompt cache 失效。對工具很多的 agent 很實用，可以按需要才掛上工具。<a href="https://news.ycombinator.com/item?id=50785466">HN 討論</a></p>
+<p><b>Project Gutenberg 被入侵後停機兩週多</b><br>據 <a href="https://www.theregister.com/security/2026/12/04/project-gutenberg-stuck-offline-after-vandal-turns-book-pages-into-smut-link-farm/5314326">The Register</a> 報導，11 月 15 日有人用已故前 CEO 的帳號登入，把書頁改成色情連結農場。沒有資料被偷或被加密，執行長 Eric Hellman 說三天後就能恢復，但主機方北卡大學的資安辦公室遲遲沒有放行。<a href="https://news.ycombinator.com/item?id=50785118">HN 討論</a>裡有人回報網站已經重新上線，也有人推薦 Standard Ebooks 當替代來源。離職或過世成員的帳號沒有及時停用，是很多開源和學術專案共同的弱點。</p>
+<p><b>輕鬆一下：破解蘇黎世律師事務所窗上的密碼</b><br>Doga Tekin <a href="https://www.dogatekin.com/blog/zurich-cryptogram/">記錄</a> 他怎麼破解 Walder Wyss 事務所窗上的幾何符號：先發現窗戶是從室內看的鏡像，把每個符號依角落和高度編碼，再用 simulated annealing 加 quadgram 評分解單字母替換。用德文一直解不出來，換成拉丁文就收斂了：內容是奧維德《變形記》第一卷描述世界四個時代的詩句，作品掛了 11 年都沒人公開解出來。<a href="https://news.ycombinator.com/item?id=50785014">HN 討論</a></p>
+</article>
+</body>
+</html>
