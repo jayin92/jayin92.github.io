@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-06（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-06（週日）</h1>
+<p><b>今日導讀</b>　週末 arXiv 不更新，今晚改從 HF 本週熱門與 HN 挑內容，主題剛好收斂成一個詞：<b>記憶</b>。Lumine 2 靠兩種時間尺度的 context 一口氣打完《電馭叛客 2077》，SageVLA-A2 把長視覺歷史放進 VLA 預訓練，HN 上則有人主張 agent 記憶不該事先壓縮、直接查原始 log 就好。另一篇提醒的是反面：當模型「記住」的是測試場景本身，駕駛 benchmark 的分數就會被灌水。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Lumine 2（南洋理工大學等）：從像素到鍵鼠，第一個從頭打完 AAA 遊戲主線的開放 agent</h3>
+<p><a href="https://arxiv.org/abs/2612.02332">arXiv:2612.02332</a>　cs.AI／cs.CV　作者含 Weihao Tan、Bo An 等；權重、8,788 小時遊玩資料、訓練配方與推論引擎全部開源</p>
+<p><b>問題</b>　SIMA 2、Game-TARS 等遊戲 agent 多半只評短任務；Lumine 1 能在原神連續玩幾小時，但「從頭打到片尾」一直做不到，開放模型和閉源系統之間也還有明顯落差。長時程的瓶頸是：context 遲早會滿，而遊戲不會暫停等你做摘要。</p>
+<p><b>方法</b>　以 Qwen3.5-9B（8 層 full attention 加 24 層 Gated DeltaNet）為骨幹，輸入 5 Hz 的 720p 截圖，輸出文字化的鍵鼠動作：每個動作涵蓋 200 ms，切成六個 33 ms 的按鍵集合，等於 30 Hz 控制，鍵盤詞表 85 個鍵名。模型在每一步用第一個 token 決定要不要先「想」。記憶分兩層：recent history 最多 120 幀（24 秒），episodic history 最多 15 個「畫面、想法、動作」三元組，跨越數分鐘。核心是 <b>SASH</b>（Sliding-And-Sawtooth Hybrid）：每當模型產生新想法，就把該步升級進 episodic 區，然後把 recent 區一次清空（鋸齒形）；episodic 區滿了就把最舊的一筆滑出。工程上很細：GDN 的 recurrent state 無法事後刪幀，所以在升級點做 checkpoint，清空時直接還原；滑出舊 episode 時就地壓縮 KV 並平移 M-RoPE 位置，約 5 ms。訓練分兩段：先在 1 萬小時、134 款遊戲上做 continual pretraining（399.2B tokens，86% 是遊玩示範，另混 LLaVA-OneVision 保住語言能力），再用 288 小時人工標註「想法」的資料做 reasoning 訓練。推論端用 MTP 推測解碼、FP8 權重與 KV cache、動作階段縮成 4K 詞表的草稿頭。</p>
+<p><b>結果</b>　easy 難度下 23.7 小時打完《電馭叛客 2077》主線（玩家平均約 27.3 小時），43 個任務、死亡 24 次，會自己讀檔重來；《蜘蛛人 2》33 個主線任務約 23 小時；新帳號 14.3 小時打完原神蒙德主線；沒訓練過的資料片《往日之影》也打完。受控實驗中，通才模型對單一遊戲專家的優勢很清楚：同樣看過《黑神話：悟空》約 118 小時資料，專家只贏 7/25 場 boss 戰，通才 12k 步贏 17/25；Forza 只有 19 小時資料的專家路線完成率 2.4%，通才 23.3%。SASH 讓平均 context 維持在約 41.4K tokens，RTX 5090 一邊跑遊戲一邊推論，99.6% 的動作回合趕上 200 ms 期限。</p>
+<p><b>限制與疑問</b>　長時程評測都在 easy 或最低難度，而且多是單次遊玩；蜘蛛人 2 中有一段卡關近 4 小時。長時程實驗的推論跑在遠端 H100，不是本機。reasoning 訓練後射擊表現反而下降。作者自己列出的失敗模式，包括忘記做過什麼、不會從失敗中反省、在複雜 3D 空間迷路，全都跟記憶有關。</p>
+<p><b>為什麼值得看</b>　這是目前最大的開放「像素進、鍵鼠出」資料集加模型，可直接當 embodied agent 的 pretraining 來源，或拿來做 world model 的 action-conditioned 資料。SASH 那套「只在推理事件升級記憶、對 hybrid 架構做 state checkpoint」的設計，可以原封不動搬到需要長時程記憶的機器人 VLA 上。另一個值得追的題目是：遊戲裡學到的導航與戰鬥先驗，能不能遷移到真實機器人。</p>
+
+<h3>2. SageVLA-A2（上海 AI Lab）：把文字推理、未來畫面和動作放進同一條 autoregressive 序列，零樣本執行新任務</h3>
+<p><a href="https://arxiv.org/abs/2612.06090">arXiv:2612.06090</a>　cs.RO　InternVLA-A1/A1.5 的後續；模型與程式碼開源</p>
+<p><b>問題</b>　現在的 VLA 與 world action model 幾乎都是「大規模預訓練，再對每個任務做 SFT」。作者認為瓶頸在學習方式：每筆訓練樣本只看幾秒、只預測下一段動作，任務進度、物理動態和動作後果這些時間結構全被丟掉，所以模型無法零樣本跟隨新指令。</p>
+<p><b>方法</b>　骨幹是 Qwen3.5-4B，另接一個 825M 的 flow-matching action expert 輸出連續動作。輸入前綴依序是：按固定間隔取樣的頭部相機歷史幀（也可放一段人類示範影片）、任務規格、目前多視角影像與本體狀態。輸出在同一個詞表裡依序生成三段：結構化文字推理（剛完成的子任務、場景描述、下一個子任務）、未來影像（用凍結的 IBQ tokenizer 離散化），以及 FAST 離散動作。未來影像和動作可以兩種順序出現：先畫面後動作是 IDM（目標導向規劃），先動作後畫面是 FDM（學物理後果），訓練時兩種混著用。資料是 9 個來源、約 18,000 小時、210 萬 episode 的機器人示範（55% 真機、27% 手持 UMI、18% 模擬），加上約 300 萬筆多模態 QA，以 7:1 混合。</p>
+<p><b>結果</b>　不做任何任務微調，直接在預訓練見過的 ARX-ACONE 與 ARX-LIFT2 上跑四個新任務，物件多半沒看過。作者把 Physical Intelligence 的 π 系列 VLA 與 OpenWAM 在同一份 InternVLA-real 資料上多訓 20 萬步，SageVLA-A2 在四個任務都大幅領先。關掉推論時的文字推理後：指定物件抓取從 85.7% 掉到 47.6%，疊杯從 85.0% 到 68.3%，做三明治從 70.0% 跌到 10.0%；倒水反而從 82.2% 升到 91.1%。微調任務中，解纏電線成功率 80.0% 對 46.7%，MOF 反應架設 70.0% 對 60.0%。RoboTwin 消融顯示 FDM+IDM 混訓即使推論不畫未來影像，也有 84.12%，高於只學動作的 76.44% 與只學 FDM 的 80.32%。抓釘子第一次失手後，12 次中有 11 次靠視覺歷史在第二次修正成功。</p>
+<p><b>限制與疑問</b>　「零樣本」限定在預訓練見過的兩台機器人上（InternVLA-real 那 600 小時有 12% 採樣權重），還不是跨機體。開啟文字推理後每個 action chunk 要 764.5 ms，關掉是 128.6 ms，所以最需要推理的多步任務也最慢。看人類示範做三明治，沒見過的食譜只有 5/15 成功，而且全來自同一個單餡料食譜。</p>
+<p><b>為什麼值得看</b>　它給了「未來影像預測能不能幫 policy」一個乾淨的答案：能，而且不必在部署時真的生成影像。用外部大模型（Qwen3.8-Flash）替換它的文字推理，RoboDojo 分類任務從 8% 升到 24%，代表「大 VLM 負責想、小 policy 負責做」的介面就是一段文字，這對做 hierarchical VLA 的人是很直接的設計參考。</p>
+
+<h3>3. Don't Test Where You Trained（KIT × FZI）：NAVSIM 測試場景有 89.6% 離訓練場景不到 4 公尺</h3>
+<p><a href="https://arxiv.org/abs/2611.28177">arXiv:2611.28177</a>　cs.CV　Willi Poh、Kevin Rösch、Christoph Stiller；split 開源於 <a href="https://github.com/w-poh/geosplit-navsim">GitHub</a></p>
+<p><b>問題</b>　NAVSIMv1 是端到端駕駛最常用的 benchmark，但它的 navtrain 和 navtest 是按 log 切的，同一條路口在訓練和測試裡會反覆出現。模型如果記住地點，分數衡量的就不只是駕駛能力。</p>
+<p><b>方法</b>　作者把四座城市切成互不相交的地理區塊，重新分配 train/val/test，並讓路口、高速公路、圓環、上下車區等情境在各集合中都有。最關鍵的是評估設計 NSIT（Never Seen In Training）：拿兩個 split 都沒訓練過的 7,941 個樣本，同時比較「原始 split 訓練」和「地理 split 訓練」的模型。原始模型可能在別的 drive 經過同一地點，地理模型則沒有。受測模型有 DiffusionDrive、Latent TransFuser（LTF）、DrivoR，以及只看自車狀態、不可能認得地點的 Ego-MLP 作對照；信賴區間以整條 drive 為單位 bootstrap。</p>
+<p><b>結果</b>　在相同場景上，三個有感測器的模型掉 3.4 到 6.1 PDMS（DiffusionDrive 掉最多），Ego-MLP 只掉 1.5。差距幾乎都集中在「原始訓練資料曾在 5 公尺內同方向經過」的場景；沒經過的地方，原始模型並沒有比較會開。失敗型態是開出道路超過 1 公尺和貼近其他物體。BEV 地圖分析最直觀：65% 的地圖區域相機根本看不到，原始模型卻把那裡的道路預測得幾乎和看得到的一樣好，地理模型則明顯退化。把 map auxiliary loss 拿掉，差距仍在（DiffusionDrive 5.48，LTF 擴大到 5.81），表示不需要地圖監督也會記地點。沒有 map head 的 DrivoR 一樣受影響。nuScenes 上 SparseDrive 換成地理 split 後，碰撞率從 0.08% 升到 0.79%，L2 從 0.61 m 增加到 0.76 m。模型排名不變，但彼此的差距改變了。</p>
+<p><b>限制與疑問</b>　只評估 logged 場景。NAVSIMv2 第二階段用 3DGS 重新渲染偏離路徑的場景，地點記憶在那裡是否仍有效，作者沒有回答；先前 Löwens 等人在 navhard 上的實驗結論正好相反。地理 split 也改變了城市比例（新加坡多了約 50%），雖然作者用逐城分析排除了這個因素，仍有一個 LTF 的反例。</p>
+<p><b>為什麼值得看</b>　做 driving world model、3DGS 場景重建或 BEV 感知的人都該檢查自己的 split。它也提醒我們：feed-forward 重建或 online mapping 若在同一城市訓練和測試，「看不見的地方也預測得很好」可能只是記憶。建議往後報 NAVSIM 時並列 geo split 的數字。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>PuzzleMixEscape：MLLM 會解謎，卻逃不出密室（HF 本週 234 票）</h3>
+<p>94 關互動式 3D 密室，依探索範圍與謎題難度分四級。六個前沿 MLLM 在線索集中時逃脫率可達 81.8%，但「大範圍探索加複雜謎題」時崩到 9.1%，人類則每關都能逃出。軌跡分析顯示模型通常找得到關鍵線索，難的是看出物理動作失敗，以及維持多階段計畫。作者提出的 CoordMem 只挑相關記憶給模型，逃脫率加 4.2%；整包記憶倒進去則毫無幫助。<a href="https://arxiv.org/abs/2612.00725">arXiv:2612.00725</a></p>
+
+<h3>Programmatic Multimodal Memory：用程式碼讀長達數天的影片</h3>
+<p>不在寫入時壓縮影片，而是先存好帶時間戳的多尺度字幕與逐字稿，讓 Qwen3.5-9B 在 Python REPL 裡寫程式過濾紀錄、批次查子模型、需要時才看原始畫面，並用 SFT 加 outcome-reward RL 訓練。PMM-9B 在五個長影片與個人記憶 benchmark 上贏過所有開源 baseline，平均也贏 GPT-5 與 Gemini 2.5 Pro，在一週長的 EgoLifeQA 上領先近 20 分。和今天 HN 那篇「agent 記憶的苦澀教訓」是同一個結論。<a href="https://arxiv.org/abs/2611.41408">arXiv:2611.41408</a></p>
+
+<h3>小 VLM 其實就是快又會自我檢查的 pointing 決策模型（Geewook Kim）</h3>
+<p>VLM 用數字寫座標時，每個軸只有 111 種數字前綴，事先就能全部列出，所以讀一次 next-digit 機率就能得到 1000×1000 網格上的完整機率圖，不必逐 token 生成。Qwen3.5 直接這樣讀就快 2.4 到 2.8 倍；微調成單次前向後，12 個 4B 以下 VLM 比「學著寫出點」的版本準 1.9 到 4.4 pp，還附帶「我能不能準確指出」的自我檢查。0.8B 模型在以 Raspberry Pi 5 實測時間限制的無人機模擬中抵達最多目標。<a href="https://arxiv.org/abs/2611.38866">arXiv:2611.38866</a></p>
+
+<h3>HaloTok（Luc Van Gool、Iro Laina 等）：物件 token 不夠，要加上它周圍的一圈</h3>
+<p>在有精確物件遮罩的合成影片 benchmark 上訓練 Qwen3-VL-8B 和 InternVL3.5-8B，發現只給物件 token 會掉分，加上物件周圍一圈「halo」token 就補回來；原因是 vision encoder 透過注意力把物件資訊寫進鄰近位置。據此做的剪枝方法用小 head 預測物件位置、只保留物件與 halo，約一半 token、訓練最快兩倍，在 Perception Test 上不掉分。<a href="https://arxiv.org/abs/2612.06293">arXiv:2612.06293</a></p>
+
+<h3>DDMD-V（Ming-Hsuan Yang 等）：離散擴散影片模型蒸餾成一步生成</h3>
+<p>把 on-policy distribution matching 延伸到 uniform discrete diffusion，再加上在 FSQ embedding 空間的時空對抗正則化。從 URSA-1.7B 蒸餾出的學生一次前向就生成 49 幀 320×512、共 33,280 個離散 token 的影片，VBench Total 82.25，高於 50 步 teacher 的 81.75，NFE 從 100 降到 1，單張 H200 每秒超過 50 幀。對互動式 world model 是很實際的延遲解法。<a href="https://arxiv.org/abs/2612.06298">arXiv:2612.06298</a></p>
+
+<h3>SdLIP（Hengshuang Zhao 團隊）：在同一個 encoder 裡把「是什麼」和「在哪裡」拆開</h3>
+<p>仿照大腦的 what/where 雙路徑：patch token 透過對齊預訓練的 SSL backbone 保留空間資訊，另加一小組可學習的 composer token 用 captioning 對齊語言。結果是深度估計與語意分割超過 DINOv3 backbone，一般 VQA 追平 SigLIP2，空間智能與機器人任務也有提升。想替 VLA 換 vision encoder 的人可以留意。<a href="https://arxiv.org/abs/2612.02243">arXiv:2612.02243</a></p>
+
+<h3>PhysGenHOI（Pheng-Ann Heng 團隊）：先模擬物理，再生成手物互動影片</h3>
+<p>先推理出物理程式並在模擬器中驗證，再依互動類型檢索並擬合手部動作，兩者組成 PhysState 去條件化預訓練影片模型，最後用 physics reward 優化。300 組涵蓋質量、質量分布、摩擦、恢復係數、力矩、易碎度的設定上，物理一致性與畫質都勝過 SOTA。還能生成對齊幀的人手與機器人影片配對，可作為機器人學習資料。<a href="https://arxiv.org/abs/2612.02329">arXiv:2612.02329</a></p>
+
+<h3>Lost on Campus（Alan Yuille 等）：在 3DGS 重建的真實校園裡考 VLM 空間推理</h3>
+<p>用 3D Gaussian Splatting 重建大尺度戶外場景，結合診斷式 QA 與閉環導航，測六種能力：動作 grounding、空間預見、度量感、目標規劃、自我與他者座標定位、時空一致性。結論是戶外比室內難得多，空間預見與 ego-allocentric 定位是主要瓶頸。<a href="https://arxiv.org/abs/2611.33145">arXiv:2611.33145</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>The bitter lesson for agent memory：別壓縮，讓 agent 自己查原始 log</h3>
+<p>Arjun Kumar 把現有記憶系統（Mem0、Supermemory、Letta、compaction 等）依「編碼、整併、檢索」三個階段是開環還是閉環來分類，主張只保留不可變的事件 log，讓 agent 用 SQL 和 FTS5 全文檢索自己查。在 DolphinBench 上拿 85.7%、花 4.73 美元，Mem0 則是 70.7%、96.21 美元（部分對手數字為自報）；LongMemEval V1-S 94.6%，BEAM 到 10M tokens 四個尺寸都第一。模型越強，增益越大；「做夢」整理出的 wiki 對弱模型有幫助，對最強的模型則沒有。HN 上多人附和自動生成的記憶只會越堆越多、互相矛盾，也有人質疑在舊模型上有效的記憶系統，換到新模型上未必有用。<a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory">原文</a>｜<a href="https://news.ycombinator.com/item?id=50779419">HN 討論</a></p>
+
+<h3>Plato's Key（Stanford Hazy Research）：一個旋轉加一個縮放，就能讓 LLM 用別人的表徵</h3>
+<p>把事實回憶看成 key-value 查詢，將 donor 模型在主詞 token 的 hidden state，經 orthogonal Procrustes 旋轉加一個全域縮放（閉式解，用不到 5,000 筆事實擬合）塞進 recipient。12 個 1.5B 到 27B 的模型、20 組配對中，轉移準確率中位數 41%，約為 recipient 用自己 key（55%）的 73%，跨家族也差不多。A→B→C 串接幾乎無損（保留 99%），只用前 256 個主成分仍保留 74%。另一個發現是：PRH 論文用的 mKNN 相似度挑出的層，轉移效果只有十分之一，所以「幾何相似」不等於「可以互換」。<a href="https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key">原文</a>｜<a href="https://news.ycombinator.com/item?id=50780294">HN 討論</a></p>
+
+<h3>我給 Claude 一台 100 美元的無人機</h3>
+<p>作者用 Ryze Tello（純 UDP 指令、960×720 影像），讓 Claude 透過 tool call 下指令，由 harness 把關：Depth Anything V2 把每幀轉成公尺級深度，會撞上 0.35 m 內物體的移動一律拒絕，還有一個比對器防止 Claude 謊稱成功。任務是找到牆上某幅畫並置中。每一步約 9 秒，其中 5.6 秒是 Claude 在思考；文章沒有給成功率，只算概念驗證。HN 上有人指出戶外單眼深度誤差常有 ±10 m，0.35 m 的安全距離在室外不成立；也有人認為控制迴圈慢了好幾個數量級，短期內專用小模型仍會贏。<a href="https://oleksgorpynich.com/blog/claude-drone">原文</a>｜<a href="https://news.ycombinator.com/item?id=50778976">HN 討論</a></p>
+
+<h3>MAI Transcribe 2.5：一小時音檔 6 秒內轉完</h3>
+<p>Microsoft AI 的新語音辨識模型支援 65 種語言、最多 10,000 個自訂關鍵字。官方數字：FLEURS 64 語平均 WER 4.5%，勝過 Scribe v3、Gemini 3.5 Transcribe 和 GPT-Transcribe；相對前代 WER 降 23%，會議中的說話者分離錯誤率降 66%；速度是 Scribe v3 的 7.5 倍、GPT-Transcribe 的 8.7 倍。每小時音檔 0.10 美元，可在 Foundry 與 OpenRouter 上使用。<a href="https://microsoft.ai/news/mai-transcribe-2-5/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50780836">HN 討論</a></p>
+
+<h3>Mistral Vibe：Le Chat 改名，聊天與 coding agent 合併</h3>
+<p>Mistral 把 Le Chat 改名為 Vibe，聊天助理與 coding agent 併成一個產品，主打「大到不行的 codebase」。功能包括多檔案功能開發、測試生成、相依套件升級，以及會自己開 PR 的非同步 agent；提供 CLI，以及 VS Code、JetBrains、Zed（透過 ACP）外掛，可接 100 多種工具與 MCP。頁面提到 Mistral Large 4，但沒有任何 benchmark 數字。Pro 方案每月 14.99 美元，企業版可地端部署。<a href="https://mistral.ai/products/vibe/">產品頁</a>｜<a href="https://news.ycombinator.com/item?id=50774578">HN 討論</a></p>
+
+<h3>後量子密碼後續：OpenSSH 加入 ML-DSA-87 + P-384 複合簽章，傳言收斂到「ECC 剩 N/3 位元」</h3>
+<p>今早提到 OpenSSH 把預設金鑰改成 P-384；之後 Damien Miller 又提交了依 IETF 草案實作的複合簽章 <b>ssh-mldsa87-p384</b>（後量子 ML-DSA-87 搭配 ECDSA P-384），目前還沒預設啟用。John D. Cook 整理了越來越具體的傳言：有新演算法把 N 位元橢圓曲線的安全性從 N/2 降到 N/3，RSA 不受影響。這樣 P-256 約剩 85 位元，他估計破一把鑰匙要 1 千萬到 10 億美元，屬於「安全餘裕縮水」而非立即崩潰；P-384 則剛好回到 128 位元。<a href="https://github.com/openssh/openssh-portable/commit/fc6f265302adcbf88c5b4273e9cc9f4e5f81ab94">OpenSSH commit</a>｜<a href="https://www.johndcook.com/blog/2026/12/05/dlp-attack/">John D. Cook</a>｜<a href="https://news.ycombinator.com/item?id=50781297">HN（OpenSSH）</a>｜<a href="https://news.ycombinator.com/item?id=50777765">HN（傳言）</a></p>
+
+<h3>輕鬆一下：Gaia DR4，28 億顆天體、23 個新的沉睡黑洞</h3>
+<p>ESA 的 Gaia 釋出第一次正式資料（DR4），涵蓋 2014 年 7 月到 2020 年 1 月共 66 個月、超過 400 TB 的資料，以及約 1.5 兆次觀測、28 億個天體。亮點包括 23 個新的沉睡黑洞（之前只知道 3 個），其中一個約 37 倍太陽質量，另一個距地球僅約 650 光年；此外還有數千個溫帶巨行星候選、4 億多顆變星，以及用視差直接畫出的大麥哲倫雲 3D 翹曲盤面。這可能是世界上最大的多視角幾何重建專案。下一次 DR5 要等到 2030 年底之後。<a href="https://www.esa.int/articles/about-us/directorates/science/gaia/gaia-unveils-two-billion-star-map-of-our-galaxy-and-beyond">ESA</a>｜<a href="https://news.ycombinator.com/item?id=50780204">HN 討論</a></p>
+</article>
+</body>
+</html>
