@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-08（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-08（週二）</h1>
+<p><b>今日導讀</b>：arXiv 週一的新論文昨晚已經整理過，今天主要從 HF 熱門榜挑。三篇深讀剛好都在問「拿別人練好的大模型來當基礎，到底換到了什麼」：用影片生成模型做 3D 形狀對應、用立體視覺 ViT 的特徵當機器人的眼睛，還有 VLM 能力和 VLA 表現到底有沒有關係。新聞這邊資安消息不少：DoorDash 外洩、TeamViewer 滿分漏洞、校園裡的住宅代理出口，另外還有「smooth 4D Poincaré 猜想被推翻」。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. GTM（Technion × TUM × Black Forest Labs，Ron Kimmel、Daniel Cremers）：讓影片模型把一個形狀「變」成另一個，再沿路追點，就得到 3D 對應</h3>
+<p><a href="https://arxiv.org/abs/2612.05610">arXiv:2612.05610</a>｜cs.CV｜Roy Velich、Gal Yona、Noam Rotstein、Daniel Cremers、Thomas Dagès、Hila Chefer、Ron Kimmel；Technion、TUM／MCML、Black Forest Labs、NVIDIA</p>
+<p><b>問題</b>：非剛體 3D 形狀之間的 dense point-to-point correspondence（例如兩個姿勢、網格取樣甚至拓樸都不同的人體或動物）。在乾淨合成資料上訓練的 learned 方法，碰到衣服、配件或沒見過的拓樸就轉移得很差；spectral 方法則對拓樸雜訊很脆弱。作者的想法是：預訓練影片模型本身就懂運動和 3D 結構，如果讓它生成一段「從 source 變成 target」的過渡影片，時間上的連貫性就隱含了對應關係。</p>
+<p><b>方法</b>：完全 zero-shot、不訓練，分四步。(1) Orient：兩個形狀置中縮放，從 Fibonacci lattice 加 roll 角的候選旋轉中，挑多視角 DINOv3 CLS 特徵 cosine 相似度最高的，把 source 轉向 target。(2) Render：貪婪選 9 個 608×608 視角，拼成 3×3 的多視角畫面。(3) Generate：凍結的 Wan2.2 在 source 畫面與 target 畫面之間做插值，prompt 要求「逐漸變形、相機不動」，跑多個 seed。(4) Track & Match：每個視角的影片用凍結的 TAPNext++ 追點，落在 target 表面上的軌跡終點反投影成候選點；再用加權的 target-space medoid 融合，權重結合 tracker 可見度（最後 logit 的 sigmoid）、相機冗餘角度修正、跨視角重投影一致性，並用 64 鄰居的局部一致性去除 outlier。可選擇再接 Spec.-ICP 或 ZoomOut 做 spectral refinement。</p>
+<p><b>結果</b>：mesh 上的 mean geodesic error（×100，6 個 seed、不做 refinement）：FAUSTr 2.05、SCAPEr 2.52、SHREC19r 4.17、SMALr 2.40、TOPKIDS 2.05、DT4Dr intra 1.80／inter 4.00；加 Spec.-ICP 後 TOPKIDS 1.81、DT4Dr intra 1.02。對照組：同樣 zero-shot 的 Diff3F 在 FAUSTr 是 20.70、TOPKIDS 31.00，差了一個數量級；需要 test-time adaptation 的 SGMatch 在 TOPKIDS 2.90、DT4Dr intra 1.00。作者另外做了 Objaverse-Animatch（325 對動畫資產），GTM 平均 Euclidean error 3.12、325 對全部成功，NSR 8.49、Diff3F 8.61，SGMatch 則有 31.69% 失敗。point cloud 上互有勝負：不做 refinement 時只在 FAUSTr、SCAPEr 贏 SSLMSM。消融顯示誤差在約 17 幀前快速下降，seed 從 1 個加到 2 個收益最大，而生成影片也比只用 RoMa v2 做兩幀匹配好。</p>
+<p><b>限制與疑問</b>：作者自己承認「看起來合理的過渡」不保證語意正確，部位可能消失、合併或互換角色，所以對奇怪的初始方向和跨類別匹配很敏感：target 隨機旋轉時，Objaverse-Animatch 誤差從 3.12 升到 5.05、TOPKIDS 從 2.05 升到 4.54。另外每對形狀要跑多個 seed 的影片生成加追點，計算成本顯然遠高於前饋方法，論文主體我沒看到明確的耗時比較。</p>
+<p><b>為什麼值得看</b>：這是「影片模型當作通用幾何先驗」很乾淨的一個例子：生成器只負責想像連續變形，對應關係完全靠 point tracker 讀出來。對做 4D 重建、動畫 retargeting 或 articulated object 的人，可以想想同一套流程能不能換成「物體 A 的部件 ↔ 物體 B 的部件」，或是拿 GTM 的輸出當偽標籤去蒸餾一個快的前饋 matcher。</p>
+
+<h3>2. StereoViT（ETH Zürich × MPI-INF，Marc Pollefeys、Bernt Schiele）：純 transformer 的立體匹配，特徵直接拿去給機器人用</h3>
+<p><a href="https://arxiv.org/abs/2612.07985">arXiv:2612.07985</a>｜cs.CV / cs.RO｜Dingxi Zhang、Alexey Gavryushin、Bernt Schiele、Marc Pollefeys、Haofei Xu；ETH Zürich、MPI for Informatics、Microsoft、KE:SAI</p>
+<p><b>問題</b>：雙目相機便宜、被動，又能給 metric 幾何，但目前最強的 stereo 模型（如 FoundationStereo）靠 cost volume、warping 和迭代 refinement，中間特徵很難拿去重用。作者想要一個 plain transformer 的 stereo 模型，同時輸出 disparity 和可以直接接進 policy 的特徵。</p>
+<p><b>方法</b>：左右兩張圖共用一個從 Depth Anything V2 初始化的 ViT，取四層特徵串接投影，位置編碼從 37×37 上採樣到 148×148。融合用改自 FreeFlow 的非對稱 decoder：只更新左視角的 token，每個 block 依序做 window、shifted-window 和 global attention，global cross-attention 限制在 pooled grid 上的 epipolar 同一列。disparity head 不直接回歸，而是對 0 到 1016 px 的 128 個固定 anchor 取期望值再 convex upsampling，作者說同樣預算下訓練誤差約為直接回歸的一半。損失用 mixture-of-Laplace，訓練資料是 12 個來源共 450 萬對合成立體圖（SynLarge）。兩個版本：M（ViT-B，176M 參數）和 L（ViT-L，474M）。接機器人時 backbone 完全凍結，特徵經過一個 1.1M 參數的 adapter 餵進 Diffusion Policy。</p>
+<p><b>結果</b>：立體匹配本身，StereoViT-L 在 ETH3D BP-0.5 為 0.64、Middlebury BP-4 為 3.12，作者宣稱在 KITTI 2012/2015、ETH3D、Middlebury、Spring 排行榜都是第一；延遲 L 為 97 ms、M 為 41 ms，M 比 FoundationStereo 快 11 倍。抓取（DREDS 加 EconomicGrasp）成功率 72.2±3.2%，WAFT-Stereo-L 68.9%、FoundationStereo 69.2%。RoboTwin 2.0 的 domain-randomized Hard 平均，M 是 35.7%、L 是 33.0%，最強 baseline StereoPolicy 只有 20.8%；乾淨的 Easy 場景 L 為 80.7%。真機 6 個任務各 20 次，StereoViT-M 平均 57.5%，FoundationStereo 34.2%、StereoPolicy 8.3%，DP 和 Stereo-DP 都是 0%。</p>
+<p><b>限制與疑問</b>：policy 實驗只用任務專屬的 diffusion policy，還沒放進 VLA 或 world-action model；每幀獨立處理，沒有時間一致性；透明物體抓取仍然困難；而且 M 換成 L 對 policy 沒有穩定增益，代表 stereo 精度和下游控制之間不是線性關係。真機 DP 為 0% 這種極端對比，也讓人想知道 baseline 的調參程度。</p>
+<p><b>為什麼值得看</b>：機器人社群近年多押單目 RGB 加大模型，這篇提醒雙目其實是便宜的 3D 感測器，而且「無 cost volume 的 ViT」讓幾何特徵第一次能像 DINO 特徵一樣即插即用。值得試的方向：把它當 VLA 的額外 vision tower、做時序版本，或者拿來和 RGB-D 感測器在透明、反光物體上正面比較。</p>
+
+<h3>3. What Transfers to Action（浙大 × 港大 × 中科院自動化所，羅平等）：VLM 考得好，VLA 就做得好嗎？</h3>
+<p><a href="https://arxiv.org/abs/2612.05699">arXiv:2612.05699</a>｜cs.RO｜Pengyu Yan、Yichen Zhu、Kaixuan Wang 等，通訊作者 Yu Zhang；浙江大學、香港大學、華中科技大學、中科院自動化所（HF 10 票）</p>
+<p><b>問題</b>：VLA 選 VLM 當 backbone，是希望繼承它的世界知識。但更強的 VLM 是否真的預測更好的 VLA？VLM 的能力在動作微調後還留下多少、又怎麼影響動作？</p>
+<p><b>方法</b>：先建 VLM-VLA-Bench：11,376 題選擇題、10 種任務、4 大類（空間理解、語意理解、規劃、進度與失敗判斷），素材來自 AgiBotWorld、DROID、RoboTwin 2.0、ViFailback，輸入分單視角、多視角、序列、多視角序列。接著把 5 個 backbone（Qwen3.5-2B/4B/9B、Qwen3-VL-4B、SmolVLM2-2.2B）用 StarVLA 的 PI-v3 配方改成 policy，在 RoboTwin 50 個任務的混合資料上訓練 45 萬步。最後做機制分析：對事實／反事實輸入對做單一 projector 的 activation patching，並用 ridge regression 把 VLM channel 映射到 VLA channel。</p>
+<p><b>結果</b>：VQA 總正確率 Qwen3.5-9B 44.64%、4B 43.58%、2B 36.35%、Qwen3-VL-4B 31.21%、SmolVLM2 24.71%。多視角 policy 的成功率和多視角 VQA 正確率 Pearson r = 0.845，和單視角只有 0.693；多視角序列 policy 反而和單視角 VQA 較相關（0.793 對 0.694），pooled 後 Spearman ρ = 0.900。和既有的 VLM4VLA 相比，在 9 個 backbone 上本 benchmark 的 r 是 0.8991，對方的通用分數是 0.839。RoboTwin 成功率（多視角）：Qwen3.5-9B 81.94%、2B 81.14%、4B 79.40%、SmolVLM2 76.08%、Qwen3-VL-4B 72.72%；多視角序列則 9B 88.98%、4B 88.38%。patching 第 28 層平均恢復約 0.24，16 對全部往 donor 動作偏移。</p>
+<p><b>限制與疑問</b>：相關係數只建立在 5 個 backbone 上，p 值至少 0.083，統計上很單薄；patching 每個設定只有 16 對；channel mapping 的重疊率（21.16%、15.05%）和隨機 channel（18.04%、14.92%）差距很小。作者也發現序列型 VQA 和 policy 成功率的關係較弱，推測 VLA 沒有充分用到時間能力；而大模型的瓶頸常是精確執行，需要搭配更多操作資料和更寬的 action head。注意 SmolVLM2 VQA 最低，成功率卻高過 Qwen3-VL-4B，排名並不單調。</p>
+<p><b>為什麼值得看</b>：選 VLA backbone 目前多半靠直覺或通用 VLM 榜單，這篇給了一個更貼近操作情境的代理指標，尤其是「多視角題目比單視角題目更能預測多視角 policy」這點很實用。延伸想法：把題目分類拆開看哪一類最能預測成功率，或在 VLM 預訓練時加入這類題目，看是否真的轉成動作表現。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Contrastive Direction Steering（Sergey Levine、Trevor Darrell 等）：每一步 denoising 輕推一下，叫出 policy 藏著的技能</h3>
+<p>generalist policy 換了目標物或目的地常做錯動作，但正確動作其實在能力範圍內，只是機率太低；只調初始 noise 推不太動。CDS 從既有訓練資料無監督地學出 flow-matching 空間裡可重用的 steering 方向，推論時由人或 VLM 給的目標位置決定套用哪些方向，不需要標註或改權重。LIBERO held-out 任務成功率是 base policy 的 3.7 到 7.8 倍，RoboLab-120 相對提升 25%，真機 Franka 從 32% 拉到 79%。<a href="https://arxiv.org/abs/2611.39249">arXiv:2611.39249</a></p>
+
+<h3>Beyond Pixels（Kyutai）：給影片 world model 一條「狀態」支流</h3>
+<p>video world model 的 latent 難解讀也難控制，作者把顯式的世界狀態和影片一起建模：用模組化訓練提升效率、用 LLM 對狀態空間的先驗做資料增強來修正 policy 偏差或加入新動作，並提出 state 與 frame 分開加噪的 dual-stream 模型，可以用不成對資料訓練，只有 10% 成對片段就幾乎追上全成對的模型，還順帶得到對完整世界狀態的不確定度估計。在 Rocket Science 與 ViZDoom 上驗證。<a href="https://arxiv.org/abs/2612.07837">arXiv:2612.07837</a></p>
+
+<h3>EventWorld：只靠事件相機預測未來幾何</h3>
+<p>不用 RGB，只用 event camera 資料，以預訓練 encoder 抽結構與運動特徵、一次前向預測指定未來時刻的場景幾何，訓練不需要深度或位姿標註。平均深度誤差比最好的 RGB 方法低 19.1%；在真實低光場景、不 fine-tune 直接轉移，比 RGB 幾何 world model 低 50.4%。高速、暗光的機器人場景可以留意。<a href="https://arxiv.org/abs/2612.03691">arXiv:2612.03691</a></p>
+
+<h3>Toward Social World Models（Zoooo team，HKUST × Stanford，Lvmin Zhang、Anyi Rao，HF 30 票）：會自己長出故事的可玩世界</h3>
+<p>Zoooo-WM 是六段式系統：角色依自身記憶做社會模擬，Story Agent 從事件史中挑出劇情弧並寫分鏡，Coding Agent 把劇本變成可執行場景、輸出結構影片，最後用 depth 與 semantic map 條件化的 DiT 渲染。目前只有質性展示，唯一數字是 8 張 H200 上 1344×768、14.30 fps 的串流。比較像願景論文，但「程式化中間層 + 擴散渲染」的路線和昨天的 CodeV 是同一個方向。<a href="https://arxiv.org/abs/2611.35062">arXiv:2611.35062</a></p>
+
+<h3>DaRo（Tencent，HF 22 票）：不要老師，直接讓 rollout 對齊資料分佈</h3>
+<p>diffusion 後訓練通常依賴 teacher 的 score，黑盒生成器拿不到。DaRo 只用目標圖片監督：每一步把模型 rollout 狀態的分佈，和同噪聲等級的加噪目標圖分佈對齊，用凍結視覺 encoder 的 token 特徵算 energy distance 來鼓勵 mode coverage，且每個 loss 只更新產生該狀態的那一步，不用穿過整條 rollout 反傳。在 Qwen-Image、Z-Image、HunyuanImage-3.0 上優於 teacher-based 與 reward-based baseline，並比既有 few-step 模型保留更多多樣性（摘要沒給數字）。<a href="https://arxiv.org/abs/2612.05783">arXiv:2612.05783</a></p>
+
+<h3>3AGameFactory-VFX（北大，HF 24 票）：從文字與影片逆推遊戲特效程式</h3>
+<p>把即時特效生成當成逆問題：輸入描述和可選的參考影片，輸出一棵封閉詞彙的「effect tree」，由確定性 executor 編譯成 Unreal、Unity 或 Godot 的原生特效。用 render-in-the-loop 資料引擎從少量教學特效擴出大量配對資料，再在文法約束下 fine-tune 開源 LLM；VFX-Bench 只看渲染結果對照每題 checklist 評分。小模型輸出全部能編譯渲染，但仍明顯落後前沿 agent。<a href="https://arxiv.org/abs/2612.03822">arXiv:2612.03822</a></p>
+
+<h3>MiniMax Sparse Attention 2（MiniMax，HF 46 票）：為 GPU 而設計的稀疏注意力</h3>
+<p>作者主張省 FLOPs 不等於真的變快，所以 MSA2 圍繞硬體限制設計：主分支用 shared-KV 的 MQA、更多 query head 與更大 head dim 提高 arithmetic intensity；索引分支用低精度 matmul 打分，並提前兩層計算，讓 decoding 時能把 KV cache 整個 offload。已用在 MiniMax-M4 每一層，每 token 每層 KV cache 比 M3 小 4 倍，FP8 prefill 與 decoding 的稀疏注意力 TFLOP/s 分別是前代的 4.48 倍與 8.00 倍。<a href="https://arxiv.org/abs/2612.07395">arXiv:2612.07395</a></p>
+
+<h3>ORGWorld（HF 72 票）：AI 能不能當一整天的同事？</h3>
+<p>56 個模擬公司環境，每個是 9 小時的工作日，含 9 套業務系統、員工手冊和 15 位模擬同事，例行工作之外還有一個需要跨部門同事才能完成的專案；必須所有職責都完成且沒有任何禁止動作才算過關。18 個前沿模型中 Claude Fable 5.2 解出 69.6%、Gemini 4 Carbon 55.4%，有 13 個模型低於 20%。<a href="https://arxiv.org/abs/2612.04464">arXiv:2612.04464</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>DoorDash 2.74 億帳號外洩，很多人只從 Have I Been Pwned 得知</h3>
+<p>一則 Ask HN 引發大量回報：HIBP 通知外洩資料包含姓名、email、電話和實體地址，但大多數美國、加拿大使用者都沒收到 DoorDash 本身的通知。DoorDash 的說明頁只說已依法「as required」通知受影響者，留言普遍認為這是只在法律強制的地區才通知的措辭。一位餐廳老闆收到的信寫著「未經授權者使用 AI 工具取得了使用者資訊」。<a href="https://news.ycombinator.com/item?id=50795410">HN 討論</a></p>
+
+<h3>TeamViewer 用戶端漏洞鏈，CVSS 滿分 10.0</h3>
+<p>CVE-2026-125690 可在網路上遠端執行程式碼，不需權限也不需使用者互動，桌面版修在 15.84.7，Android、iOS 和 Windows 7/8 等舊版也各有修補版本。TeamViewer 另外在伺服器端限制受影響裝置只接受曾連線過的對象，並建議無法立即更新時先停掉服務；官方稱尚無被利用跡象。<a href="https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/">安全公告</a>｜<a href="https://news.ycombinator.com/item?id=50793983">HN 討論</a>。留言有人指出用 AI 比對更新前後的 binary 很快就能找出漏洞，所以「細節延後公開」能爭取的時間可能比以往短。</p>
+
+<h3>Exit Signs：學術網路裡八成機構都有住宅代理出口</h3>
+<p>Twente 等團隊逆向了 17 家 residential proxy 業者的出口軟體，模仿出口行為列舉出 8 個月內 3,900 個 backhaul IP，做成可滾動更新的偵測清單。套用到一個大型 NREN 的 flow 資料，約 80% 的機構客戶有出口節點，流量隨週間和學期起伏，顯示多半是校園裡的個人裝置；通知的 72 個機構中 47 個回覆，有些出口是被第三方軟體綁著裝、或經由同步的瀏覽器設定檔擴散，使用者未必知情。<a href="https://arxiv.org/abs/2612.07426">arXiv:2612.07426</a>｜<a href="https://news.ycombinator.com/item?id=50797112">HN 討論</a>。站方留言說每個住宅 IP 只發一兩個請求，per-IP 限流完全失效。</p>
+
+<h3>smooth 4D Poincaré 猜想「看來」是錯的</h3>
+<p>12 月 4 日一份放在 OpenAI 數學 repo 的預印本「Exotic four-spheres detected by Khovanov homology」給出兩個證明，表示存在 exotic 4-sphere：一條走 lasagna module（以 Khovanov homology 建 4-流形不變量），一條走 monopole（Seiberg–Witten）。Lean 社群的 Kim Morrison 撰文回應：monopole 路線已有 Lean 形式化，lasagna 路線還沒有，他開了 kim-em/exotic-s4 邀人一起補。<a href="https://kim-em.github.io/blog/2026-12-5-the-smooth-4d-poincar-conjecture-is-apparently-false/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50794140">HN 討論</a>。留言在爭論「Lean 驗證過」能否取代社群審查，以及這對該領域研究計畫的衝擊。</p>
+
+<h3>Cohere Transcribe 2：Apache 2.0 的開放權重語音辨識</h3>
+<p>兩個版本：約 2B 參數的 Transcribe 2 和 450M 的 Nano，都是從頭訓練的 conformer encoder-decoder，支援 14 種語言（含中文、日文、韓文）。英文 Open ASR Leaderboard 平均 WER 4.39%（Nano 5.22%），FLEURS 14 語平均 2.99%，CHiME-6 遠距麥克風 13.26%；單張 H100 用 vLLM 服務時 Nano 是 8,120 倍即時。對需要在機器人或裝置端做語音指令的人，是個不用綁雲端 API 的選項。<a href="https://cohere.com/blog/transcribe-2">原文</a>｜<a href="https://news.ycombinator.com/item?id=50799662">HN 討論</a></p>
+
+<h3>They are vibecoding in the field：珊瑚礁保育人員也在用 agent 寫軟體</h3>
+<p>作者在 Reef Futures 會議上看到很多幾乎不會寫程式的海洋生態工作者，用 AI agent 做珊瑚健康標註工具、募款網站，甚至在海灘上叫 Claude 把 GitHub 上的疾病分類模型跑在當天的潛水影片上。結論有二：開發者更要和使用者對話，免得對方滿足於 AI 給的「堪用」版本；而成為有好 API 的 system of record 會越來越重要。<a href="https://fig.blue/posts/they-are-vibecoding-in-the-field/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50797510">HN 討論</a></p>
+
+<h3>用 LoRa 讓沒網路的阿爾卑斯山屋傳回感測資料</h3>
+<p>Jakob Maier 家的山屋只有太陽能、沒有網路，他想把溫度、太陽能發電和電池狀態傳回約 3 公里外的父母家。先用 Python 加數值高程模型確認視線無遮擋，再用 EBYTE E32 868 MHz 模組和 ESP32-C3，每 5 分鐘互 ping 測可靠度，結果兩端放在室內窗邊就能穩定連線。下一步是山屋內用 ESP-NOW 收感測器、經 LoRa 轉送後發布到 MQTT。<a href="https://www.jakobmaier.at/posts/off-grid-lora-in-the-alps/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50793627">HN 討論</a></p>
+
+<h3>輕鬆一下：P-256 訃聞，享年 29 歲</h3>
+<p>延續這幾天的後量子密碼話題，int08h 寫了一篇擬人化的訃聞：P-256 生於 1997 年 8 月 16 日，因「突然失去安全餘裕」於 12 月 2 日辭世，葬禮訂在 2027 年 3 月 15 日的「Chrome Root Ceremony」。文中穿插真實歷史：2013 年 SafeCurves 四項不及格、Dual_EC_DRBG 後門疑雲牽連它那串來歷不明的 seed、2015 年 CNSA 只保留 P-384，以及 OpenSSH 預設從 Ed25519 改成 P-384。這是諷刺文，不是官方公告。<a href="https://www.int08h.com/post/p-256-obituary/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50794739">HN 討論</a></p>
+</article>
+</body>
+</html>
