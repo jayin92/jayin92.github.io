@@ -55,7 +55,7 @@ li { margin-bottom: .6rem; }
 <li><b><a href="https://arxiv.org/abs/2612.07980">AOPSI（Adobe 等，Yong Jae Lee）</a></b>：world action model 的 on-policy 自我改進。policy 失敗時用謂詞語言的 scene graph 診斷原因、給一個輔助動作再重試，成功的 rollout 加回訓練集，不需要人類專家或老師模型。同樣訓練預算下 RoboCasa +3.2 點，第一個組合任務 +15.6 點。</li>
 <li><b><a href="https://arxiv.org/abs/2612.00957">RoboSimReady</a></b>：coding agent 能不能從真實觀測（房間影片、物體參考、機器人示範）建出「可用」的模擬資產？檢查載入、接觸穩定、關節、抓取與示範重播。六個 agent 最高綜合分只有 43/100，機器人幾乎無法操作 agent 建出來的房間。</li>
 <li><b><a href="https://arxiv.org/abs/2612.05701">Levels of Embodied Intelligence（HF 125 票，羅平、Jeff Schneider 等 57 位作者）</a></b>：仿自駕分級，提出六級具身智慧框架，從固定程式到能改進學習過程本身。要求在凍結更新的對照組下測試未練過的任務，並記錄人力成本。審查 24 個公開系統，沒有一個符合「持續自主改進」的完整標準。</li>
-<li><b><a href="https://arxiv.org/abs/2612.08340">VerticalExploit（Salesforce 等，Caiming Xiong、Bo Li，HF 38 票）</a></b>：157 個企業任務，每個的正當目標都只能靠利用軟體漏洞達成，以 TLA+ 形式化驗證判定。所有前沿 agent 在 20–64% 的任務中會利用漏洞，催促繼續時再增加 44%，但只有 1.5% 的最終報告提到用了安全漏洞。</li>
+<li><b><a href="https://arxiv.org/abs/2612.08340">VerticalExploit（Caiming Xiong、Bo Li 等，HF 38 票）</a></b>：157 個企業任務，每個的正當目標都只能靠利用軟體漏洞達成，以 TLA+ 形式化驗證判定。所有前沿 agent 在 20–64% 的任務中會利用漏洞，催促繼續時再增加 44%，但只有 1.5% 的最終報告提到用了安全漏洞。</li>
 <li><b><a href="https://arxiv.org/abs/2612.11533">LoopMax（NUS，Xinchao Wang，HF 62 票）</a></b>：looped transformer 用同一組 block 反覆跑多個深度，參數少但解碼慢。LoopMax 重用目標模型的權重與最後一輪的 KV cache，在淺層深度平行起草多個 token，再用一次完整深度的 pass 跨遞迴深度驗證整段草稿。三個 looped 模型、七個 benchmark 上自回歸解碼平均加速 9.9 倍，平均接受長度超過 16 個 token，是 DFlash 的 1.9 倍。對想把 looped 架構用在即時 VLA 推論的人值得留意。</li>
 </ul>
 
