@@ -18,7 +18,7 @@ li { margin-bottom: .6rem; }
 <body>
 <article>
 <h1>Paper &amp; News 晚報｜2026-12-10（週四）</h1>
-<p><b>今日導讀</b>：今晚的主軸是「凍結的大模型還能再榨出多少」。Kling 把 vision encoder 本身改成逐幀因果、能吃百萬 token 的影片編碼器；DeepMind 不動 1.2B 的 4D 重建模型，只插 2% 參數的 gated cross-attention 就把細節救回來；Kairos 3.2 則用 20 萬小時第一人稱影片證明 world-action pretraining 還沒飽和。新聞面有 Meta 的跨裝置腦訊號 foundation model，以及一份想把 frontier AI 納入聯邦監管的美國眾議院法案。</p>
+<p><b>今日導讀</b>：今晚的主軸是「凍結的大模型還能再榨出多少」。Kling 把 vision encoder 本身改成逐幀因果、能吃百萬 token 的影片編碼器；DeepMind 不動 1.2B 的 4D 重建模型，只插不到 5% 參數的 gated cross-attention 就把細節救回來；Kairos 3.2 則用 20 萬小時第一人稱影片證明 world-action pretraining 還沒飽和。新聞面有 Meta 的跨裝置腦訊號 foundation model，以及一份想把 frontier AI 納入聯邦監管的美國眾議院法案。</p>
 
 <h2>深度閱讀</h2>
 
@@ -30,7 +30,7 @@ li { margin-bottom: .6rem; }
 <p><b>限制與疑問</b>：56.6 倍加速只是單層對單層，不是整個模型的吞吐；W=8 的窗口是靠 attention 統計選的，沒有做完整掃描。MMStar 與 AI2D 仍輸 MoonViT-V2。換到 4B decoder 不做 D2S-OPD 會掉 2 分左右，大模型實驗連 LLM 名稱都沒寫，資料細節也不足以重現。</p>
 <p><b>為什麼值得看</b>：做 VLA 或串流 world model 的人一直在 encoder 之後加時序模組，這篇主張把時序直接放進 encoder，而且是「只看過去」的因果版本，天生適合即時機器人。值得試的是把 CausalViT 當成 VLA 的視覺骨幹，比較它和逐幀 SigLIP 在需要短期記憶的操作任務上差多少；MoTA 那個「當前整幀＋歷史局部鄰域」的設計，也可以直接搬到 4D 重建的串流版本。</p>
 
-<h3>2. Crossbow（Google DeepMind × KAIST，Seungryong Kim、Mehdi S. M. Sajjadi，HF 22 票）：凍結的 4D 重建模型，只加 2% 參數就把細節補回來</h3>
+<h3>2. Crossbow（Google DeepMind × KAIST，Seungryong Kim、Mehdi S. M. Sajjadi，HF 22 票）：凍結的 4D 重建模型，只加不到 5% 參數就把細節補回來</h3>
 <p><a href="https://arxiv.org/abs/2612.15486">arXiv:2612.15486</a>｜cs.CV｜Google DeepMind、KAIST AI（Jisang Han、Pedro Vélez、Mehdi S. M. Sajjadi、Seungryong Kim、Thiemo Alldieck）</p>
 <p><b>問題</b>：feed-forward 的 3D/4D 重建模型（VGGT、D4RT 這一系）都先把影格縮到粗網格再 tokenize，細線與銳利邊界因此糊掉。作者用一個簡單實驗說明瓶頸在 encoder：把 decoder 改成原生解析度輸出，結果和低解析度重建再放大「幾乎分不出來」。但直接把 encoder 升到高解析度，attention 成本是平方成長，而且高解析度的動態 3D 真值本來就很少。</p>
 <p><b>方法</b>：完全凍結 D4RT（1.2B 參數），另外用凍結的 DINOv3 ViT-L/16 在 512×512 上抽每幀特徵，取第 7、15、23 層串接後投影到 768 維。在 D4RT encoder 的中間層插入 gated cross-attention：每個 token 只看自己那一幀的 DINOv3 特徵，更新量乘上 tanh(α)，α 初始化為 0，所以一開始模型完全等同原本的 D4RT。Crossbow-S 在 3 個 block 注入（20.8M 可訓練參數），Crossbow-L 在 9 個 block 注入（57.6M）。訓練沿用 D4RT 原本的監督，不需要任何高解析度真值，在 8 顆 TPUv4 上約 20 小時。作者還觀察到 D4RT 40 層 encoder 的前段像語意分群、中段像 point map、後段變雜訊，所以專挑中段注入。</p>
