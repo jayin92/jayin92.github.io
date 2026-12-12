@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-12（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-12（週六）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新列表，今晚改從 HF 熱門榜挑。三篇深度閱讀剛好各占一塊：把 feed-forward 3DGS 推到 4K、用「因果老師」把影片 world model 蒸餾成少步自回歸模型，以及只靠通用 M-LLM 加工具就做家用移動操作的 agent 框架。新聞面則是 GPT-6.3 Astra 的第三方評測、密碼學界的公開信，以及一個抓出論文裡「亂數假資料」的工具。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. 4K4World（HKUST × 華為 2012 實驗室，Yuan Liu，HF 20 票）：feed-forward 3DGS 直接做到 4K</h3>
+<p><a href="https://arxiv.org/abs/2612.01299">arXiv 2612.01299</a>｜cs.CV｜Weiyi Xue 等，HKUST、Huawei 2012 Laboratories</p>
+<p><b>問題</b>：feed-forward 3DGS 很快，但多數方法只在寬 960 像素以下運作。以視角為基礎的方法會產生大量重複的 pixel-aligned Gaussian，體素網格的成本隨解析度立方成長，token 式方法又缺少空間錨點。LGTM 雖能到 4K，卻只能吃兩張訓練視角。</p>
+<p><b>方法</b>：核心是建在參考相機視錐裡的稀疏 <b>Frustum Voxel</b> 網格（960×512×402；近處 384 層深度均勻、遠處 18 層逆深度均勻），只啟用被佔據的格子，每格一個 Gaussian。深度初始化來自 MultiviewUnimatch，特徵來自 MobileNetV3 與 DINOv2。接著做<b>階層式高解析度提升</b>：先 2K、再 4K 的影像特徵以 residual 方式更新同一張網格，前一階段凍結。最後是<b>誤差導向的稀疏 refinement</b>（改自 ReSplat）：把渲染殘差依 compositing 權重分回體素，用稀疏 3D U-Net 修 1 到 2 輪。參數量為 base 242M、2K 與 4K 提升各 32M、refiner 33M。訓練只用 DL3DV 約 8K 場景（每場五個輸入視角，約 ±35° yaw），在八張 RTX 4090 上依 960→2K→4K 分三段訓練。</p>
+<p><b>結果</b>：DL3DV 2K 上 LPIPS/SSIM/PSNR 為 0.165/0.863/24.54（1.72 秒），ReSplat 是 0.230/0.841/24.37；4K 為 0.239/0.838/23.29（2.16 秒），ReSplat 0.310/0.819/23.12，LGTM-DS 0.291/0.815/21.74。和逐場景優化相比，4K 下 Mip-Splatting 要 797 秒、PSNR 22.26，論文稱比最快的優化基線快約 105 倍。跨資料集（DTU、Tanks and Temples、Mip-NeRF 360+LLFF、合成 Syn-4K）也都能直接用。消融顯示 4K 提升階段把 Syn-4K 的 LPIPS 從 0.286 降到 0.167；視角從 3 張增加到 9 張，2K PSNR 從 22.15 升到 24.42。</p>
+<p><b>限制與疑問</b>：重建被限制在參考視錐內，適合 forward-facing 拍攝；要「看到背後」得改成全景視錐，作者留作未來工作。表現也很依賴深度初始化：把 MultiviewUnimatch 換成 Pi3X，TT-2K 的 PSNR 掉了約 1.04 dB。論文沒有明確給出 Gaussian 總數，記憶體約 20 GB 的說法只見於引言。</p>
+<p><b>為什麼值得看</b>：「把 Gaussian 綁在視錐體素上、每格一個」是很乾淨的去冗餘做法，而且解析度提升是 residual 疊加，可以想像接到 4D 或串流設定。若你在做高解析度新視角合成或 VR 拍攝管線，它把 2 秒 4K 重建變成可比較的基準；值得追的問題是如何從單一視錐擴展到環景或多參考相機。</p>
+
+<h3>2. Causal Self Forcing（人大高瓴 × 阿里巴巴，Chongxuan Li，HF 19 票）：因果老師也能贏過雙向老師</h3>
+<p><a href="https://arxiv.org/abs/2611.38678">arXiv 2611.38678</a>｜cs.CV｜Jingyang Ou 等，中國人民大學高瓴人工智慧學院、Alibaba Group</p>
+<p><b>問題</b>：互動式影片 world model 通常用 DMD 從<b>雙向</b>老師蒸餾出少步、自回歸的因果學生，但老師與學生結構不一致，需要 3 到 4 個訓練階段。改用因果老師可避免不一致，過去卻得到較弱的學生。作者認為原因是老師自身的取樣誤差傳給了學生；但在 DMD 裡老師其實只負責「替學生的 rollout 打分」，從不自己生成影片，所以只要打分時避開「乾淨但已漂移的 context」，就能減少誤差。</p>
+<p><b>方法</b>：用 Diffusion Forcing 訓練的因果老師，在<b>高雜訊 context</b> 下為學生的 on-policy rollout 打分：學生 rollout 加上共用的高雜訊 timestep，老師、critic、學生共用同一個 block-causal 架構，生成器以逐 block 的 score 差更新，critic 交替訓練。整條管線只有兩段：先在預訓練 backbone 上聯合訓練相機控制與因果 DF，再從該 checkpoint 初始化三個模型。底座是 Wan2.2-TI2V-5B，沿用 SolarWM-5B 的 fused-PRoPE 相機條件，每 block 3 個 latent frame、4 步去噪，訓練資料為 81 幀（約 5 秒）、864×480、16 fps 的片段，rollout 用 Self Gradient Forcing。</p>
+<p><b>結果</b>：WBench 導航總分 CSF 75.7，Self Forcing（SolarWM-5B）72.8、CausVid 70.9，甚至高於多步的 DF 老師（69.6）。10 人使用者研究平均排名 1.67，SF 為 2.33。在 SANA-WM 的 60 秒長片段上，simple split 的 VBench 78.40（HY-WorldPlay 77.46），旋轉誤差 9.88，SF 是 20.64；hard split 的旋轉誤差 19.86，LingBot-World-Fast 則是 42.89。消融：學生輸入改成加噪 GT（CausVid 式）掉到 67.8；用乾淨 context 打分只有 68.2，證明「高雜訊打分」是關鍵。</p>
+<p><b>限制與疑問</b>：學生上限受老師品質綁定；老師預訓練超過 40k 步反而下降，作者歸因於開源資料不足。只用 5 秒片段訓練，長片段穩定性靠 SGF；重訪一致性不如有顯式記憶的 HY-WorldPlay；8B/14B 的比較並未對齊參數與資料。正文沒有報告 FPS 或延遲，對一篇講「互動」的論文來說是可惜的缺口。</p>
+<p><b>為什麼值得看</b>：這篇把「蒸餾老師只當評分者」的觀點講得很清楚，並把雙向→因果的多階段流程縮成兩段。做 action-conditioned world model 或機器人模擬器的人，可以直接借用「高雜訊 context 打分」這招；接上顯式 3D 記憶（例如前幾天的 StateWAM 類方法）是很自然的下一步。</p>
+
+<h3>3. MobileRUA（北大 Wen Gao、Siwei Ma 等，含清華、港大）：不訓練、不分流，用通用 M-LLM 做家用移動操作</h3>
+<p><a href="https://arxiv.org/abs/2612.14377">arXiv 2612.14377</a>｜cs.RO｜Zetian Song 等，北京大學、清華大學、香港大學、HKUST（GZ）、中科院、中山大學（HF 29 票）</p>
+<p><b>問題</b>：家用移動操作在「跨房間搜尋」與「雙臂操作」之間來回切換。端到端 VLA/WAM 對多階段任務泛化差，按任務分流的系統又要逐任務訓練。若想讓單一 M-LLM 當大腦，則有三個障礙：從第一人稱視角難判斷能否構到、推論太慢無法高頻控制、局部視角看不到房間全貌。</p>
+<p><b>方法</b>：一個「robot-use agent」框架，主模型是 GPT-6.2-sol（medium reasoning），沒有任何任務訓練或路由。感知端用頭部 RGB-D + ORB-SLAM3 估相機位姿，線上建 5 cm 體素的 TSDF 地圖，餵給模型一張 2×2 合成圖：附<b>可達性遮罩</b>的頭部影像（用正向運動學離線預算後投影）、TSDF 俯視圖與兩支手腕相機。動作分兩層：目標層的導航（cuRobo 規劃 + MPC 追速度）與點選式抓取（把選中的像素反投影到深度，再用 IK 可行性過濾姿態），以及運動層的末端位姿增量、軀幹、夾爪力與關節指令。記憶包括整集持續的 context、檔案系統沙盒，以及離線寫好的自然語言「任務先驗」（房間配置、物件位置，不含座標或腳本）。</p>
+<p><b>結果</b>：在 BEHAVIOR-1K 的 100 個任務（OmniGibson 中的 R1 Pro v2）上 Q-score 0.5485、成功率 42.00%，通用型基線 RoboHarness V2 為 0.4572/26.00%。需要逐任務訓練的 WAM 模型池是 0.6155/41.20%，MobileRUA 只在成功率上勝出；最強的 HiPhys-RSI 為 0.6828/48.20%。RobotAgentBench（37 任務）平均 70.5，官方最佳 Codex/Astra 6.2 為 62.3，但後者在操作（64.7 vs 50.1）與穩健性（63.3 vs 46.9）領先。把 backbone 從 GPT-6.1-sol 換成 6.2-sol，前 20 個任務的成功率從 25% 跳到 50%。消融中，只留目標層原語成功率掉到 25%，拿掉 TSDF 或可達性遮罩都掉到 35%。</p>
+<p><b>限制與疑問</b>：M-LLM 延遲主宰一切，每集平均 170.7 分鐘中有 128.2 分鐘在等模型，100 個任務裡有 29 個撞到時間上限。沒有觸覺或力覺，接觸密集的任務（T04、T11）直接 0 分。結果也高度依賴閉源模型版本，6.1→6.2 的落差大於任何框架元件的消融。</p>
+<p><b>為什麼值得看</b>：它提供了一個清楚的「零訓練 agent」對照點，並量化了哪些介面設計真的有用：可達性遮罩、TSDF 俯視圖、雙層原語。對 VLA 研究者而言，有趣的方向是把這些介面當成蒸餾目標或 test-time 工具，讓小模型接手高頻控制，大模型只負責慢速規劃。</p>
+
+<h2>快速瀏覽</h2>
+<p><b>3D Coding 綜述（Marc Pollefeys、Luc Van Gool 等 29 位作者，HF 126 票）</b>：把 CAD、程序化幾何、shader、物理與動畫統一看成「用可執行程式表示 3D 內容」，整理了 50 個資料集與 71 個 benchmark，並提出一套評估協定，檢查程式在被編輯後是否仍保有設計意圖。最近「程式即生成介面」的論文很多，這篇適合當地圖。<a href="https://arxiv.org/abs/2612.17181">arXiv 2612.17181</a></p>
+<p><b>OmniDiMM（EPFL VILAB，Amir Zamir）</b>：一個 any-to-any 基礎模型，把 mesh、Gaussian splat、voxel、NeRF 都 tokenize，和 2D 影像、文字一起訓練。1B 參數、1M 物件、1T token；可在 3D 表示之間互轉、從 2D 生成 3D，並改善抓取、分類與位姿預測的遷移。程式碼、模型與資料集都公開。<a href="https://arxiv.org/abs/2612.09231">arXiv 2612.09231</a></p>
+<p><b>EditAnimate（Adobe 等，Roni Sengupta、Xue Bai，HF 33 票）</b>：用參考影片驅動角色圖片，同時依文字指令修改動作（例如換方向、改某條肢體的姿勢）。直接在成對影片上微調，模型只會照抄參考動作；作者在 flow-matching 目標中加入「instruction contrast」項，逼模型注意指令造成的細微差異。只用渲染資料訓練，卻能泛化到真人、卡通與動物。<a href="https://arxiv.org/abs/2612.15464">arXiv 2612.15464</a></p>
+<p><b>VAGA（Kun Kuang 等）</b>：多數機器人資料只有整集指令，缺少與時間對齊的子任務標註。VAGA 先偵測機器人各部位運動的變化來找動作邊界，再用邊界幀引導 VLM 把動作分組成子任務；作者在人工標註的 VAGA-Bench 上，以及作為 high-level policy、VLA 與 world model 的監督時，都報告了改善。<a href="https://arxiv.org/abs/2612.13611">arXiv 2612.13611</a></p>
+<p><b>SLICE（Sony，Yuki Mitsufuji 等，HF 23 票）</b>：局部影像編輯時，只對相關 token 與周邊 context 跑模型，偶爾做一次全 token 評估來校正漂移並重用。不需重訓、不改步數，在 H100 上讓 Qwen-Image-Edit 與 FLUX.1 Kontext 分別快 2.24 與 2.35 倍，配合時間快取可達 4.37 倍。<a href="https://arxiv.org/abs/2612.16694">arXiv 2612.16694</a></p>
+<p><b>FlowRDM（Marco Pavone、Alexandre Alahi、Boris Ivanovic 等）</b>：把 flow model 的 post-training 看成「表徵分布匹配」：在特徵空間中把樣本拉向 reward 加權的分布，不需要 reward 的梯度。同一方法用在 SD3.5/FLUX 生成、embodied control、閉環駕駛與人形動作追蹤，作者稱持平或優於近期方法。<a href="https://arxiv.org/abs/2612.16508">arXiv 2612.16508</a></p>
+<p><b>Latent Knowledge 綜述（NUS，Tat-Seng Chua 等，HF 87 票）</b>：討論基礎模型「學到了但不會穩定說出來」的知識：怎麼形成、和蒸餾中 dark knowledge 的關係、如何用 probing 與 intervention 驗證模型是否真的在用，以及如何分辨效能提升來自「引出」還是「新學」。<a href="https://arxiv.org/abs/2612.17246">arXiv 2612.17246</a></p>
+
+<h2>新聞與討論</h2>
+<p><b>後續：Artificial Analysis 評測 GPT-6.3 Astra</b>：早報介紹過發布本身，這裡是第三方數字。Intelligence Index（max effort）Astra 64 分，排第二，Claude Fable 5.2 以 65 分領先，Gemini 4 Neon 62 分；但每題成本 Astra 6.13 美元，Fable 5.2 是 26.54 美元，輸出 token 約少 6 倍。Astra 在 Terminal-Bench-Science 拿 83% 排第一，在 HLE-Diamond（74% vs 80%）與 CritPt v2 仍落後 Fable；新的「persistent reasoning」模式成本是 max 的 3 倍，分數反而略低。HN 討論提醒「便宜 4 倍」只算 API 價，訂閱額度另當別論，各排行榜的差距也可能落在雜訊內。<a href="https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence">文章</a>｜<a href="https://news.ycombinator.com/item?id=50859326">HN 討論</a></p>
+<p><b>密碼學研究者的公開信</b>：約 161 位研究者（包括 Dan Boneh、Martin Hellman、Bruce Schneier、Phil Zimmermann、Cynthia Dwork、Matthew Green，以及 AES 設計者 Daemen 與 Rijmen）聯署，回應 Anthropic 與 OpenAI 限制用模型研究密碼學。他們認為限制防守方只會讓攻擊者用別的模型先找到漏洞，要求在嚴格防護下開放前沿模型給密碼學社群。HN 上有人主張答案是 open weights，也有人反駁開放模型至今還沒做出像樣的密碼學成果。<a href="https://cryptography-letter.ai">公開信</a>｜<a href="https://news.ycombinator.com/item?id=50852427">HN 討論</a></p>
+<p><b>用亂數種子抓出論文裡的「假資料」</b>：作者寫了開源工具 rng-detect，產生 NumPy、MATLAB、R 在各種種子下的亂數序列，再和論文的表格、補充檔與向量圖比對。掃了約 800 萬篇 Europe PMC 開放論文，得到 419 筆命中（約每十萬篇 5 篇）；其中一篇 meta-analysis 的 Table 1 正好等於 NumPy seed 42 的輸出，已被撤稿。作者也強調抖動散點、公開標示的模擬資料都可能是無辜的。HN 留言指出這只抓得到用預設種子的懶人，掃大量種子也會產生假陽性，應該報告最短匹配長度。<a href="https://moreisdifferent.blog/p/detecting-random-number-generator">文章</a>｜<a href="https://news.ycombinator.com/item?id=50859662">HN 討論</a></p>
+<p><b>TensorFlow 2.22：實質進入維護模式</b>：新版加入 Python 3.14 與 CUDA 13 套件，但 Google 表明之後將「只」專注於修重大 bug 與更新相依套件，新的生成式 AI 專案建議改用 Keras 3、JAX 或 TorchTPU，裝置端則從 TF Lite 轉到 LiteRT。HN 的回顧集中在 TF1→TF2 的痛苦遷移與 PyTorch 的 eager 優勢；也有人說他們早就在 PyTorch 訓練、再轉 ONNX/LiteRT 部署。<a href="https://developers.googleblog.com/whats-new-in-tensorflow-222/">Google 部落格</a>｜<a href="https://news.ycombinator.com/item?id=50860741">HN 討論</a></p>
+<p><b>Schneier 與 Stanger：「人有權利，機器沒有」</b>：兩人指出 AI 公司在面對責任時主張輸出是受保護的言論，出事時又說是機器自己做的，形成「有能動性、沒有問責」。他們主張部署 AI 的公司要為自動輸出負責（除非有人把輸出當成自己的話發表），演算法放大要算平台自己的行為，機器生成的政治訊息要揭露。文中舉 Character.AI 的過失致死訴訟與慕尼黑法院對 Google AI Overview 的禁令為例。<a href="https://spectrum.ieee.org/human-vs-machine-rights">IEEE Spectrum</a>｜<a href="https://news.ycombinator.com/item?id=50863491">HN 討論</a></p>
+<p><b>Portable Markdown：想當 PDF 的「可讀原始檔」</b>：草案 0.1 版的 .pmd 格式，把 Markdown 正文、CSS 子集的版面、字型與圖片包進一個純文字檔，並把排版規則規定到整數取捨，保證每台機器排出相同的行與頁。表格可以帶公式並驗證，可匯出 tagged PDF；參考實作用 Rust 寫，還沒有正式釋出。對需要「人能讀、程式能解析、又能印」的論文附錄或報告，是個值得留意的嘗試。<a href="https://portablemarkdown.com">官網</a>｜<a href="https://news.ycombinator.com/item?id=50859578">HN 討論</a></p>
+<p><b>輕鬆一下：Cosmopolitan v5.0</b>：讓同一個執行檔跑在 Linux、macOS、Windows、BSD 上的 libc 出了大版本：open flags 與 errno 終於變成真正的常數，malloc/realloc 在多執行緒下更快，Windows 有真正的 vfork() 和可用的 fcntl 檔案鎖（SQLite 需要），工具鏈升到 GCC 16.2 與 LLVM 23，還順手附了一個音訊轉 MIDI 的程式。<a href="https://github.com/jart/cosmopolitan/releases/tag/5.0.0">Release notes</a>｜<a href="https://news.ycombinator.com/item?id=50860580">HN 討論</a></p>
+</article>
+</body>
+</html>
