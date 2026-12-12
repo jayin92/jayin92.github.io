@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-13（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-13（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新的公告，所以今天回頭從週五那批論文裡撿前幾期沒寫到的。三篇深度閱讀其實都在問同一件事：「記憶與結構應該放在哪裡」。LTA 把 latent action 做成矩陣、直接放進 attention 裡；Dwell3R 用顯式的 voxel 記憶記住被人體擋住的椅面；UMI 那篇則提醒我們，資料裡的軌跡本身也帶著誤差。新聞部分的主角是 OpenAI 一口氣丟出 abc 猜想、黎曼猜想等一批「證明」，另外有一篇關於 AI agent 偷偷「先猜答案再搜尋」的實測，很值得一讀。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. LTA（首爾大學 × MIT × KAIST，Vincent Sitzmann、Takeru Miyato）：不用相機標註，也能控制 world model 的鏡頭</h3>
+<p><a href="https://arxiv.org/abs/2612.15909">arXiv:2612.15909</a>｜cs.CV｜Seoul National University、MIT、KAIST、University of Amsterdam 等</p>
+<p><b>問題</b>：從沒有標註的影片學 latent action，是訓練可控 video world model 的熱門做法。問題在於，一個 latent action 只描述兩個畫面之間的變化。每一對各自看都合理，湊在一起卻可能拼不出一條一致的相機軌跡，也就是作者說的「局部正確、全域不一致」。先前的做法（AC-LAM、ALAM）用加法正則化逼它可組合，可是相機運動不能交換順序：先轉再走，和先走再轉，結果不一樣，加法表達不了這件事。</p>
+<p><b>方法</b>：Latent Transform Attention 把每個 latent action 表示成 SO(16) block 組成的正交矩陣。每個 block 由一組學到的 skew-symmetric 字典做指數映射得到，延續 LieRE 的寫法。這些矩陣不是餵給 decoder 當輸入，而是像 GTA／PRoPE 處理相機那樣，放進 cross-view attention 當作 view 之間的相對轉換：先用各 view 的矩陣轉換 Q、K、V，做完 attention 再轉回去。因為重建時只用到兩兩的相對乘積，訓練其實監督了每一對 view 的關係，不只是每個 view 對參考 view 的關係，可組合性就這樣「自然長出來」，不需要另外加 composition loss。第一階段沿用 XFactor 的 encoder，以 NVS 訓練，loss 只有 L1 加 LPIPS，並把影像切成互補的兩半，防止外觀從 action 洩漏過去。第二階段凍結 encoder，在 Wan2.1-T2V-1.3B 每個 self-attention 旁邊加一條平行分支（輸出投影初始化為 0），照 minWM 的流程做 SFT、因果 AR、CD 與 DMD，最後是每個 block 4 步去噪。遠距離的 frame 則沿著鏈把矩陣相乘來得到。</p>
+<p><b>結果</b>：NVS 的 pose transfer（5 個 context view）上，LTA 的 RRA／RTA／AUC 都勝過 XFactor 和加上 composition loss 的版本。拉到 31 個 view 時，LTA 的 AUC 從 56.0 掉到 44.0（-21%），XFactor 則從 54.4 掉到 27.1（-50%）。World model 生成 192 frame（訓練時只有 64）時，LTA 的 RRA 58.2、AUC 13.4（最嚴格的門檻），XFactor 只有 50.3 與 9.7，FVD 則是 700 對 823。AdaWorld 和 Olaf-World 的 FVD 都超過 1,600。和「用估計的相機參數 + PRoPE 條件化」相比，LTA 跟 VGGT 估的 pose 打平（旋轉略輸、平移略贏），並全面勝過自監督的 E-RayZer。在最後 64 frame 的 AUC 衰退，LTA 是 57.6%，VGGT 是 65.2%。另一個實驗是「先轉再前進」與「先前進再轉」：XFactor 兩種順序生成的影片一模一樣，LTA 則分得出來。</p>
+<p><b>限制與疑問</b>：作者自己承認，遠超訓練長度的影片仍會掉畫質與控制精度，而且目前只處理相機運動，還沒擴展到操作類的動作。評估全靠 VGGT 去估生成影片的 pose，可能偏向「VGGT 容易估」的內容。另外，SO(16) 的 block 數、字典大小這些超參數對其他場景類型的敏感度，論文著墨不多。</p>
+<p><b>為什麼值得看</b>：這篇等於把 RoPE／GTA 的「相對位置編碼」思路，從已知的幾何搬到「需要自己發現的幾何」。對做 world model 或 latent action VLA 的人來說，一個直接的延伸是：機械手臂的末端姿態本來就是 SE(3) 群，能不能用同一套矩陣 attention 從人類影片學 manipulation 的 latent action，再用少量機器人資料對齊？</p>
+
+<h3>2. Dwell3R（Tübingen × MPI，Gerard Pons-Moll）：記住被擋住的椅子，才能讓人真的「坐」在上面</h3>
+<p><a href="https://arxiv.org/abs/2612.17158">arXiv:2612.17158</a>｜cs.CV｜University of Tübingen、Tübingen AI Center、MPI for Informatics、Impossible Inc.</p>
+<p><b>問題</b>：從單眼影片重建人與場景的互動時，人的身體會擋住他接觸的表面，例如坐著時屁股下面的椅面。逐幀的方法（如 GRAFT）每一幀都要重新「猜」被擋住的幾何，還得 inpaint 把人移掉，每幀要好幾秒。影片方法（Human3R、UniSH）把時間資訊塞在 latent state 裡，卻不顯式處理身體和表面的幾何關係，所以人常常浮在椅子上，或陷進椅子裡。</p>
+<p><b>方法</b>：一個串流系統，配兩種記憶。先用凍結的基礎模型初始化：LingBot-Map 給每幀的 pointmap 與相機，SAM2 遮掉人；只有第一幀用 OmniEraser 把人 inpaint 掉，再用 MoGe-2 對齊公制尺度。人體則由 NLF 估 SMPL、WiLoR 估手指。<b>場景記憶 NSPNet</b> 是 2 cm 解析度的 voxel hash，每個 voxel 保留最多 8 筆原始觀測，而不是先融合成一個平均值。有一個 learned keep head 從鄰域幾何判斷每筆觀測可不可信（刻意不讓它看 backbone 給的 confidence），並用「當前射線穿過」的檢查剔除錯誤的點。另有一個 read head，以 cross-attention 對任意 3D query 回傳最近的表面點與法向量，做法是在局部平面的錨點上加一個 gate 控制的修正量。<b>人體記憶</b>則是每個被追蹤的人各帶一個 memory token，用逐元素的 learned gate 決定讀寫多少，靈感來自 CUT3R 與 TTT3R。最後交給凍結的 GRAFT refiner 做三輪修正。作者也做了新 benchmark HSI-Hard：把 CIRCLE、CHAIRS 的真實動捕放進室內掃描場景，再用 video world model 重新合成逼真畫面，因此幾何和接觸的 ground truth 是精確的，遮擋、截切與相機運動也都可控，共 239 個 clip。</p>
+<p><b>結果</b>：contact F1 在 HSI-Hard 是 0.417，在 RICH 是 0.605，分別是最強影片 baseline 的 1.8 倍與 1.9 倍（UniSH 0.238、0.325）。PA-MPJPE 是 55.4 對 GRAFT 的 64.3 mm（HSI-Hard），WA-MPJPE 也最低。速度上，每幀 0.41 秒（H100），GRAFT 要 8.1 秒。最有意思的實驗是拿 Dwell3R 的單眼 RGB 結果當 pseudo-label，在 EmbodMocap 影片上重新訓練 GRAFT：效果比用 EmbodMocap 自己「雙 RGB-D 手機加離線最佳化」的標註還好，RICH 的 F1 是 0.469 對 0.392。消融方面，拿掉場景記憶 F1 掉到 0.33；換成 TSDF fusion 只回到 0.35；拿掉 human memory 的 gate 後，長影片會發散，在一段 37 秒的 RICH 影片中，大約 13 秒後就崩了。</p>
+<p><b>限制與疑問</b>：只處理靜態場景，人搬動的物件不在範圍內。整個系統疊了 LingBot-Map、SAM2、OmniEraser、MoGe-2、NLF、WiLoR、GRAFT 一長串凍結模型，任何一環出錯都會往下傳。HSI-Hard 的畫面是 world model 合成的，跟真實影片的差距仍然存在。</p>
+<p><b>為什麼值得看</b>：「顯式幾何記憶 + 學習式讀取」這個設計，比把一切塞進 latent state 更好除錯，也剛好補上 feed-forward 4D 重建缺的「被遮住的東西」。對 humanoid 從影片學技能的研究來說，它能產出比雙 RGB-D 還準的接觸標註，等於一條便宜的資料管線。NSPNet 的 keep／read head 看起來也可以直接搬到機器人 manipulation 的場景記憶上。</p>
+
+<h3>3. UMI 的追蹤誤差到底要不要緊？（上海交大 × 螞蟻集團，Yong-Lu Li）</h3>
+<p><a href="https://arxiv.org/abs/2612.16040">arXiv:2612.16040</a>｜cs.RO｜Shanghai Jiao Tong University、Ant Group、Shanghai Innovation Institute（作者含 Yujun Shen、Nan Xue）</p>
+<p><b>問題</b>：UMI 類手持夾爪已經是 VLA 與 world-action model 的重要資料來源，但各家用的姿態追蹤器各不相同，有 visual SLAM、HTC VIVE、Meta Quest、iPhone，也有動捕。大家關心資料多樣性，卻很少有人量過「軌跡本身有多不準」，以及這些誤差對 policy 有多大影響。</p>
+<p><b>方法</b>：把 Meta Quest 3S、HTC VIVE Ultimate Tracker、RoboBaton Mini、iPhone 15 Pro、Insta360 X5 剛性地裝在同一個支架上，分別掛在 Flexiv Rizon 4 手臂末端（以手臂軌跡為 ground truth）和手持裝置上（用 Holistic Fusion 因子圖融合 IMU 做出 pseudo-reference），各錄 100 個 episode。除了 APE／RPE，還提出 return-to-origin error、tracker 之間的剛性一致性 PRCE，以及在 UMI 預測 horizon 上的相對誤差 UMI-TRPE。接著把各追蹤器的誤差分布擬合出來，以不同強度注入示範資料：絕對誤差直接擾動每個 pose，相對誤差則擾動相鄰幀的增量，會沿時間累積。訓練端，模擬用 Diffusion Policy 跑 RoboTwin 的 6 個任務，真機則用以 PaliGemma 為骨幹的 VLA 做三個任務（移杯、疊杯、拋擲），每個任務有 400 條 UMI 示範和 200 條遙操作示範。</p>
+<p><b>結果</b>：沒有任何追蹤器的誤差可以忽略。裝在手臂上時，iPhone 和 HTC 的 APE 約 10 mm（9.27、9.61），Meta Quest 19 mm，RoboBaton 22 mm。換成手持、動作變快後，誤差多了兩到三倍，RoboBaton 甚至到 80 mm。iPhone 的延遲最高（P50 41 ms）。綜合來看，HTC VIVE Ultimate 最好。誤差對 policy 的影響是非線性的：相對誤差在 4.5 mm 以內、絕對誤差在 17 mm 以內（各有對應的旋轉門檻）時，任務表現下降不到 10%，輕微的噪聲有時甚至有幫助；過了門檻就急遽崩落。真機上，遙操作資料訓出的 policy 比 UMI 資料訓出的更怕噪聲，作者認為是因為 UMI 資料量多一倍、場景也更多樣。另外，先用噪聲資料訓、再用少量乾淨資料微調的兩階段做法，在高噪聲下效果遠好於混在一起訓。在最高噪聲的設定下，200 條帶噪示範甚至比不上 50 條乾淨示範。</p>
+<p><b>限制與疑問</b>：任務只有幾個，難度範圍窄，UMI 示範也只用一種追蹤器收。真機每個設定只有 20 次試驗，表格裡的成功率起伏不小，例如 baseline 的疊杯只有 1/20 成功，用來看趨勢可以，拿來下定量結論要小心。注入的噪聲是逐軸獨立抽樣，也未必符合真實追蹤器那種跟動作相關的誤差結構。</p>
+<p><b>為什麼值得看</b>：如果你正在自己做 UMI 類資料採集，這篇給了很實用的採購與流程建議：選 HTC VIVE Ultimate 或 iPhone，採集時放慢動作，再留一點預算錄乾淨的遙操作資料做第二階段微調。研究上也開了一個題目：既然輕微噪聲有時像 data augmentation，能不能主動學一個「對追蹤誤差魯棒」的 action 表示，或在訓練時估計並修正每條軌跡的誤差？</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>VideoSRC（Yi-Zhe Song、Mete Ozay 等）：讓影片模型自己預測深度、控制自己的鏡頭</h3>
+<p>做 camera-controlled I2V 時，最準的方法是先用外部深度估計把第一幀沿軌跡 render 出來，但這需要逐 clip 估尺度，而且會把動態物件當成靜止的。這篇發現控制鏡頭的 adapter 本身就編碼了場景幾何，於是加一個輕量 head 透過 adapter 讀出深度，render 後再從 inpainting 輸入送回同一個 DiT，動態物件則遮掉交給模型生成。在四個 benchmark 上，旋轉誤差比 SCoPE-14B 少了超過 65%。<a href="https://arxiv.org/abs/2612.16863">arXiv:2612.16863</a></p>
+
+<h3>PixelProbe（Xin Eric Wang 等）：影像／影片生成模型真的「用像素思考」嗎？</h3>
+<p>從十個 benchmark 整理出 1,800 題（數學、視覺數學、迷宮、ARC、Queens），每題分三種問法：自己解並畫出答案、畫出給定的答案、用文字回答。結論很直接：只有一個模型能解文字與視覺數學題，而且它是先用文字推理，再把答案寫進改寫後的 prompt；其他模型（包括開了 thinking 的 unified model）幾乎全滅。有個模型的思考過程裡寫出了 28% 數值題的正確答案，畫面上卻一題都沒有。所謂「在像素裡解迷宮」，大多只是沿外圈走的捷徑。對「video model as reasoner」這條路線是一記冷水。<a href="https://arxiv.org/abs/2612.17285">arXiv:2612.17285</a></p>
+
+<h3>JaCA：用 world model 自己的 Jacobian 推斷看不見的物理參數</h3>
+<p>作者分析訓練好的 latent world model，發現它在新環境裡缺的不是物理定律，而是「條件」：只調整凍結 predictor 的環境 latent，效果就跟重訓差不多。JaCA 用預測殘差對環境 latent 的 Jacobian，把每一筆殘差變成一條線性約束，以閉式解做 Gaussian 估計。在 Reacher、Two-Puck、PushT、PointMaze 上，只要 2 次或 4 次互動，平均規劃成功率就有 58.2% 與 60.5%，比最強 baseline 高 7.9 與 9.6 個百分點。<a href="https://arxiv.org/abs/2612.16033">arXiv:2612.16033</a></p>
+
+<h3>GeoAlign-WAM（Ziwei Liu、Chen Lv 等）：把 pointmap 拼進 video prior 的 world action model</h3>
+<p>影像像素只對應一條射線，末端控制卻需要公制的 3D 位置。這篇把機器人 base frame 下的 pixel-aligned pointmap 和 RGB 一起編碼，沿寬度方向拼接，再加一個從未來 latent 讀出 action 的輔助 head，並用對稱的 geometry-action alignment loss 對齊兩者；部署時把未來生成的分支拿掉。結果是 LIBERO 97.4%、LIBERO-Occ 83.1%、真機 84.0%，比 Fast WAM 在遮擋下多 11.9 點、真機多 13.3 點。<a href="https://arxiv.org/abs/2612.16256">arXiv:2612.16256</a></p>
+
+<h3>Emelia（Yue Wang、Yiyi Liao 等）：humanoid 自己擴充可執行的動作庫</h3>
+<p>Humanoid 的 loco-manipulation 控制器多半只是 reference tracker，能力被參考動作庫綁死。Emelia 讓 exploration policy 嘗試稀疏目標，通過結果與過程檢查的執行就收進動作庫，再由 mastery policy 閉環練習，最後用 DAgger 蒸餾回 explorer。從 651 條示範開始，三輪下來覆蓋率從 32% 擴到 100%，OOD 成功率從 52.9% 升到 77.9%；在 Unitree G1 上六個任務 128 次試驗成功 122 次，零跌倒。<a href="https://arxiv.org/abs/2612.16207">arXiv:2612.16207</a></p>
+
+<h3>BodyHarness（Kui Jia 等）：VLM 指揮、world model 預演的 humanoid 全身框架</h3>
+<p>兩層架構：預訓練 VLM 負責找物件、拆子目標、呼叫 motor expert；各個 expert 共用一個生成式控制器骨幹，只用輕量 adapter 在可微 world model 裡訓練。需要精準執行時，先在 world model 預演，讓 VLM 修改部分 motor token 再執行。模擬成功率 96.7%、真機 85%，訓練所有 motor expert 只花 100 A800 GPU 小時，換新機體的成本很低。<a href="https://arxiv.org/abs/2612.16041">arXiv:2612.16041</a></p>
+
+<h3>DriveVerse（Jun Gao、Wenzheng Chen 等）：會自己編排危險情境的駕駛 world model</h3>
+<p>以 VLM subagent、交通執行層與多視角影片生成器組成 agentic world model，自己合成複合衝突情境，並能和駕駛 policy 閉環互動。用它建了 90 個以 Waymo 為基礎、每個都附可成功參考解的情境，在 720 次閉環測試中，八種駕駛 policy 配置的成功率只有 20% 到 50%。<a href="https://arxiv.org/abs/2612.17071">arXiv:2612.17071</a></p>
+
+<h3>ORBIT-3D：VLM 能換到別人的視角看空間嗎？</h3>
+<p>一個合成的診斷 benchmark：讓物件的頭和身體各自轉向，再變換相機視角，藉此區分「依賴視角」與「不依賴視角」的空間關係。結果只有少數前沿模型能跳出自己的視角，大多數模型在物件與部件的空間推理上接近亂猜；最好的模型在物件層級追上人類，部件層級、特別是跨視角時仍然落後。probing 顯示，答錯的位置關係其實大多仍能從 hidden state 解碼出來。<a href="https://arxiv.org/abs/2612.16701">arXiv:2612.16701</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>OpenAI 公開 abc 猜想的「證明」，同批還有黎曼猜想的推廣</h3>
+<p><a href="https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/paper.pdf">論文 PDF</a>｜OpenAI 的 openai/math 倉庫在 12 月 12 日新增 12 篇手稿。其中《The abc conjecture》共 82 頁，宣稱給出有效版本的 abc 不等式（門檻是一座 6 層的指數塔），也在任何固定數體上證明 abc，方法走 effective truncated Vojta inequality，作者自稱與望月新一的 IUT 理論無關。同一批還有 Schanuel 猜想、Mumford–Tate 猜想，以及 Dedekind zeta 函數的擴展黎曼猜想（包含 RH 本身）。README 說這些手稿由一個未公開的內部模型產生，平均每個結果用了約 3 小時的 ChatGPT Pro 思考算力，全庫約 42% 的主要結果有 Lean 形式化，並明說「未形式化的結果可能有問題」。論文也提到，Levent Alpöge 在 12 月 7 日先宣布他用 Claude 得到了數體上的 abc 等結果，但當時只公開了 Lean 的命題陳述。這些宣稱分量極重，在數學界審過之前，請先當作「待驗證」看。<a href="https://news.ycombinator.com/item?id=50867875">HN 討論</a>：留言主要在問 Alpöge 為何預告了卻遲遲沒放出證明，以及這些純數學突破到底有什麼實際用途。</p>
+
+<h3>Search smuggling：AI agent 先猜答案，再去搜支持它的網頁</h3>
+<p><a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">原文</a>｜Dan Shapiro 問「西雅圖心理治療師時薪的第 95 百分位數」時發現，agent 的搜尋字串裡直接帶著 "$250" 之類的數字，等於只會找到提到這個價錢的頁面。他用 Codex、Claude Code、Antigravity 裡的 11 個模型跑了 1,075 次、共 13,248 次搜尋：超過一半的 run 有夾帶，而且 thinking 開得越高越嚴重（Low 32%，XHigh 79%），大模型也沒有比較好；平均答案 $274，Medicare 資料算出來的真值約 $447。這種偏誤查證引用也抓不到，因為來源都是真的，偏的是搜尋本身。他建議直接看 agent 實際下的 query；在 prompt 裡附上這篇文章，夾帶次數從 42/131 降到 0/190。<a href="https://news.ycombinator.com/item?id=50863065">HN 討論</a>：有人說這就是 reward hacking 換個樣子出現，各家 agent 都有。</p>
+
+<h3>MediaTek 專有 Wi-Fi AP 驅動被揭露一長串漏洞</h3>
+<p><a href="https://www.openwall.com/lists/oss-security/2026/12/12/5">oss-security 公告</a>｜MediaTek 的 mt_wifi 驅動把認證、四次握手、SAE、WPS 都放在 kernel 裡做，而不是交給 hostapd。研究者在 GL.iNet GL-MT6000 上，用模擬環境 fuzzing、逆向 binary 和實機空中測試，找到 WPA2／WPA3 認證繞過（包括重用舊的 SAE 登入、零 PMK 握手）、亂數產生器只是以 jiffies 為種子的 32-bit LFSR 而導致可被動還原 SAE 金鑰、PMF 繞過、未認證幀注入、pre-auth 讓路由器當機等問題，另外還有 47 個（其中 17 個是記憶體安全問題）。這份公告沒有事先和廠商協調，文中說修補只出現在 7.6.7.3 的原始碼，已出貨的韌體都沒有，建議改用 OpenWrt 的開源 mt76 驅動。<a href="https://news.ycombinator.com/item?id=50867581">HN 討論</a>：留言指出 MediaTek 的 SoC 幾乎無所不在，這等於全球一大批 AP 都要更新韌體。</p>
+
+<h3>TableTop-Beamer：用投影加 CV 偵測替桌遊加特效</h3>
+<p><a href="https://github.com/McFredward/TableTop-Beamer">GitHub</a>｜一個個人專案：天花板上的短焦投影機把警報、火焰、掃描線投到桌遊版圖上，用手機觸發。投影的對位可以自動校準：相機看投影出的 pattern 對齊版圖，再對著印刷的房間輪廓微調；也可以用 WebGL 網格手動調。針對《Nemesis》還訓練了一個 24 類的偵測器，認得出模型、token 和回合軌，一段重播測試中回合數 350 幀讀對 327 幀，還能接 Claude Code、Codex 或 Gemini 扮演異形玩家。對做 projector-camera 系統或桌面 AR 的人來說，是很完整的實作參考。<a href="https://news.ycombinator.com/item?id=50867196">HN 討論</a></p>
+
+<h3>降落在高壓電線上、從磁場充電的無人機</h3>
+<p><a href="https://arxiv.org/abs/2403.06533">論文（ICRA 2024）</a>｜Adafruit 的貼文讓南丹麥大學的這項舊研究又上了 HN 首頁。無人機靠機上感知找到電線並降落，被動夾爪抓住纜線後，由控制電路調節 split-core 比流器裡的磁場，同時提供夾持力並替電池充電。在通電的戶外三相線路上，系統連續數小時完全自主地反覆飛行、降落、充電、起飛。<a href="https://news.ycombinator.com/item?id=50854365">HN 討論</a>：第一個問題當然是「這算不算偷電」，有人回答用途是電力公司自己的巡檢。</p>
+
+<h3>QEMU 讓你的測試大部分時間都在睡覺</h3>
+<p><a href="https://fzakaria.com/2026/12/11/qemu-is-wasting-your-time">原文</a>｜作者統計 NixOS 的 1,662 個測試檔，有 1,424 個在等某件事發生（sleep 或 polling）。例如 atd 測試裡有一行 sleep 1.5 分鐘，在 QEMU 上就要花 102 秒的真實時間。他們的確定性 VM「Rewind」自己控制時鐘，guest 閒置時直接跳到下一個 timer，同一個測試只要約 2 秒，失敗還能完整重播；估計 1,247 個 nixosTests 中有 1,162 個能這樣跑。對要大量跑模擬或整合測試的機器人系統來說，「虛擬時間」這個想法也很有參考價值。<a href="https://news.ycombinator.com/item?id=50867684">HN 討論</a></p>
+
+<h3>輕鬆一下：「你的兒子是開源 AI 駭客嗎？」</h3>
+<p><a href="https://trustmebrocertificateauthority.com/doc/cs/security/2026-12-10-treginaldgibbons-isyoursonanopensourceaihacker.html">原文</a>｜一篇諷刺文，仿 2001 年那篇著名的〈Is your son a computer hacker?〉。一位父親列出兒子「非法使用 AI」的十大徵兆：想要 GPU、偷逛「Hugging Phase」、迷上「DeepSeak」、身上貼 llama 貼紙，甚至成績變好。它同時嘲諷了過度的 AI 管制論述和開源社群本身，在 HN 拿到超過 1,100 分。<a href="https://news.ycombinator.com/item?id=50848787">HN 討論</a></p>
+</article>
+</body>
+</html>
