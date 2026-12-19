@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-10（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-10（週四）</h1>
+<p><b>今日導讀</b>：今晚的主軸是「凍結的大模型還能再榨出多少」。Kling 把 vision encoder 本身改成逐幀因果、能吃百萬 token 的影片編碼器；DeepMind 不動 1.2B 的 4D 重建模型，只插不到 5% 參數的 gated cross-attention 就把細節救回來；Kairos 3.2 則用 20 萬小時第一人稱影片證明 world-action pretraining 還沒飽和。新聞面有 Meta 的跨裝置腦訊號 foundation model，以及一份想把 frontier AI 納入聯邦監管的美國眾議院法案。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. CausalViT（KlingAI Research，HF 51 票）：把 vision encoder 本身改成「逐幀因果」，撐到百萬 token</h3>
+<p><a href="https://arxiv.org/abs/2612.11463">arXiv:2612.11463</a>｜cs.CV｜KlingAI Research（核心貢獻者 Muxi Diao、Lele Yang；負責人 Jiankang Chen、Bin Wen）</p>
+<p><b>問題</b>：多模態 LLM 現在要處理小時級影片、直播與多輪 agent 任務，但主流 encoder（SigLIP 2、PE、MoonViT、Qwen2.5-VL 的 ViT）都是一幀一幀獨立編碼，時間資訊全丟給 LLM 處理；若改成全域時空 attention，又不是因果的，成本也超線性成長。作者想要一個同時有細緻空間語意、時間上因果、而且成本有上界的 encoder。</p>
+<p><b>方法</b>：24 個 block 分成 6 組，每組是 3 個 linear-attention block（KDA，把 GDN 的純量 forget gate 換成 channel-wise 衰減向量）加 1 個 frame-attention block（MoTA），3:1 混合，並從 Qwen3.5-0.8B 的語言模型權重初始化。因果性定義在「幀」這一層：同一幀內 patch 彼此雙向看，跨幀只能看過去。MoTA 讓每個 query 看完整的當前幀，加上前 W=8 幀中自己位置附近 3×3 的鄰域，最多 72 個歷史候選。時間用 Fourier 與對數特徵編碼幀序、經過時間與取樣間隔，靜態圖片則把這些通道歸零。訓練分兩階段：Stage 1 在 200 億對中英圖文上用 SigLIP sigmoid loss 加 SuperClass（預測 caption 詞彙），optimizer 是 Muon；Stage 2 用 50 億張圖與 100 萬小時影片接 LLM 做 next-token 訓練。另外還有用 GRPO 訓練的 PatchSelector（決定保留哪些 token）與 D2S-OPD（讓壓縮 token 的學生模型對齊完整 token 的老師）。</p>
+<p><b>結果</b>：零樣本檢索全面贏 SigLIP 2，例如 COCO I→T 78.04 對 72.04、XM3600 T→I 68.52 對 54.51。接 Qwen3-0.6B 做圖像理解平均 43.55，比 MoonViT-V2 高 3.40，TextVQA 比 SigLIP 2 高 10.62。凍結 encoder 的影片理解（Video-MME、MMVU、LVBench）平均 43.50，高於 Qwen3.5-0.8B 原生 ViT 的 41.11；逐幀版 Stage 1 是 42.37，可見因果時序本身貢獻約一分。只保留 25% token 時平均只掉 0.38。單層 KDA 在 4M token 下延遲 1.67 秒，對照 DSA 的 94.6 秒，記憶體 16.6 對 76.1 GiB。</p>
+<p><b>限制與疑問</b>：56.6 倍加速只是單層對單層，不是整個模型的吞吐；W=8 的窗口是靠 attention 統計選的，沒有做完整掃描。MMStar 與 AI2D 仍輸 MoonViT-V2。換到 4B decoder 不做 D2S-OPD 會掉 2 分左右，大模型實驗連 LLM 名稱都沒寫，資料細節也不足以重現。</p>
+<p><b>為什麼值得看</b>：做 VLA 或串流 world model 的人一直在 encoder 之後加時序模組，這篇主張把時序直接放進 encoder，而且是「只看過去」的因果版本，天生適合即時機器人。值得試的是把 CausalViT 當成 VLA 的視覺骨幹，比較它和逐幀 SigLIP 在需要短期記憶的操作任務上差多少；MoTA 那個「當前整幀＋歷史局部鄰域」的設計，也可以直接搬到 4D 重建的串流版本。</p>
+
+<h3>2. Crossbow（Google DeepMind × KAIST，Seungryong Kim、Mehdi S. M. Sajjadi，HF 22 票）：凍結的 4D 重建模型，只加不到 5% 參數就把細節補回來</h3>
+<p><a href="https://arxiv.org/abs/2612.15486">arXiv:2612.15486</a>｜cs.CV｜Google DeepMind、KAIST AI（Jisang Han、Pedro Vélez、Mehdi S. M. Sajjadi、Seungryong Kim、Thiemo Alldieck）</p>
+<p><b>問題</b>：feed-forward 的 3D/4D 重建模型（VGGT、D4RT 這一系）都先把影格縮到粗網格再 tokenize，細線與銳利邊界因此糊掉。作者用一個簡單實驗說明瓶頸在 encoder：把 decoder 改成原生解析度輸出，結果和低解析度重建再放大「幾乎分不出來」。但直接把 encoder 升到高解析度，attention 成本是平方成長，而且高解析度的動態 3D 真值本來就很少。</p>
+<p><b>方法</b>：完全凍結 D4RT（1.2B 參數），另外用凍結的 DINOv3 ViT-L/16 在 512×512 上抽每幀特徵，取第 7、15、23 層串接後投影到 768 維。在 D4RT encoder 的中間層插入 gated cross-attention：每個 token 只看自己那一幀的 DINOv3 特徵，更新量乘上 tanh(α)，α 初始化為 0，所以一開始模型完全等同原本的 D4RT。Crossbow-S 在 3 個 block 注入（20.8M 可訓練參數），Crossbow-L 在 9 個 block 注入（57.6M）。訓練沿用 D4RT 原本的監督，不需要任何高解析度真值，在 8 顆 TPUv4 上約 20 小時。作者還觀察到 D4RT 40 層 encoder 的前段像語意分群、中段像 point map、後段變雜訊，所以專挑中段注入。</p>
+<p><b>結果</b>：七個影片深度 benchmark 的平均 AbsRel，D4RT 是 0.0734（scale 對齊），Crossbow-L 是 0.0697，表中所有方法裡最低，對照組包括 MegaSaM、π³、VGGT-Ω、Depth Anything 3、MapAnything。Sintel 的 point map L1 從 0.844 降到 0.780，深度 AbsRel 從 0.189 降到 0.170。同樣的外掛套在 VGGT 上效果更大：平均 L1 從 0.4688 降到 0.3289。對照實驗很有說服力：把 D4RT 1.2B 參數全部微調只到 0.0794，Crossbow-L 用不到 5% 的參數做到 0.0754。效率上 encoder 慢了約 4.2 倍，但 48 幀 DAVIS 片段的端到端時間只多 0.2%，因為主要成本在 decoder 的 1970 萬個 query。</p>
+<p><b>限制與疑問</b>：逐幀抽特徵的成本仍隨單幀解析度上升，非常大的輸入還是得限制注入特徵的解析度。TUM-Dynamics 與 7-Scenes 幾乎沒進步，作者推測是動態模糊。去掉 gate 後增益幾乎消失，表示這個方法對初始化很敏感。我能讀到的內文沒有寫訓練資料集名稱。</p>
+<p><b>為什麼值得看</b>：這是一個很「便宜」的研究範式：大重建模型不必重訓，拿 2D foundation feature 當高頻補丁就好。對手上有 VGGT 類模型但沒有大算力的實驗室特別實用。後續可以試把 DINOv3 換成 SAM 或深度模型的特徵，看哪種 2D 先驗最補邊界；或者照作者建議，把同樣的注入方式放進串流、因果的重建模型（剛好可以接上面 CausalViT 的思路）。</p>
+
+<h3>3. Kairos 3.2（Kairos Team / ACE Robotics，HF 29 票）：用「可操控性」為核心，把 world-action pretraining 推到 20 萬小時</h3>
+<p><a href="https://arxiv.org/abs/2612.00978">arXiv:2612.00978</a>｜cs.RO｜Kairos Team（HF 標示 ACE Robotics；作者名單在論文 Contributors 一節）</p>
+<p><b>問題</b>：會規劃不等於會執行。作者把 steerability 定義為「照當前指令執行對應行為的能力」，而且指令的時間尺度從原子動作、子任務、任務到長程任務都有，執行中還可能被改。現有做法的問題是：監督只到 episode 層級太粗、人類影片沒有動作標籤、不同身體的動作空間又不相容。</p>
+<p><b>方法</b>：理解端，把每段示範組成巢狀的「指令樹」：用 V-JEPA 2 特徵做有時間鄰接限制的 Ward clustering 切段，每個節點配多種改寫的指令（動作細節、抽象程度、物體指稱三個維度各兩種，共 8 種）。最後得到 4,868 萬段示範、2.86 億個節點、22.9 億條指令。執行端用雙重動作監督：CD-LAM 學出的 32 維 latent action，以及一個固定 256 維的 OmniUAS 實體動作空間，涵蓋手臂、夾爪、靈巧手、人手、腰、頭、底盤、腿，缺的通道用 mask。架構 Latent2Real 是 Video DiT 與 Action DiT 的巢狀 MoT，latent 與實體動作兩條流共用 attention，但各有自己的 FFN，並一次前向同時預測未來影片。原始語料 24.1 萬小時，其中 22.5 萬小時是第一人稱影片，機器人資料約 1.6 萬小時。</p>
+<p><b>結果</b>：Unitree G1 上十個 few-shot 任務，第一人稱預訓練從 5 萬小時加到 20 萬小時，成功率從 46.4% 升到 75.0%；只用真實動作預訓練的版本是 28.8% 到 50.0%，而且在 15 萬到 20 萬小時間已經停滯；只用 latent action 的版本在所有實機設定都是 0%。未見物體加光照變化的 OOD 成功率從 26.67% 升到 60.00%。模擬 benchmark 上同一個 generalist checkpoint：LIBERO 98.3%、LIBERO-Plus 92.9%（π0.5 是 85.7%）、RoboTwin 2.0 平均 82.8%（π0.5 是 58.3%）、RoboCasa50 83.1%，比表中最強 specialist X-WAM + GeoBoN 的 82.5% 略高；再加上 agent 與 world model 選動作，RoboTwin 到 90.6%。ablation 中單次前向預測未來影片貢獻 +7.25 分，Jetson AGX Thor 上每次推論 161.97 ms。</p>
+<p><b>限制與疑問</b>：LIBERO 98.3% 其實輸給 CloudRobo-WM1.2 的 99.3%，論文只說它是 generalist 第一。RoboTwin 的 clean-to-randomized 項 CloudRobo 也較高。零樣本任務裡有些仍很弱（用香蕉掃蘋果只有 10%），in-context learning 只測了兩個任務，作者自己也說不能推論到廣泛泛化。資料 86.8% 是內部第一人稱影片，外部無法重現。</p>
+<p><b>為什麼值得看</b>：最值得記的是那組三方對照：latent action 單獨用完全沒用，真實動作單獨用會飽和，兩者一起才持續隨資料量變好。這對「人類影片能不能 scale 機器人」的爭論是一個具體數據點。指令樹的多粒度標註方式也可以直接借用：如果你在做長程任務或可中途改指令的 VLA，這種從同一段影片長出多層指令的方法，比只用 episode 標籤便宜很多。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Exploring Visual Representations for World-Action Models（Robbyant Research，Yinghao Xu 等，HF 15 票）：world-action model 該用哪種視覺 latent？</h3>
+<p>作者訓練了超過 100 個同架構的 world-action model，只改變它們預測的視覺狀態空間：兩種來自影片/圖像生成器的重建 latent，對上四種預訓練 encoder 的表徵 latent。結論是表徵 latent 當狀態較好，優勢主要在 out-of-domain；第二個空間最好拿來當訓練目標而不是輸入。他們的配方（用 Feature Forcing 對齊到第二空間，在約 2.4 萬小時機器人資料上預訓練）宣稱在 RoboTwin 與 RoboCasa 達到 SOTA，摘要沒有給具體分數。<a href="https://arxiv.org/abs/2612.12528">arXiv:2612.12528</a></p>
+
+<h3>RobotDLSS（Ai2，Dieter Fox 等）：像遊戲 DLSS 一樣把模擬畫面「渲染成真的」</h3>
+<p>一步式擴散 renderer：輸入模擬影像加幾張目標場景與物體的真實參考照，輸出逐像素對齊、照片級的影格，單張 H100 可跑 14.5 FPS。用它渲染的純模擬資料訓練 Diffusion Policy、π0.5 與 MolmoBot，可以直接轉到真實機器人，並明顯優於 ray tracing 加材質替換增強（摘要未給成功率）；也能比 SIMPLER 的手調視覺對齊更準確地在模擬中評估真實 policy。程式碼與模型已釋出。<a href="https://arxiv.org/abs/2612.14021">arXiv:2612.14021</a></p>
+
+<h3>Program2Video（Adobe，Niloy J. Mitra 等，HF 14 票）：用視覺程式當影片生成的統一控制語言</h3>
+<p>用一個 DSL 寫出精簡的「視覺程式」，編譯器算出運動並光柵化成可預覽、可編輯的控制影片，再交給影片模型。身分、位置、運動、時間、堆疊順序、鏡頭運動都編譯到同一套詞彙，可以組合。只用動態圖像（motion graphics）模板訓練 LoRA，卻在真實影片上也比現有控制方式更貼合程式；在 Physics-IQ Verified 上讓 Wan 2.2 提升 12 分。<a href="https://arxiv.org/abs/2612.13678">arXiv:2612.13678</a></p>
+
+<h3>PsyPhys-Bench（HF 109 票）：VLM 看得出你剛運動完嗎？看不出來</h3>
+<p>從 21 個公開資料集整理 10,110 題、評測 31 個 VLM。表情與眼睛狀態辨識遠高於隨機，但心率、呼吸等生理估計和接觸式感測器的相關係數 r ≤ 0.17，不論模型大小或是否開 thinking。把心率當文字給它，大模型就能推論出「剛運動」，所以問題出在感知：作者發現脈搏的微小膚色變化在 visual encoder 前幾層就被壓掉，而且 LLM 之前沒有任何元件比較相鄰影格。加了膚色平均與幀間比較的 2B PsyPhys-VLM 心率誤差 4.9 bpm。<a href="https://arxiv.org/abs/2612.13820">arXiv:2612.13820</a></p>
+
+<h3>SAMTok-v2（ByteDance，Ming-Hsuan Yang、Xiangtai Li 等，HF 29 票）：點、框、mask 都變成兩個 token</h3>
+<p>把點、框、mask 三種提示映射到同一個「每物體兩 token」的表示，並發布 DenseWorld-v2：1,120 萬張 SA-1B 影像的物體 mask 與密集 caption，片語與物體相連。4B 版在 GRES 上 79.5 gIoU、DGC grounded recall 65.5，六個 VQA 平均 79.1，只比 backbone 低 0.5，模型從 0.8B 到 27B。<a href="https://arxiv.org/abs/2612.14240">arXiv:2612.14240</a></p>
+
+<h3>Claws（Yubei Chen 等）：把 Atari 遊戲完整「學進權重」</h3>
+<p>從互動資料學出神經遊戲模擬器，關鍵是每一步都把預測狀態離散化「確定下來」，避免殘差誤差累積到後續轉移。在 26 個 Atari 遊戲、17,290 個完整 episode（最長 2 萬幀）上，用沒參與訓練的 agent 測試，1.19 億幀的下一狀態準確率 99.999%，93.4% 的 episode 從頭到尾沒有任何錯誤狀態；在 Claws 裡訓練的 agent 可直接轉回原遊戲。對做 world model 長程穩定性的人是很乾淨的對照組。<a href="https://arxiv.org/abs/2612.13841">arXiv:2612.13841</a></p>
+
+<h3>DiFF3R（KAIST，Seungryong Kim 等，HF 18 票）：在 3D foundation model 的特徵空間裡「補完」被路人擋住的場景</h3>
+<p>把去除干擾物的重建視為特徵空間的補全：用 flow matching 把每個視角的特徵推向無干擾版本，推論時不需要干擾物 mask，並搭配新視角合成分支與干擾感知的對比損失。同時釋出 Distract3D，一個乾淨與含干擾物成對的資料集。摘要沒有給數字。<a href="https://arxiv.org/abs/2612.15485">arXiv:2612.15485</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Meta FAIR 的 Universal Brain Model：一個 encoder 吃五種腦訊號、11.3 萬小時</h3>
+<p>一個模型同時處理 EEG、MEG、顱內 EEG、fMRI 與 fNIRS，每種裝置有自己的輸入層，之後共用同一個 encoder。預訓練目標是重建被遮住的腦訊號，加上預測當時的刺激（文字、語音、圖像、影片）。目前釋出 1.6M 到 85M 參數四種大小，308M 的 large 版「即將推出」；官方說在 NeuralBench 的 74 個任務、60 個比較模型中「每種裝置都第一」，但頁面沒有逐項數字。程式碼 MIT，權重 CC BY-NC。<a href="https://github.com/facebookresearch/universal-brain">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50832741">HN 討論</a>。HN 上最有料的爭論是「這量到的是腦活動不是想法」，有人比喻成聽 CPU 風扇聲而不是看到計算本身。</p>
+
+<h3>美國眾議院 SAFE AI Act 草案：10^26 FLOP 以上的模型要接受聯邦常駐檢查</h3>
+<p>Sara Jacobs 辦公室公布的 108 頁草案，把「frontier model」定義為訓練用量至少 10^26 次運算（含後續微調與 RL 的累計），對其 distill、量化、合併出的衍生模型也算，除非能證明沒有越過能力門檻。過去 12 個月訓練支出至少 1 億美元的開發者必須公開符合聯邦最低標準的 safety framework，部署前要通知，並接受新設 CAISI 的持續、駐點檢查，還有專章要求揭露「自動化 AI 研發」的內部部署。罰則最高每天 1,000 萬美元，被列缺失期間不得釋出權重，非使用者受害可直接求償，監管主體條款 10 年後落日。<a href="https://sarajacobs.house.gov/imo/media/doc/safe_ai_act.pdf">法案 PDF</a>｜<a href="https://news.ycombinator.com/item?id=50833479">HN 討論</a></p>
+
+<h3>訴訟文件指控 Dario Amodei 參與從 LibGen 下載數百萬本書</h3>
+<p>HN 上引用的起訴狀（檔名為 concord-anthropic-tac）指控：2019–2020 年在 OpenAI 時，Amodei 與 Mann 合作以 torrent 取得 LibGen，並親自提交名為「register libgen」的 commit；2021 年 6 月 Mann 在 Anthropic 下載 LibGen 前，曾與 Amodei、Jared Kaplan 等高層討論，而公司政策規定新資料集需高層核准。這些都是原告的指控，尚未經法院認定。<a href="https://news.ycombinator.com/item?id=50826766">HN 討論</a>。留言區的主要對比是：個人分享音樂被 RIAA 重罰，公司拿盜版資料訓練商業模型卻多被法院認為屬於 fair use。</p>
+
+<h3>奧克蘭小學裝了教室空氣清淨機，病假少了</h3>
+<p>2025 年 1–2 月呼吸道疾病高峰期，奧克蘭兩所小學在每間教室與公共空間裝了插電式電漿空氣清淨機，另兩所作為對照。七週內每日採樣，空氣中細菌分別比對照校少約 41% 與 22%；實驗校的病假與前一年持平，對照校則上升，其中 MLK 小學的病假是 Hoover 小學的兩倍。要注意只有四所學校、沒有顯著性檢定，而且結果是由供應廠商 Protect/ED 向學區報告。學區已擴大到所有幼教中心與特教班。<a href="https://oaklandside.org/2026/12/04/after-oakland-installed-classroom-air-purifiers-kids-missed-less-school/">Oaklandside</a>｜<a href="https://news.ycombinator.com/item?id=50828982">HN 討論</a></p>
+
+<h3>歐洲對美國科技戒心升高，LibreOffice 下載量一季成長 45%</h3>
+<p>LibreOffice 月下載量從 7–8 月的約 400 萬，增加到 11 月近 600 萬，季增超過 45%，捐款也明顯增加（未給數字）。The Document Foundation 歸因於對開放標準與數位主權的興趣；文章也提到歐盟 6 月通過的 Tech Sovereignty 方案，以及美國對 Anthropic Mythos、Fable 模型的出口管制。奧地利軍方、德國 Schleswig-Holstein 邦與法國 MIMO 都是用戶。<a href="https://www.theregister.com/software/2026/12/08/libreoffice-downloads-and-donations-surge-as-europe-grows-wary-of-us-tech/5315394">The Register</a>｜<a href="https://news.ycombinator.com/item?id=50827884">HN 討論</a></p>
+
+<h3>Olo：BeOS 風格、全 Rust 寫的 Linux 桌面，視窗可以讓 agent 直接操作</h3>
+<p>一個 Wayland window server 加 24 個原生 app，全部用 Rust 寫在同一套 kit 上，renderer fork 自 Zed 的 GPUI。設計重點是不做背景 polling、畫面沒變就不重繪，以及每個視窗都暴露一棵具名控制項樹，讓 AI agent 按名稱讀取與操作 UI，不必搶你的滑鼠；內建 app 甚至包括管理 Claude Code、Codex 等多 agent 的 Agent Armada。目前是 Fedora 44/45 上的 beta，MIT 授權。<a href="https://olo-desktop.com/">官網</a>｜<a href="https://news.ycombinator.com/item?id=50829167">HN 討論</a></p>
+
+<h3>Apple SimpleFold2：只用通用 transformer 做生物分子共摺疊</h3>
+<p>flow matching 模型，支援蛋白質、DNA、RNA 與配體（CCD 或 SMILES），也支援共價鍵與修飾殘基；主幹完全沒有 pair representation、triangle update 或深層 MSA，只有可選的 confidence head 用了 AlphaFold3 式的設計。模型從 155M 到 3.3B，3B 版在 M2 Max 上用 MLX 跑 330 token 約 85 秒，程式碼 MIT。準確度比較要看論文 arXiv:2612.08478。<a href="https://github.com/apple-aiml-research/ml-simplefold">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50834275">HN 討論</a></p>
+
+<h3>輕鬆一下：觸控螢幕到底怎麼運作（互動式解說）</h3>
+<p>從需要壓下去的電阻式，講到靠手指「偷走」電場的電容式：控制器每秒多次逐列掃描電極交叉點，找出訊號變化最大的點，再用周圍讀值加權平均，得到比格點間距更細的位置。小知識：電容式其實 1965 年就為英國航管發明，比電阻式還早；2010 年韓國冬天有人用香腸當觸控筆，據說某香腸公司銷量因此漲了 40%。<a href="https://perthirtysix.com/how-the-heck-do-touchscreens-work">原文</a>｜<a href="https://news.ycombinator.com/item?id=50803988">HN 討論</a></p>
+</article>
+</body>
+</html>

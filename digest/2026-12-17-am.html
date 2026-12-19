@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-17（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-17（週四）</h1>
+<p><b>今日導讀</b>：今天的主線是「把世界模型當老師，但別讓它把背景也教進去」。DRAWAM 與 DAWN 都想從 video world model 抽出只跟動作有關的訊號，Invar 則把 sim-to-real 的視覺不變性做成一個可重複使用的 encoder；Anneal 示範一個 15B 世界模型怎麼一次吐出手部姿態、相機軌跡與動作語言。新聞方面，Anna's Archive 宣布終結、Google 推出只給審核夥伴用的資安模型 Gemini Titanium，Redis 也公布了一次從 GitHub Actions 進來的入侵。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Anneal（DexGEM Lab × 上海交大 × 同濟，HF 11 票）：一個世界模型同時輸出手部姿態、相機軌跡與動作語言</h3>
+<p><a href="https://arxiv.org/abs/2612.24835">arXiv:2612.24835</a>｜cs.CV / cs.RO｜Pingxin Ku、Runze Lv、Xinlei Yi、Irvine Lu 等</p>
+<p><b>問題</b>：要把 egocentric 影片變成靈巧操作的監督訊號，需要同一條時間軸上的雙手 3D 姿態、公制尺度的頭戴相機軌跡，以及每隻手在做什麼的語言描述。現有做法把這三件事拆給不同模型：手部估計器沒有語言，VLM 標註器沒有公制幾何，串起來的多模型管線則會累積漏偵測、尺度漂移與不同步。</p>
+<p><b>方法</b>：骨幹是凍結的 15.2B Cosmos 3 Mixture-of-Transformers，理解塔（UND，由 Qwen3-VL 初始化）負責語言，生成塔（GEN）處理 Wan 2.2 VAE 影片 latent 與 action token，且 GEN 單向讀取 UND 的 K/V。全部只用 PEFT：UND 共用一組 LoRA（r=16），語言、姿態、內參/雙目各有 adapter。每個視窗是 16 秒、241 幀（15 fps），輸出 240 個 action 向量。每隻手以相機座標的手腕平移、6D 旋轉與 20 個相對手腕的關節偏移表示，直接組出 21 個關節，不經 MANO 回歸。推論時用最大噪聲（σ≈1）的零 query 做一次確定性前向，x̂0 = −σv̂，所以不需要多步取樣。相機部分把逐步相對位姿與相對首幀的錨點以封閉式融合，兩者偏離（RMS &gt; 0.5 m）時退回積分路徑。語言採 6 fps 的雙欄文法（L:、R:、B: 共用物件、= 狀態延續）。損失包含遮罩回歸、1/4/8/16 秒多尺度相機損失、2D 重投影，以及加權 cross-entropy 與 unlikelihood 來對付 exposure bias；姿態和語言用兩組 AdamW 同時訓練。資料規模最多到 20,000 小時 egocentric 影片。</p>
+<p><b>結果</b>：相機座標手部（231 個視窗）在 ARCTIC、HOT3D、EgoStandard 的偵測率為 1.000/0.992/1.000，懲罰後 MPJPE 為 15.33/15.22/9.19；WiLoR 在 HOT3D 上從 MP 18.76 掉到懲罰後 34.61，HaWoR 從 15.20 掉到 29.26，代表偵測器漏掉的手是主要失分來源。不過 HOT3D 上 V-JEPA Hand 的懲罰後誤差（14.42）其實比 Anneal 低。相機軌跡不做尺度對齊時，弧長比在 ARCTIC/HOT3D 為 0.941/0.987，MegaSaM 則在 0.605 到 1.539 之間擺盪；加上 bundle adjustment 後 RPE-T 降到 14.4/13.3 mm，但 HOT3D 上 HaWoR 是 13.0 mm。語言評測 AnnealBench（49 段，LLM judge）上 GPT-6.3 Astra 72.39、Anneal 69.33、Cosmos 3 Base 61.86，而 judge 本身的變異約 ±4.4。速度是最大賣點：一段 16 秒影片在單 GPU 上 6.7 秒，前向只要 0.81 秒，多模型管線要 8 到 10.5 分鐘。從初始 adaptation 擴大到 20,000 小時，手腕誤差從 57.9 降到 22.5 mm。</p>
+<p><b>限制與疑問</b>：論文頁面沒有列出訓練資料集名稱，只給時數；語言評測的差距在 judge 變異範圍附近。作者自己承認小字會在 token 預算下遺失、跨 16 秒視窗的記憶只靠拼接、遮擋時左右手歸屬容易錯。ablation 也顯示事後替換語言 adapter 會把手腕誤差從 21.54 推到 38.19 mm，共同訓練是必要的。</p>
+<p><b>為什麼值得看</b>：這是「拿生成式世界模型做感知標註器」的完整工程樣板：凍結大骨幹、單步讀出、多任務 adapter 共訓。對做 human-to-robot 資料管線的人，最實際的是吞吐量從分鐘級降到秒級。可以追的方向是把輸出直接接到 retargeting 或 VLA 預訓練，看標註品質的提升能不能換成 policy 成功率。</p>
+
+<h3>2. DRAWAM（華中科大 × 港中大深圳 × 中科大等，Li Jiang）：World action model 該對齊的是「轉移」而不是「狀態」</h3>
+<p><a href="https://arxiv.org/abs/2612.24271">arXiv:2612.24271</a>｜cs.RO / cs.CV｜From States to Transitions: Revisiting Representation Alignment in World-Action Models</p>
+<p><b>問題</b>：World-Action Model（WAM）用預訓練影片生成器做操作，但像素層級的未來預測把動作造成的變化和無關外觀（光線、材質、噪聲）綁在一起，換個環境就崩。已有做法把 policy 對齊到單一未來幀的 depth 或語意特徵，作者認為這仍然帶著背景資訊。</p>
+<p><b>方法</b>：把對齊目標換成兩幀之間的 latent action。作者先訓練 UniLAM：以凍結的 DINOv3（語意）與 Depth Anything 3（幾何）特徵為輸入，用 QFormer 式 encoder 把 (o_t, o_{t+Δ}) 壓成一個 32 維變分碼，再由兩個 AdaLN Transformer 分別重建語意與幾何特徵，並附一個預測末端執行器狀態變化的輔助頭。接著在 Fast-WAM（Wan2.2-5B）的 Action DiT 前面加上可學習 query，每個「相機 × 時間間隔」一個，attention mask 只讓它看當前幀的視覺 token，輸出經線性頭以 cosine loss 對齊 UniLAM 的後驗均值，總損失為 flow matching 加上對齊項。</p>
+<p><b>結果</b>：LIBERO 平均 98.7，Fast-WAM-Joint 98.0、π0.5 96.9，分布內已近飽和。真正的差距在 LIBERO-Plus（分布外）：83.7 對 Fast-WAM-Joint 的 74.0，其中 Background 與 Noise 兩類分別多 16.2 與 19.8 分。RoboTwin 2.0 上 LingBot-VA 的 random 設定從 29.8 提升到 37.4。真機（UR5，兩個 pick-and-place，每條件 20 次）在光線變化下 81.7 對 54.2，材質變化下 81.7 對 51.7。ablation 很有說服力：對齊 DINO 特徵 79.7、DINO latent action 80.8、optical flow 79.4、UniLAM 83.7；加藍色色偏時 UniLAM 表徵的 cosine 仍有 0.993，純幾何的 DA3-LAM 只剩 0.814。</p>
+<p><b>限制與疑問</b>：LIBERO-Plus 的協定和官方腳本不同（非語言類別餵原始指令），不能直接和別人報的數字比；RoboTwin random 設定的絕對成功率仍低；同時對齊兩個目標反而變差（76.4），作者歸因於最佳化困難；真機只有兩個任務；程式碼尚未釋出。</p>
+<p><b>為什麼值得看</b>：這篇把「輔助表徵對齊」從靜態特徵推進到動態轉移，而且證據主要來自分布外測試，正好是 WAM 最被質疑的地方。對做 latent action 的人，UniLAM 用 DINO + 深度雙重建、單一共享碼的設計可以直接借用；也值得和下方快速瀏覽的 DAWN 一起讀，兩篇都在處理「世界模型老師把背景也教給學生」的問題。</p>
+
+<h3>3. Invar（Amazon FAR，Jitendra Malik、Karen Liu 等）：把 domain randomization 學一次，做成可重用的 encoder</h3>
+<p><a href="https://arxiv.org/abs/2612.23888">arXiv:2612.23888</a>｜cs.RO｜INVAR: Randomization-Invariant Visual Representations for Zero-Shot Sim-to-Real</p>
+<p><b>問題</b>：用像素訓練的 policy 會過擬合模擬器的渲染特徵。標準 domain randomization 讓每個新 policy 都得重新學一次視覺不變性，而學到的不變性跟著 policy 一起被丟掉。</p>
+<p><b>方法</b>：拿 DINOv3 ViT-S+/16（28.7M 參數）做非對稱 self-distillation：teacher 看同一個狀態的乾淨渲染，student 看隨機化後的渲染，student 要對齊 teacher 的輸出。損失是 DINO 式的 prototype cross-entropy（65,536 個 prototype，teacher 2 個 crop、student 8 個）。之後凍結 encoder，只在「未隨機化」的模擬資料上用 flow matching 動作頭做 behavior cloning，checkpoint 以線性 action probe 挑選。資料約 630 萬對渲染（1,260 萬幀），橫跨三種 embodiment：IsaacLab 的 SHARPA 22 自由度手、ABC benchmark 的平行夾爪五個任務，以及 Unitree G1 的 loco-manipulation 片段。</p>
+<p><b>結果</b>：真機靈巧手平均成功率 0.61，最強 baseline 0.30；抓取 0.62 對 CAIP w/ DR 的 0.35，「把酒倒進碗」0.58 對 DINOv3 w/ DR 的 0.25。平行夾爪真機 0.65 對 0.32；「把瓶子放進箱子」真機 0.83、模擬 0.94，而 CAIP 模擬雖有 0.92，真機只有 0.46，正好說明模擬分數無法預測 sim-to-real。只用靈巧手資料預訓練的 encoder，拿去平行夾爪真機也有 0.83。ablation 中，兩邊都隨機化的對稱版真機從 0.84 掉到 0.42（模擬幾乎不變）；只用單一 embodiment 降到 0.63；資料砍到 25% 剩 0.58；換成 ConvNeXt-T 骨幹仍有 0.65。</p>
+<p><b>限制與疑問</b>：只處理視覺落差，幾何、動力學與致動差異都沒碰；只評 behavior cloning，沒有 RL；乾淨渲染做 teacher 的前提是模擬器能產生成對的渲染，對從真實影片來的資料不適用。</p>
+<p><b>為什麼值得看</b>：「非對稱」這個小設計是全篇關鍵：讓 teacher 固定在乾淨域，student 被迫把隨機化映射回同一點，這比對稱 DR 有效一倍。對用 IsaacLab 或 MuJoCo 生資料的人，這是一個便宜又可共享的前處理：一次訓練 encoder，之後所有 policy 都在乾淨模擬上訓。值得試的延伸是把同樣的非對稱蒸餾套到 3DGS 重建出來的 real-to-sim 場景上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>DAWN（Li Zhang 等）：世界模型只當訓練期老師</h3>
+<p><a href="https://arxiv.org/abs/2612.23828">arXiv:2612.23828</a>。World action model 在控制時跑大影片模型太貴，DAWN 只在訓練時用世界模型當 teacher，部署獨立的 action model。為了避免學生浪費容量去擬合背景材質，另加一個圖像生成分支專門吸收外觀，與 action model 一起重建 teacher 特徵，訓練後兩者都丟掉。RTX 4090 上延遲從 148.5 ms 降到 79.6 ms，在 LIBERO、LIBERO-Plus、RoboTwin 2.0 與六個真實任務上成功率相近。</p>
+
+<h3>RoboPRM（Kate Saenko、Boqing Gong 等）：知道進度不等於知道方向</h3>
+<p><a href="https://arxiv.org/abs/2612.23627">arXiv:2612.23627</a>。Test-time steering 會模擬多個候選動作再用 progress model 打分，但現有模型只估整體進度，分不出從同一段歷史分岔出去的相鄰候選。RoboPRM 從示範中途分岔、以多尺度擾動動作做反事實 rollout，用模擬器子目標結果當標籤訓練局部排序。LIBERO 上局部排序準確率比最佳現有模型高 15.7 分，當插件時讓多種 policy 的閉環成功率最多提升 7.2 分。</p>
+
+<h3>Σ0：從人類影片學兩種先驗，直接驅動 humanoid 全身操作</h3>
+<p><a href="https://arxiv.org/abs/2612.23701">arXiv:2612.23701</a>。從 egocentric 人類影片學兩個先驗：手物互動（預測手部動作）與全身協調（重建並預測骨架運動），post-training 時用以本體感覺為條件的 cross-attention 融合，直接輸出機器人身體與手部動作，不做軌跡 retargeting。六個 SIMPLE 任務 92.8%，比最強 baseline 高 8.1 分；UnifoLM 上每任務 10 筆示範就有 83.3%，沒有人類先驗的版本用 100 筆只有 75.0%。</p>
+
+<h3>AGCCD（Ken Goldberg 等）：讓 agent 同時設計夾爪機構和控制程式</h3>
+<p><a href="https://arxiv.org/abs/2612.23116">arXiv:2612.23116</a>。從自然語言任務描述出發，agent 用 28 種參數化機構、CAD 零件庫、物理模擬與機械驗證，設計單致動器平行夾爪的多件式欠驅動機構，並寫出閉環控制程式，再追溯模擬失敗原因來同時修改兩者。六個任務在初步模擬中全部完成，原廠夾爪只能完成拔網路線，而 AGCCD 在該任務的吞吐量提高 446%；有限元素引導的修改讓峰值應力中位數降 91%。目前只有一個機構上了真機。</p>
+
+<h3>IDEdit（Adobe Research × UNC，Mohit Bansal 等）：影片編輯「該保留的有沒有保留」</h3>
+<p><a href="https://arxiv.org/abs/2612.25016">arXiv:2612.25016</a>。指令式影片編輯的指標很難分辨刻意修改與意外變形：VLM 看不出細微失真，像素指標又會懲罰合法的外觀改變。IDEdit 用空間遮罩、單目深度與 optical flow 檢查區域外觀與時空結構一致性，在約 2,000 支影片上偵測保留失敗的 AUROC 為 0.835。拿它過濾 20 萬對訓練資料，讓 Kiwi-Edit 在 FiVE-Bench 的編輯準確率從 42.4% 升到 58.2%；當 RFT reward 時結構距離從 85.48 降到 43.57。</p>
+
+<h3>UniBody（EPFL）：SAM 3D Body 只要一個 decoder</h3>
+<p><a href="https://arxiv.org/abs/2612.24195">arXiv:2612.24195</a>。Fast SAM 3D Body 對手部另外編碼高解析度 crop、另外解碼再啟發式融合。UniBody 把一個身體 crop 與兩個低解析度手部 crop 的 token 餵進同一個 decoder，在無標註影像上從 Fast SAM 3D Body 蒸餾，只讀約三分之一的視覺 token。準確度與 teacher 持平或略好，速度單人快 1.8 倍、16 人快 3.1 倍（相對原版 SAM 3D Body 為 8.9 與 7.5 倍）。</p>
+
+<h3>MOSAICache：長影片生成的異質記憶</h3>
+<p><a href="https://arxiv.org/abs/2612.23678">arXiv:2612.23678</a>。自回歸影片生成在固定記憶預算下，要嘛全解析度存少數幀，要嘛全部壓縮丟細節。MOSAICache 是不需訓練的 cache 策略：大量低成本的歷史脈絡，加上少數全解析度關鍵幀。作者在 VBench 上對多個自回歸生成器測試，稱在畫面一致性與動態之間取得比 baseline cache 更好的平衡，但摘要沒有給具體數字。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anna's Archive 宣布終結</h3>
+<p><a href="https://annas-archive.gl/">公告</a>。網站首頁說伺服器被鎖住，看起來是執法行動，團隊無法繼續營運，這「很可能就是專案的終點」。成員安全；大部分資料已由志工與幾家公司備份，剩下的少量存款會用於長期保存；捐款不退。頁面附上最後一版完整 git tree 的下載，並公布 PGP 金鑰，之後沒有這把金鑰簽名的「Anna's Archive」都是冒牌。HN 討論（967 分）中有人指出許多 torrent 仍在做種，也有人引用該站過去的部落格：它曾提供約 30 家公司（多為 LLM 公司）高速存取。執法來源尚未證實。<a href="https://news.ycombinator.com/item?id=50924202">HN 討論</a></p>
+
+<h3>Google 發表 Gemini Titanium：只給審核夥伴的資安前沿模型</h3>
+<p><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-titanium-frontier-cyber-defense/">Google 部落格</a>。鎖定漏洞發現、利用、滲透測試、修補、惡意程式逆向、SOC 與 AI red teaming，透過新的 Fairwind Beacon 層級只開放給關鍵基礎設施營運者、盟國政府與授權的紅隊。Google 自報 SEC-bench Pro pass@1 92.2%、ExploitBench PLUS 上 63.5% 的 Chrome 任意程式碼執行；48 小時早期測試中五位研究者回報了 100 多個 zero-day。定價每百萬 token 輸入 6 美元、輸出 30 美元。HN 上的主要抱怨是小公司申請不到、一般模型對逆向與 PoC 動不動就拒答，所以有人轉用開放權重模型。<a href="https://news.ycombinator.com/item?id=50921547">HN 討論</a></p>
+
+<h3>Gemini Live Duplex 1：邊看、邊聽、邊說的全雙工模型</h3>
+<p><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/">Google 部落格</a>。Duplex 1 把輸入音訊、即時影像與自己的語音當成一條連續串流處理，可以給「嗯嗯」之類的回應、插話，或在使用者轉向時讓步，目前以英文為主；Live 1 則是支援 70 多種語言的一般語音 agent 模型。Google 報 Full-Duplex-Bench v1.5 平均 88.4%，Live 1 在 Tau-Bench 3.0 Voice 從 79.2% 升到 88.0%，另提出新的 LiveAV-Bench；頁面沒有延遲數字。對做 embodied agent 的人，「同時感知與說話」是人機互動機器人遲早要面對的介面。<a href="https://news.ycombinator.com/item?id=50925298">HN 討論</a></p>
+
+<h3>iOS 按了「不允許」，App 仍拿得到相機畫面</h3>
+<p><a href="https://dbg.re/posts/cve-2026-86990-cmcapture-camera-permission-bypass/">CVE-2026-86990 技術文</a>。相機 daemon 只憑 sourceToken 查找 capture source，卻沒檢查請求者是否擁有它；而每個 source 帶著擁有者的相機權限。攻擊 App 先從不需權限的 source 讀出共享的 token 計數器，打開「測距儀」後去試中間新產生的 token，就能拿到即時畫面，而綠色指示燈在測距儀離開畫面後就熄滅了。修法是查找時一併核對請求者的 audit token；已在 iOS 27.2、26.7.2、18.7.11 等版本修正，獎金 2 萬美元。<a href="https://news.ycombinator.com/item?id=50924548">HN 討論</a></p>
+
+<h3>Redis 公布入侵：從測試結果服務一路打到 GitHub Actions</h3>
+<p><a href="https://redis.io/blog/security-incident-redis-development-systems-122026/">Redis 官方說明</a>。12 月 13 日攻擊者先進入管理測試結果的服務，用外洩的存取金鑰讀出憑證，14 日用被盜的 GitHub token 在公開與內部 repo 加入惡意 workflow，九個公開 repo（含 Redis Search、RedisJSON、Time Series）受影響，另取走 26 個入門級資料庫共 8.4 MB 的備份。目前沒有發現套件或 Docker 映像遭竄改；Redis 停用了 208 個 repo 的 Actions，並把 APT/RPM 簽章金鑰換成在 AWS KMS 中產生，不再放在 GitHub Actions 裡。從 packages.redis.io 安裝的人需要換新金鑰。<a href="https://news.ycombinator.com/item?id=50923985">HN 討論</a></p>
+
+<h3>Rachel Thomas：AI 正在削弱「找對問題」的能力</h3>
+<p><a href="https://www.fast.ai/posts/2026-12-09-problem-finding/">fast.ai</a>。改寫自 NeurIPS 2026 教育軌的 keynote。她引用 Getzels 與 Csikszentmihalyi 1960 年代的研究（花較多時間探索構圖的藝術學生作品被評為更原創、五年後也更成功）、Dunbar 1993 年的分子生物實驗（把問題框成「解釋異常」的組別才想到是抑制而非活化），主張問題與解法是共同演化的，而現在的 AI 只負責「給定問題、輸出解」。她呼籲依 Arvind Narayanan 的區分，把協作型 agent 與自動化 agent 分開訓練與評估。HN 上有人反駁 AI 其實很適合快速檢驗假設，也有人擔心跳過基本功會讓人失去判斷力。<a href="https://news.ycombinator.com/item?id=50921804">HN 討論</a></p>
+
+<h3>Alpöge–Anon–Claude 證明的後續：另外 62 個定理也驗證了</h3>
+<p><a href="https://math.mit.edu/~drew/alpoge-anon-claude/further/index.html">MIT Andrew Sutherland 的驗證報告</a>。前天的晚報提到 MIT 用 Lean 驗證那批 41 個公開陳述；這次的新資訊是原始碼裡還證了 62 個沒被宣布的定理。Sutherland 用 Claude Code 把其中 60 個改寫成只依賴 Mathlib 的陳述，加上一份證明複製的定義與原始定義一致的 bridge 檔，每個定理跑八種檢查（含 Lean 預設與 paranoid kernel、nanoda），480 項全部通過；另外 2 個條件式的 Artin L-function 定理因前提需要約 1,500 行定義而改給無條件版本。<a href="https://news.ycombinator.com/item?id=50924467">HN 討論</a></p>
+</article>
+</body>
+</html>

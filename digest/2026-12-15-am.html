@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-15（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-15（週二）</h1>
+<p><b>今日導讀</b>：今天的主線是「把外部知識借進來」。MAGE 用網路上查得到的物件尺寸替單張影像找回公制尺度，SuperArt 讓同一組 superquadric 在物體的不同姿態間保持一致、順便解出關節，NVIDIA 的 Robota-RSI 則讓 coding agent 反覆改寫機器人的工具與指令，權重一個都不動。arXiv 的新列表今天還沒換，論文以 HF 熱門與昨天列表裡沒介紹到的為主；新聞面則是 OpenAI 的 Skydive 與 DeepSeek 的新版 Flash。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. MAGE（Google DeepMind × Cornell，Noah Snavely、Jon Barron 等）：用「意外的尺」替深度估計找回公制尺度</h3>
+<p><a href="https://arxiv.org/abs/2612.17342">arXiv:2612.17342</a>｜cs.CV｜Google DeepMind、Cornell University（作者還有 Pratul Srinivasan、Aleksander Holynski、Dor Verbin、Wei-Chiu Ma 等）｜HF 4 票</p>
+<p><b>問題</b>：現在的幾何模型（MoGe、VGGT 一類）把相對結構做得很好，但公制尺度常常錯。合成資料有 domain gap，靠感測器收的真實資料又只涵蓋少數場景。作者的想法是：影片裡到處都是尺寸已知或查得到的東西，例如鋁罐、門、A4 紙、某款椅子，這些就是「accidental rulers」。</p>
+<p><b>方法</b>：整條 pipeline 是 agentic 的，VLM 是 Gemini 3.5 Flash，並且可以用 Google Search 與 Google Images。步驟如下：先由 VLM 提出「至少有一個維度完整可見」的物件類別，SAM 3 分割，再由第二個 VLM 逐一驗證。接著用 RoMa V2 的 dense correspondence 加 Hungarian matching 串成跨幀軌跡。量尺寸時，在 SAM 3 輪廓上取 Harris corner 並編號，讓 VLM 選兩個端點，再用跨視角重投影和多軸正交性檢查。每個物件的真實尺寸被建模成分布：型號確定的用 log-Student-t，類別尺寸有統計的用 log-normal，其他則用反向以圖搜圖找最多 20 個候選，再擬合 Student-t。最後用 RANSAC 加 grid search 求 log-scale 的 MAP，並以後驗變異數當品質分數。</p>
+<p>資料方面，作者從 EPIC-KITCHENS、HD-EPIC、Ego-Exo4D、DL3DV-10K、SpatialVID 約 230 萬段影片與多視角影像出發（相對幾何由 VGGT-Ω 加 MoGe-3 的自製 pipeline 產生），成功標出 46.1 萬筆，保留變異數最低的 10 萬幀，稱為 RulerDepth-100K。模型 MAGE 建在 MoGe-3 上：幾何分支凍結，複製 DINOv2 ViT-L backbone 當 scale 分支，只訓練這一支，loss 是加權的 log-scale L2。</p>
+<p><b>結果</b>：在 7 個資料集的單目評測上，MAGE 平均 AbsRel 10.88、δ1 88.40%，比最好的 baseline MoGe-2（14.36 / 79.83）低 24.2%，也勝過 MoGe-3（14.70）、UniK3D（14.78）、Depth Anything 3（15.55）、Depth Pro（23.92）。NYUv2 為 8.36、KITTI 9.22、ETH3D 8.84。直接在測試圖上跑 agent 的話，被接受的 7.1% 影像 AbsRel 只有 6.60，但全部算進去是 13.93，δ1 反而輸 UniK3D。用 Codex 加 Gemini 臨時組的「通用 harness」只有 21.34，可見手工設計的流程仍然關鍵。在影片設定（111 段）上，全部片段 AbsRel 8.67，對比 Depth Anything 3 的 11.70。</p>
+<p><b>限制與疑問</b>：agent 的覆蓋率很低（單張圖只接受約 7%），所以真正的貢獻是「離線造資料、再蒸餾成模型」。尺寸分布來自網路搜尋，對地區性的物件（台灣的電鍋、機車）是否可靠，論文沒有直接分析；HAMMER 上 AbsRel 仍有 16.89。我讀到的版本在附錄中段截斷，作者自述的限制沒能讀到。</p>
+<p><b>為什麼值得看</b>：這是把「常識知識」變成幾何監督訊號的乾淨範例。對做 3DGS 或 feed-forward 重建的人，可以直接拿這套方法替野外影片補上公制尺度；對機器人，公制深度決定夾爪要張多開。後續可以試著把同樣的 accidental ruler 想法用在 camera intrinsics 或物體重量估計上。</p>
+
+<h3>2. SuperArt（首爾大學 × ETH × USI，Jaesik Park、Francis Engelmann，HF 26 票）：讓同一組 superquadric 跨姿態保持一致，順便解出關節</h3>
+<p><a href="https://arxiv.org/abs/2612.10413">arXiv:2612.10413</a>｜cs.CV｜Seoul National University、IMPA、ETH Zurich、USI Lugano</p>
+<p><b>問題</b>：用 superquadric 把物體拆成簡單基元，在機器人與生成裡都很好用。但現有方法（SuperDec、SuperFlex）對每個姿態各自擬合，一台筆電打開和闔上時拆出來的基元對不起來，也就無從推回「哪一塊在動、繞哪個軸動」。</p>
+<p><b>方法</b>：輸入是 K 個沒有順序、沒有對應的點雲，各對應一個關節狀態，只用 3D 座標。編碼器沿用 SuperDec 的 PVCNN 加 Transformer query decoder（16 個 query、維度 128），各狀態共享。核心是 4 個 block 交替做 frame attention（狀態內）與 slot-wise attention（跨狀態、同一個 slot），強迫同一個 query 在每個狀態代表同一塊零件。每個 superquadric 有 19 個參數（平移、旋轉、尺度、形狀、tapering、bending）加存在機率。另有 16 個 group token 產生 soft 的 motion-group 矩陣；每一組共用一條 screw axis，每個狀態各有自己的關節參數 θ。Loss 包括 IoU、SDF、存在性、稀疏、重疊等重建項，rigid-motion 與 parent-child 正則，以及兩兩是否同組的 BCE。資料是 PartNet-Mobility 1,184 個加 Articraft 733 個物件，共 36 類；測試時另做 360 步 test-time optimization。</p>
+<p><b>結果</b>：在 PartNet-Mobility 上，動件 L1 為 2.865（×10⁻²），SuperDec 為 3.417、SuperFlex 為 4.800。跨狀態的標準差下降最明顯：整體 0.038，對比 SuperDec 的 0.134。關節估計方面，mIoU 0.720、移動部位 EPE 5.278，勝過 Particulate（0.631）、ReArt（0.545）、MBS（0.470）；軸方向成功率 0.815，但軸位置成功率 0.833 略輸 Particulate 的 0.856。消融顯示拿掉跨狀態對齊後 EPE 從 6.64 升到 8.86，拿掉 group decoder 後 mIoU 掉到 0.293。應用上，作者用 iPhone 拍兩個狀態的點雲，讓 ROBOTIS 手臂開關筆電；也能用 motion group 引導 part mesh 生成，再匯出 URDF。</p>
+<p><b>限制與疑問</b>：目前只處理深度為一的運動樹（所有可動件直接掛在本體上），抽屜裡再有門這類巢狀結構不行。它需要至少兩個狀態的觀測，現實中得先讓物體動起來。我讀到的版本在限制章節前截斷。</p>
+<p><b>為什麼值得看</b>：「一致的 primitive 加 screw axis」是一個很適合給 VLA 或規劃器用的中間表示，比 mesh 輕、比 bounding box 有語意。可以想像接在 feed-forward 重建或影片 world model 後面，從互動影片直接得到可操作的 URDF，作為 digital twin 的自動化流程。</p>
+
+<h3>3. Robota-RSI（NVIDIA，Han Cai、Song Han、Yuke Zhu、Jim Fan 等，HF 11 票）：不動權重，讓 coding agent 改機器人的 harness</h3>
+<p><a href="https://arxiv.org/abs/2612.13193">arXiv:2612.13193</a>｜cs.RO｜NVIDIA</p>
+<p><b>問題</b>：「robot-use agent」是用前沿 LLM 當控制器，看影像和指令，透過工具呼叫來控制機器人。它的表現很大程度取決於 harness，也就是給控制器的策略指令和可呼叫的工具、技能。目前多半由人手寫，而且每個任務各寫一套。作者想讓這些知識能累積、能跨任務與跨模型轉移。</p>
+<p><b>方法</b>：分三個階段，全程由 coding agent（Opus 5.5，最高 reasoning effort）修改指令與程式碼，模型權重固定。(1) <b>Pre-training</b>：在 RoboDojo 的 27 個任務上共同修訂一份策略與工具庫，agent 比較自己與較強的單任務參考執行的軌跡，提出修改，再由針對性測試與整體分數決定留不留。(2) <b>Consolidation</b>：把反覆出現的工具呼叫序列收斂成有前置條件、檢查與有限次恢復的「技能」，只在成本下降且成功率不降時保留，產出 Robota-Harness。(3) <b>Post-training</b>：每個目標任務複製一份，只改策略，工具庫不動。控制器的輸入是任務文字、RGB、估計深度與機器人狀態，每一步輸出一個工具呼叫。</p>
+<p><b>結果</b>：RoboDojo 34 個設定、每個 10 回合：Opus 5.5 從沒有 harness 的 9.1% 升到 pretrained 的 38.5%，再到 Robota-Harness 的 49.4%，高於排行榜上的 WorldScape-R2SI（39.2%）。換控制器也有效：GPT-6.2 Astra 從 40.0% 到 65.3%，開源的 Qwen3.8-27B-PEAR 從 2.1% 到 24.4%，Kimi K3.1 Pro 從 5.6% 到 25.3%。Opus 的平均完成時間從 10.12 分鐘降到 6.81 分鐘，估計成本降 45.5%，輸出 token 從約 1.8 萬降到 5.8 千（決策步數反而變多，表示每一步更短、更直接）。轉移到 LIBERO-Long 時，Opus 從 28/50 升到 40/50，每回合成本從 1.19 美元降到 0.29 美元。在 Mobile ALOHA 的 RoboWild 上，平均進度從 0.293 升到 0.488。真實雙臂 YAM 只有定性展示。</p>
+<p><b>限制與疑問</b>：Consolidation 的增益幾乎全來自長時程任務（24% → 54%），隨機化的泛化設定反而從 37.1% 小降到 35.7%，有 30 個回合由成功翻成失敗。部分參考執行用了開發時看過的 layout；成本是估計值；真實機器人沒有數字。另外，這種方法的上限仍受底層原語限制，例如 Pack Eggs 的所有策略都沒通過最終測試。</p>
+<p><b>為什麼值得看</b>：這是「harness engineering 也能 scale」的具體證據，和 VLA 端到端學習形成鮮明對照。對做 VLA 的人，值得思考哪些能力該放在權重裡、哪些該放在可檢查的程式碼技能裡；混合兩者（例如讓 VLA 當技能庫中的一個原語）可能是下一步。</p>
+
+<h2>快速瀏覽</h2>
+<h3>DejaWorld（Chuang Gan 等）：用 in-context 範例讓 world model 適應新機器人</h3>
+<p>action-conditioned 的影片 world model 在訓練時，為每個 query 從同一個設定中挑出相關的「影片加動作」範例當 context，讓一個模型吃下異質的機器人資料。部署到沒看過的設定時，同一機制不需更新參數或校正，經驗越多預測越準；拿它給 GPT 類的視覺語言 policy 預覽候選動作，也提高了成功率。<a href="https://arxiv.org/abs/2612.15199">arXiv:2612.15199</a></p>
+<h3>Mosaic4D（TUM，Matthias Nießner）：每一幀一個沿相機射線放置的 box</h3>
+<p>現有的 4D mesh 生成把整段序列放進同一個 canonical box，物體一大幅移動或變形就浪費解析度。Mosaic4D 讓每一幀在自己的緊貼 box 裡生成，box 沿著該幀的相機射線放置，並用一個 box token 預測相對尺度來回推相對深度。單圖、多視角、動態生成共用同一個架構，還能把影片拆成靜態場景加動態物體；摘要沒有給數字。<a href="https://arxiv.org/abs/2612.18685">arXiv:2612.18685</a></p>
+<h3>讓 VGGT 能初始化 pose-free 的稀疏視角 3DGS</h3>
+<p>直接拿 VGGT 的相機與點雲初始化 3DGS，在稀疏視角下畫質明顯變差。作者找到一個很實際的原因：rasterizer 固定的 near-plane culling 和 VGGT 沒有公制尺度的輸出不相容，因此改成隨尺度調整的 near-plane；剩下的多視角不一致，再用 GGPT 加 RoMa-v2 的匹配修正。在 Tanks &amp; Temples、MVImgNet、LLFF 上用 3、6、12 張圖評測。<a href="https://arxiv.org/abs/2612.17828">arXiv:2612.17828</a></p>
+<h3>RigSplat：在 rig 層級修正車輛姿態的多感測器駕駛模擬</h3>
+<p>公開駕駛資料集的姿態誤差會拖垮重建品質。RigSplat 是動態 Gaussian splatting 模擬器，同時最佳化場景、所有感測器共享的車體運動，以及相機與光達的安裝外參。預訓練的光達偵測器在它的渲染上，nuScenes detection score 比在 SplatAD 上高 2.2 到 9.3 分；作者稱這是第一個能同時渲染相機、光達與雷達的 GS 駕駛模擬器。<a href="https://arxiv.org/abs/2612.17894">arXiv:2612.17894</a></p>
+<h3>StreamJIT（HKUST）：先把答案準備好，事件一發生就通知</h3>
+<p>主動式串流影片助理（「貓跳上桌就叫我」）通常等事件發生後才開始生成，因此有延遲。StreamJIT 把感知與候選答案生成並行在同一份視覺特徵上，再由一個時間模組決定何時送出，並同時約束事件覆蓋率、時機與通知次數。在新提出的 JIT-Respond 上，request fulfillment rate 為 38.96%，同 backbone 的 Qwen3-VL-4B 為 15.58%。<a href="https://arxiv.org/abs/2612.15490">arXiv:2612.15490</a></p>
+<h3>Not Where You Think：最怕被推的時刻不是抓取，而是接近</h3>
+<p>作者從同一個模擬器狀態分出兩條分支，只差一次短暫的手部水平推移，測量 VLA 與 world action model 在各階段的脆弱度。結果在 8 個任務組中，接近階段被推會讓成功率掉 7.4 到 34.1 個百分點，其他階段只有 4.4 到 13.6。原因是閉迴路每步最多只修回 3.9% 的偏移，而夾爪「看起來夠近」就會闔上，所以抓取前一刻的偏移會殘留下來。這對 data collection 與 DAgger 該在哪裡加擾動很有參考價值。<a href="https://arxiv.org/abs/2612.03212">arXiv:2612.03212</a></p>
+<h3>RePract：用 real-to-sim 練習讓組裝恢復程式自我改進</h3>
+<p>精密組裝常出現視覺上看似成功、實際上零件歪斜或沒有壓到底的情況。RePract 用雷射檢測記錄實際失敗，挑出能重現該類失敗的模擬模型，從擾動後的狀態產生現有恢復程式解不了的練習，再由多個 coding agent 改寫恢復程式。六個任務在 Isaac Sim 到 MuJoCo 的評測中達 71.7%，最強 baseline 為 52.3%；實機一輪練習後，齒輪插入 8/10，雙軸蓋組裝 10/10。<a href="https://arxiv.org/abs/2612.18043">arXiv:2612.18043</a></p>
+
+<h2>新聞與討論</h2>
+<h3>OpenAI Skydive：ChatGPT Mac 版的即時 computer use</h3>
+<p>Skydive 是 ChatGPT macOS app 裡的新介面：它持續串流桌面影像與語音給 GPT-6 系列模型，而不是反覆截圖，可以點擊、打字，並在畫面上畫註記說明自己在做什麼。OpenAI 自己的測試指出，反應速度是現有 computer use 的 17 倍（Fastest 檔位為 26 倍），在 OSWorld 2.1 上準確率與 GPT-6.1 Terra 相當，但每題從約 11 分鐘縮到 2 分鐘。目前先開放給 Pro（不含 EEA、英國、瑞士）與 Business Premium，送訊息或永久刪檔前會暫停數秒讓人確認，動滑鼠即可收回控制權。<a href="https://openai.com/index/meet-skydive/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50895017">HN 討論</a></p>
+<p>HN 上最多人在意的是把整個桌面即時影像送上雲端，被拿來和 Windows Recall 比較；也有人指出，對身障者和不熟悉複雜介面的長輩來說，這類工具的價值很實在。</p>
+
+<h3>DeepSeek-V4.1-Flash-1214：同時在 NVIDIA 與昇騰上訓練</h3>
+<p>DeepSeek 更新了 V4.1 Flash，官方說明是在 NVIDIA GPU 與華為 Ascend 950DT 上共同訓練。公布的分數包括 Terminal Bench 4.1 61.1、OSWorld V2.1 83.3（82 題的離線子集）、清華的私有研究級數學集 65.7；coding agent 的分數是在 Claude Code 框架下測的。輸出長度與前版相近，但平行工具呼叫縮短了整體任務時間，API 價格與模型名稱 <b>deepseek-flash</b> 不變。<a href="https://api-docs.deepseek.com/zh-cn/updates/">更新說明</a>｜<a href="https://news.ycombinator.com/item?id=50889013">HN 討論</a></p>
+<p>留言普遍稱讚它在 agentic coding 上便宜又夠用（有人指出 cache hit 比 miss 便宜約 50 倍，但 Claude Code 的快取方式和 DeepSeek 的 prefix cache 不太合），也有大量關於資料隱私條款的疑慮。</p>
+
+<h3>Google 推出 Gemini Agent</h3>
+<p>Gemini Agent 把快速問答、長期計畫和背景任務放在同一個持續對話裡，可同時跨 Gmail、日曆、雲端硬碟與網頁執行多項工作，例如把信件細節排進行事曆、比價、每天早上送出摘要，並提醒行程衝突或未繳帳單。在美、加、澳還能幫你打電話給在地商家，在美國可用 Google Pay 結帳；寄信、改日曆、訂位、付款前一律先確認。目前開放給美、加、澳、韓的 18 歲以上個人帳號，免費但有用量限制。<a href="https://gemini.google/overview/agent/">官方頁面</a>｜<a href="https://news.ycombinator.com/item?id=50893169">HN 討論</a></p>
+
+<h3>調查：美國資安公司 Kryptos Logic 提供 Predator 間諜軟體的 zero-day</h3>
+<p>Lighthouse Reports 與 Amnesty Security Lab 指出，洛杉磯地區的小型資安公司 Kryptos Logic 對外自稱「威脅情報服務」，實際上也向 Predator 背後的 Intellexa 出售 iOS 與 Android 的 zero-day。證據包括一位前合夥人在以色列提起的訴訟，以及 Amnesty 分析的 Intellexa 內部 exploit 檔案（代號 Smack、Crank、Molly、Yaba）。報導稱在美國商務部 2023 年 7 月將 Intellexa 列入黑名單後，供應仍持續到至少 2024 年；Kryptos 表示在財政部制裁後就停止合作，並稱報導不正確、不完整。<a href="https://www.lighthousereports.com/investigation/hidden-exploits/">報導</a>｜<a href="https://news.ycombinator.com/item?id=50893491">HN 討論</a></p>
+
+<h3>Antigravity CLI：3.5 小時寫了 287 GB，只為了一個 25 MB 的 log</h3>
+<p>Google 的 Antigravity CLI 在背景指令執行時，大約每秒把整個 task log 從第 0 個 byte 重寫一次（用 <b>O_TRUNC</b> 而不是 append），寫入量隨 log 變長而增加。有人量到 40 bytes 的新輸出造成約 2.78 MB 的實際寫入，一個每秒印 1 KB 的 dev server 跑 8 小時估計會寫掉約 400 GB，對 SSD 壽命不是小事。影響 1.5.11 到 1.5.30 版、三個作業系統；截至目前維護者只是認領了 issue，還沒有修正。如果你讓 coding agent 長時間跑 server 或訓練腳本，值得檢查一下磁碟寫入量。<a href="https://github.com/google-antigravity/antigravity-cli/issues/1641">Issue</a>｜<a href="https://news.ycombinator.com/item?id=50888073">HN 討論</a></p>
+
+<h3>3 百萬個開源權重模型，以及一個模型檔裡有什麼</h3>
+<p>ngrok 的長文統計：Hugging Face 上的公開模型已超過 300 萬個，是兩年前的三倍，其中超過 95 萬個自稱是其他模型的衍生版本，光 Qwen3.5 9B 就有 3,821 個社群版本。文章拆解 GLM 5.3：約 7,530 億參數、16-bit 下約 1.5 TB，分成 282 個檔案；每層 256 個 expert，每個 token 走 8 個加一個共享 expert，實際用到約 420 億參數。另一個有趣的數字是：GPT-6 Astra 只改了 Qwen3.5 0.8B 0.016% 的權重，MATH-500 就從 7.9% 升到 48.1%。<a href="https://ngrok.com/blog/open-weight-models">原文</a>｜<a href="https://news.ycombinator.com/item?id=50893372">HN 討論</a></p>
+
+<h3>Koch 雪花的 O(N) 隱式表示</h3>
+<p>Matt Keeter 想為 Koch 雪花寫一個不用遞迴、迴圈或條件分支的封閉式距離場，讓每多一層碎形只增加常數個運算項，而不是天真遞迴的 O(4^N)。做法是先把小三角形併成大三角形，消除零面積接縫造成的距離歧義，再用 modulo 的 domain repetition 鋪出無限三角形，然後以膨脹後的上一層形狀裁掉多餘部分，最後採用 Alexa Schor 的設計，以三次 120° 的折疊取代六份複製。作者在 12/14 補充，最終結果並不是精確的 SDF，在尖角附近會低估距離。對做 neural SDF 或 procedural geometry 的人，是一篇很好的「手寫隱式幾何」練習。<a href="https://www.mattkeeter.com/blog/2026-11-23-snowflake/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50890715">HN 討論</a></p>
+
+<h3>GitHub Sponsors 仍有大量款項遲遲未付</h3>
+<p>作者 Tadhg Lewis 收到 Tailscale 的 750 澳幣贊助，服務條款寫 60 天內撥款，他卻等了 131 天；客服的解釋是帳號一直卡在「手動撥款待審」，即使他先前已被告知通過審核。他只從公開抱怨中就整理出 13 個人、超過 5,553 澳幣未付或嚴重延遲，並要求 GitHub 補發款項、修正根本原因並公開 postmortem。這則在 HN 拿到 1,500 多分，是本日最高分的故事之一。<a href="https://tadhglewis.dev/github-sponsors-not-paid/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50888574">HN 討論</a></p>
+</article>
+</body>
+</html>

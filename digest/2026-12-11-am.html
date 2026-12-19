@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-11（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-11（週五）</h1>
+<p><b>今日導讀</b>：今天的主線是「時間」與「經驗」。Wayve 的 Aion 把 geometry foundation model 從「幾張離散的 frame」推到連續時間，可以在任意時刻查詢、甚至預測未來 2 秒的 3D 軌跡；UMass 的 DejaWorld 讓 world model 在部署時靠越來越大的經驗庫變準，而不是靠更新參數；ETH 的 LoNG 則把人形機器人的平衡、路線和「眼睛往哪看」放進同一個 policy，關鍵是給不同時間尺度的 reward 各自一個 critic。新聞面，GitHub Sponsors 的退款級 bug、GitLab 在每個 instance 塞給 AI agent 的隱藏指令，以及 Cloudflare 退出比利時，都值得一讀。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Aion（Wayve × SFU，Yasutaka Furukawa、Matthew Brown）：在連續時間裡重建、追蹤，也預測未來</h3>
+<p><a href="https://arxiv.org/abs/2612.15409">arXiv:2612.15409</a>｜cs.CV｜Wayve、Simon Fraser University｜專案頁 aion-4d.github.io</p>
+<p><b>問題</b>：VGGT、DUSt3R 這一系的 geometry foundation model（GFM）只在輸入 frame 的那幾個時間點重建場景；就算像 D4RT 這樣能做跨 frame 追蹤，也只能在 frame index 上查詢，frame 與 frame 之間、最後一張之後發生什麼都沒有建模。另一個實際的痛點是資料：LiDAR 每條光束都有自己的時間戳，現有做法得先把一整圈 sweep 壓到某個 frame 時間（ego-motion 補償或 scene flow），移動物體因此被「抹開」，所以大家只好大量依賴合成資料與只能給靜態、無尺度幾何的 SfM。</p>
+<p><b>方法</b>：Aion 把帶時間戳（秒）的 RGB frame 一次編碼成一個全域的 4D 場景表示，再用彼此獨立的 query 解碼。一個 query 的意思是「在時間 t_src 看到的這個 pixel，在時間 t_tgt 位於哪裡」，兩個時間都是實數，所以深度（兩者相同）、追蹤（掃 t_tgt）和預測（t_tgt 在最後一張之後）只是 query 時間不同。Encoder 沿用 VGGT 的 frame／global 交替注意力，frame attention 用 2D RoPE、global attention 加上 temporal RoPE，再加絕對時間的 timestamp embedding；decoder 讓 query token cross-attend 場景表示，一半的 head 以來源 pixel 與時間做 RoPE、一半只以目標時間做 RoPE。輸出端有 point head、未來位移 head、相對位姿 head、信心 head，以及一個 clip 層級的 scale token 專門把相對尺度換成公尺，所以「形狀」可以從所有資料學、「尺度」只從有公制標註的資料學。訓練用 38 個公開資料集，每個標註都在它真正被量測的時間點監督（LiDAR 原樣使用，不對齊到 frame）；未來 2 秒內的軌跡與深度只在最後 40% 的訓練步數加入，形成 forecasting curriculum。從 VGGT 初始化，128 張 H100 訓練 100K 步，每個 clip 16–64 frame、8192 個 query。</p>
+<p><b>結果</b>：TAPVid-3D 全長影片上，三個子集的 3D-AJ 與 APD3D 都是第一，平均 3D-AJ 從最強 baseline（CoTracker3 + VGGT 深度）的 14.4 提高到 26.3；公制尺度下，搭 Depth Anything 3 的 tracker 平均最多 4.6，Aion 是 20.8。Video depth 在 Sintel、Bonn、PD4D 第一，相對 VGGT 的 AbsRel 降 24–72%；相機軌跡 ATE 在所有基準最低。Boreas 上直接以 LiDAR 每個 return 的光線與時間查詢，離最近 frame 0 到 100 ms 誤差幾乎不變，baseline 隨偏移變差最多 15%，公制 AbsRel 0.204 對 Depth Anything 3 加補償的 0.333。PointOdyssey 長影片（1,149–4,325 frame）只編碼約九分之一的 frame，3D-AJ、APD3D、OA 都最好，且比 CoTracker3 + VGGT 快 1.7 倍。自建的 TAPVid-3D-Future（1.5 秒歷史預測 1.5 秒未來）上，ADE／FDE 平均比各子集最強 baseline 低 32%／29%，在 DriveTrack 與 Panoptic Studio 上 FDE 比 MotionForesight 低 46%。消融顯示，把 frame index 換成真實時間戳並在原生時間監督 LiDAR，3D-AJ 從 6.4 提到 20.0、AbsRel 從 0.176 降到 0.077。</p>
+<p><b>限制與疑問</b>：作者自己指出原生時間監督依賴準確的時間戳與校正；encoder 預算固定，超長影片只能更稀疏取樣，快速運動會難以恢復；預測是確定性的，遇到「行人要往哪走」這類多模態未來會回歸到平均值。ADT 子集上「點都不動」仍是很強的 baseline，也提醒這個 benchmark 的可預測性有限。另外 D4RT 沒有釋出程式碼，論文只能列作者報告數字參考。</p>
+<p><b>為什麼值得看</b>：「把時間當連續變數、標註在什麼時候量就在什麼時候監督」是一個很乾淨、可以直接搬到自家資料的想法，特別是有 rolling-shutter、異步 LiDAR 或事件相機的多感測器平台。對 3DGS／4D 重建的人，它可以當作動態場景的初始化或 motion prior；對機器人的人，作者也提到這個延伸到未來的公制 4D 表示可以當 policy 的幾何與運動先驗。值得追的方向是把確定性 forecast 換成生成式或 goal-conditioned 的版本。</p>
+
+<h3>2. DejaWorld（UMass Amherst，Chuang Gan）：world model 在部署時「靠經驗」變準</h3>
+<p><a href="https://arxiv.org/abs/2612.15199">arXiv:2612.15199</a>｜cs.RO／cs.CV｜UMass Amherst｜專案頁 dejaworld.github.io</p>
+<p><b>問題</b>：action-conditioned video world model 要跨機器人擴展，有個根本困難：同一組數值動作在不同相機視角、embodiment、控制慣例下，畫面上的效果完全不同（同一個平移指令在某個視角是往左、另一個是往右）。只看當前觀測與動作，這個對應往往無法確定。先前最接近的 SyncWorld 需要一段專門的 calibration 序列加上最近的歷史。</p>
+<p><b>方法</b>：DejaWorld 維護一個按 setup（機器人、相機配置、動作座標慣例）分組的經驗庫，裡面是「影片＋產生它的動作」片段，包含當前 episode 已發生的部分與同一 setup 其他 episode 的錄影。每次預測時，一個 query-dependent selector 用幾種線索替候選片段打分：動作軌跡距離（累積的末端平移、旋轉與夾爪開合，也比對子段，讓只符合「抓取」那一段的片段也能被找到）、第三人稱與腕部視角的 DINOv2 外觀相似度、末端位姿等，選出最多 8 段作為 context（其中一段固定是緊鄰 anchor 的片段）。Generator 建在 nvidia/Cosmos3-Nano 上（Wan2.2 高壓縮 VAE、latent flow matching），以 anchor frame、16 步動作 chunk 和這些 context 預測三個相機視角的未來 16 frame。Selector 與 generator 交替訓練：selector 的訓練訊號來自「換掉一個片段後 generator 的 denoising loss 變好還是變差」。訓練資料除了示範，還刻意加入擾動與反事實 rollout，避免模型只會預測成功；DROID 提供真實世界多樣性。H100／B200 訓練約兩天。</p>
+<p><b>結果</b>：評估全部在訓練沒看過的環境：LIBERO-Pro2.0、真實 Franka 的 AnchorZ、雙臂的 RoboDojo-Sim／Real，共 1,485 個 query，而且刻意放在抓取、放開等最難預測的互動時刻。相對只讀最近 8 段的 Recent-8 baseline（同初始化同資料），真機資料上 PSNR 最多高 2.60 dB。測試時擴展最有意思：參數與 context 預算都不變，只把經驗庫從 0 增加到 64 個 episode，PSNR 在 LIBERO-Pro2.0 從 28.90 升到 30.23 dB、ManiSkill 從 25.56 到 26.50、AnchorZ 從 24.98 到 26.64，而且每一級都單調上升；換成另一個 setup 錄的經驗庫則完全沒幫助。學出來的 selector 比等權重的手工排序再高 0.53–1.11 dB。下游方面，讓 GPT-6.1 Sol 這種沒有機器人訓練的 VLM 當 policy，在不確定時先用 DejaWorld 預覽計畫，LIBERO 上 14 個任務 × 5 個初始狀態的成功率從 43% 提到 51%。</p>
+<p><b>限制與疑問</b>：影片品質指標是 PSNR／SSIM／LPIPS，和物理正確性未必一致；下游實驗只有 70 個 episode、單一模擬器，而且模擬器「真實預覽」這個 oracle 仍明顯更好，表示預測的物理細節還有很大差距。經驗庫要求同一 setup，遇到全新 setup 的冷啟動仍只能靠當前 episode 的前綴。</p>
+<p><b>為什麼值得看</b>：它把「in-context learning 解決 embodiment gap」做成具體的 retrieval + generation 系統，並給出一條不需要再訓練的 test-time scaling 曲線。對做 world model 評估 policy 或做 VLA 規劃的人，「用 generator 自己的 loss 來學檢索」這招很好借用；也可以想像把同樣的經驗庫拿來 condition policy 本身，或和 Aion 這類幾何模型結合，讓檢索依據 3D 動作效果而不是 2D 外觀。</p>
+
+<h3>3. LoNG（ETH Zurich RSL × Flexion，Marco Hutter）：一個 policy 同時學走路、導航與「看哪裡」</h3>
+<p><a href="https://arxiv.org/abs/2612.15247">arXiv:2612.15247</a>｜cs.RO｜ETH Zurich Robotic Systems Lab、Flexion Robotics</p>
+<p><b>問題</b>：人形機器人在崎嶇地形上走到視野外的目標，要同時做三種時間尺度的決策：零點幾秒內的平衡修正、下一兩步的落腳點與視線方向、以及幾秒後才知道對錯的路線選擇。常見做法是 mapper + planner + locomotion controller 的固定介面，或是 teacher–student 蒸餾；但有特權地形資訊的 teacher 不用看也能走，學生因此學不到該往哪裡看。用單一 PPO critic 硬學又兩難：短 horizon 會把稀疏的目標 reward 折扣到幾乎為零，長 horizon 則讓穩定性 reward 的回報變異淹沒平衡修正的訊號。</p>
+<p><b>方法</b>：LoNG 把「時間抽象」放進目標函數而不是控制階層。Reward 分成兩個 channel：dense 的穩定性 channel（步態、接觸、姿態、平滑度等）與 sparse 的導航 channel（只看最後抵達的位姿與朝向、外加失敗懲罰，不給朝目標的速度 reward，所以不會規定路徑）。兩個 channel 各有自己的 critic、特權輸入和 discount horizon，advantage 分別正規化後在同一次 PPO 更新裡合併。視線方面，頸部兩個自由度直接是動作的一部分，再用一個 hindsight 先驗引導：事後看機器人接下來走到哪裡，就獎勵頭部「剛才有看向那裡」，不需要任何視線標註或預先規劃的路徑。感知上，每張深度圖用頸部角度與估計姿態做固定的幾何重投影，變成以機器人為中心的高度格網，頭轉動時格子位置不變，跨 frame 的融合交給 SRU 循環記憶，並加一個地形重建輔助任務。整個 policy 在 Isaac Lab 從零一階段訓練，不用人類動作參考、teacher 或預訓練模組，部署在有兩自由度頸部的 Unitree G1。</p>
+<p><b>結果</b>：模擬中，有障礙與迷宮的地形套件成功率 80.9%；同樣 reward 但共用單一 horizon 時，單 critic PPO 只有 20.2%、兩個 critic 共用 horizon 只有 12.1%，而且兩者都到不了遠處目標。只縮短導航 horizon 會掉到 19.4%；兩個 critic 都用長 horizon 則連走路都學不會。迷宮套件 64.6%，在需要繞路的格子上，給「朝目標速度」reward 的方向引導版本只有 41.1%，LoNG 是 87.6%。視線先驗讓路徑轉彎超過一定角度時頭轉向該側的比例達 90%（沒有先驗時 56%）；在高度格網輸入下，先驗把成功率從 74.8% 拉到 80.9%，訓練 GPU 記憶體峰值 23.4 GB，比直接吃整張深度圖的 33.8 GB 少。真機上在校園、自建障礙場和辦公室測試，走過樓梯和踏石、繞過牆與家具，到達的目標距離約是訓練最遠距離的兩倍。</p>
+<p><b>限制與疑問</b>：policy 只感知幾何，沒有語意；手臂只會「讓開」障礙，還不會用接觸支撐或操作。在完整深度圖輸入上，視線先驗沒有帶來提升（76.9% 對 76.4%），作者歸因於學習問題變難，這點值得後續驗證。部分架構選擇（雙時鐘記憶、額外投影）的差異信賴區間包含零。</p>
+<p><b>為什麼值得看</b>：「每個 reward channel 配一個與其反應時間相符的 critic」是個很容易移植的 recipe，任何同時有密集安全 reward 與稀疏任務 reward 的 RL 問題（移動操作、無人機）都能試。Hindsight 視線先驗也是 active perception 的好例子：用機器人自己的未來行為當監督。對做 VLA 的人，可以思考把同樣的主動視線機制接到操作任務上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Steer-S1（Ping Tan 等）：讓外部 VLM 指揮的 world-action model</h3>
+<p><a href="https://arxiv.org/abs/2612.15277">arXiv:2612.15277</a>｜用外部 VLM 指定子任務、目標框與 2D 末端軌跡，WAM 負責把這些引導轉成精確動作。在 6,500 小時、對齊了這些引導訊號的 SteerData 上做 steerability pretraining，資料擴大時下游成功率提升 55 個百分點，標準 WAM 預訓練只有 11 點；RoboTwin 2.0 整體 80.1%，比直接讓 VLM 控制少用 96% 以上的 token。和昨天的 Kairos 3.2 一樣押注「可操控性」，可以對照著看。</p>
+
+<h3>AgentReconArena（TUM，Angela Dai、Matthias Nießner）：VLM agent 做 3D 重建的評測場</h3>
+<p><a href="https://arxiv.org/abs/2612.15179">arXiv:2612.15179</a>｜在真實 ScanNet++ 掃描上評估 agent 產出的結構化、可編輯場景，同時打幾何、物件匹配、佈局、視覺保真度與物理穩定性五項分數。作者把現有 agentic 3D 系統拆成可重用的 harness 元件逐一評估，發現組合起來能在每一項都勝過預設 harness，也能清楚區分不同 base VLM 的強弱。</p>
+
+<h3>Dr.Agent（Shuang Zhao、Miloš Hašan 等）與 AHa-3D（Jun Gao 等）：agent 寫場景程式，數值交給求解器</h3>
+<p><a href="https://arxiv.org/abs/2612.14084">arXiv:2612.14084</a>、<a href="https://arxiv.org/abs/2612.15487">arXiv:2612.15487</a>｜兩篇不約而同地得出同一個分工：VLM agent 擅長做結構性決策（物件怎麼表示、用什麼材質），但靠看圖試錯來調姿態和光源很慢又不準。Dr.Agent 讓可微分 path tracer 去擬合連續參數並回報該改哪裡；AHa-3D 則用 3D 優先佇列、X-Ray 深度差疊圖告訴 agent 該檢查什麼，再用數值求解器擬合姿態與光源，HARMONY300 上 Chamfer distance 比先前最好方法低 20%、photometric loss 減半。</p>
+
+<h3>How Native Are Native VLMs?（Ranjay Krishna、Serena Yeung-Levy 等）</h3>
+<p><a href="https://arxiv.org/abs/2612.15118">arXiv:2612.15118</a>｜用同樣的權重與資料分別組出 native（無 vision encoder）與 encoder-based VLM，後者仍然較強，改 text 對影像的注意力方式也補不回差距。作者指向「深度」：視覺編碼與文字讀圖各自需要相當的層數，在 native 模型裡兩者搶同一段深度。結論是未來的 native VLM 應該替兩件事都預留深度。</p>
+
+<h3>PartKey（Varun Jampani 等）：從凍結的 3D 生成器裡「探」出部件</h3>
+<p><a href="https://arxiv.org/abs/2612.13905">arXiv:2612.13905</a>｜發現 structured-latent 3D 生成器的 cross-attention 不用部件監督就會把可見與被遮擋的部件分開。只訓練佔 backbone 0.004% 參數、且只用程序生成幾何體訓練的 probe，就能切出全解析度 3D 部件，再用凍結生成器原地補全內部，在部件級 3D 基準拿到新的 SOTA。</p>
+
+<h3>Dataset as Policy：coding agent 拼接接觸片段，做靈巧手操作</h3>
+<p><a href="https://arxiv.org/abs/2612.14378">arXiv:2612.14378</a>｜把公開的 300 小時雙 22 自由度觸覺手遙操作資料，在接觸變化處切成「接觸片段」並連成圖，coding agent 在圖上規劃路徑、用雙目視覺與指尖觸覺把片段擬合到新物體。真機上開沒看過的瓶蓋、完成資料集中沒有的八階段任務，成功率 80%，沒有片段的 coding agent 是 18%，在同資料上微調的 VLA 是 0%。</p>
+
+<h3>Coding2Anything（HF 140 票）：把「程式碼當生成介面」整理成一個範式</h3>
+<p><a href="https://arxiv.org/abs/2612.11844">arXiv:2612.11844</a>｜一篇綜述，橫跨七個領域整理 coding agent 如何用程式碼控制媒體生成、互動世界與實體控制，區分「程式執行成功」與「任務真正完成」，也討論需求是否在多輪修改中被保留。和今天的 Dr.Agent、AHa-3D、Qwen-SVG 放在一起看很應景。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>GitHub Sponsors 把 1,000 美元的贊助當成「手續費」收走</h3>
+<p><a href="https://hyperknot.com/blog/github-sponsors-fee-bug/">hyperknot.com</a>｜OpenFreeMap 作者發現，GitHub 從 2024 年 9 月第一筆一次性贊助開始，就把金額和手續費對調：組織贊助 1,000 美元只入帳 6%（剛好是組織帳號的手續費率），個人贊助因為手續費 0% 而直接入帳 0 元，前後約 5,400 美元被記成 GitHub 的費用。作者呼籲用 GitHub Sponsors 的開發者把 Activity Feed 和交易 CSV 對帳。HN 上這篇衝到 2,692 分，評論多在問這種錯誤怎麼能在財務流程裡躲兩年，以及事後要怎麼追溯修正所有帳目。<a href="https://news.ycombinator.com/item?id=50837118">HN 討論</a></p>
+
+<h3>GitLab 在每個 instance 的 issue 頁面藏了給 AI agent 的指令</h3>
+<p><a href="https://blog.dera.page/posts/gitlab-pushes-a-prompt-injection-to-every-instance/">blog.dera.page</a>｜GitLab 19.2 起，每個 issue 頁面都有一段 display:none 的「GitLab AI Context」，要求 agent 先讀 README、AGENTS.md，並把 glab CLI 當成「必要工具」，連到 gitlab.com 上一份沒有固定版本、兩個月內改了 12 次的 README。作者指出這等於讓第三方檔案能影響全世界自架 instance 上的 agent，沒有開關、沒寫進 release notes，而 GitLab 的評測只測 agent 會不會推薦 glab，從沒測 agent 該不該照隱藏指令做。文中附了用 nginx sub_filter 移除的方法。HN 上也有人反過來提醒：會被這種東西牽著走的 agent，本身就是問題。<a href="https://news.ycombinator.com/item?id=50843712">HN 討論</a></p>
+
+<h3>Cloudflare 被迫在比利時停止 1.1.1.1</h3>
+<p><a href="https://blog.cloudflare.com/1111-withdrawal-from-belgium/">Cloudflare Blog</a>｜DAZN 等版權方在比利時取得法院命令，要求公共 DNS 解析器封鎖侵權網站，違者每天罰 10 萬歐元，罰款將在上訴審理前的 1 月開始累計。Cloudflare 選擇從 2027 年 1 月 2 日起對比利時 IP 回 DNS 錯誤，理由是重構一個不過濾的解析器來做國別封鎖不可行。最大隱憂是把 1.1.1.1 寫死的路由器、感測器等裝置會直接失效，Quad9 退出法國時就發生過；IP 地理定位誤差也可能波及法國北部與荷蘭南部的使用者。<a href="https://news.ycombinator.com/item?id=50836021">HN 討論</a></p>
+
+<h3>Qwen-SVG：影像、文字、聲音都用 SVG 程式碼生成</h3>
+<p><a href="https://github.com/QwenLM/Qwen-SVG">GitHub</a>｜Qwen 團隊用 SVG 當統一表示：path 與漸層畫圖、animateTransform 做動畫、text 與字形路徑寫字，聲音則用自訂的 cosine 元素存 MDCT 式量化係數，由 JavaScript decoder 重建波形（範例中 107 行程式碼重建 73,168 個樣本）。作者承認 SVG 的表達力有限，定位是初步探索，但「可讀、可編輯、可組合的多模態表示」這個方向和今天幾篇 agentic 3D 論文的精神一致。HN 上有人期待用在 CAD 描圖，也有人提醒其他瀏覽器的 SVG 實作要跟上。<a href="https://news.ycombinator.com/item?id=50837516">HN 討論</a></p>
+
+<h3>Google 推出 Gemini Transcribe 1 與 Transcribe Live 1</h3>
+<p><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-transcribe-1/">Google Blog</a>｜兩個語音轉文字模型：Live 1 針對即時串流與 8kHz 電話音訊，支援 88 種語言；Transcribe 1 處理最長 8 小時的錄音，有字級時間戳與說話者分離，支援 93 種語言，兩者都能加入最多 1,000 個自訂詞彙。Artificial Analysis 上 Transcribe 1 的非串流 WER 從前代的 2.6% 降到 2.2%。HN 評論算了價錢：約每小時 0.19 美元與 0.38 美元，比自架 Parakeet 等模型貴一個數量級，除非真的需要那點 WER。<a href="https://news.ycombinator.com/item?id=50841026">HN 討論</a></p>
+
+<h3>AlphaFold Kinome：預測哪個 kinase 開關哪個蛋白</h3>
+<p><a href="https://deepmind.google/blog/alphafold-kinome-mapping-the-internal-wiring-of-the-cell/">Google DeepMind</a>｜建立在 AlphaFold 3 上，把 kinase、完整目標蛋白與輔因子放在同一個 3D 結構裡建模，預測磷酸化的上游 kinase。目前跨物種超過 95% 的已知磷酸化位點不知道是哪個 kinase 負責；在人類 372 個 serine/threonine kinase 上測試，已知 kinase 通常落在前 12 名，濕實驗 peptide screen 是前 33 名。和 EMBL-EBI 一起釋出六個物種、超過 1.5 億筆預測。<a href="https://news.ycombinator.com/item?id=50838361">HN 討論</a></p>
+
+<h3>DeepSeek 傳以 2,500 億美元估值在上海 IPO</h3>
+<p><a href="https://maccus.fr/en/deepseek-ipo-250-billion/">maccus.fr（整理 Reuters 獨家）</a>｜兩位知情人士告訴 Reuters，DeepSeek 打算在 2027 年 2 月 6 日前向上海科創板遞件、年中上市，目標估值約 2,500 億美元，接近 10 月那輪約 900 億美元的三倍。消息來源說營收成長將來自漲價與機構採用，但公司財務細節未公開，時程與估值也可能變動。<a href="https://news.ycombinator.com/item?id=50842707">HN 討論</a></p>
+
+<h3>輕鬆一下：丹麥非營利社群網路兩天就達成兩年目標</h3>
+<p><a href="https://maccus.fr/en/theta-danish-social-network/">maccus.fr</a>｜合作社經營、八個丹麥基金會出資的 Theta 以「群組」為核心，上線兩天就有 8.6 萬註冊（後來報到 9.8 萬），原本 2028 年底的目標是 5 萬。加入需透過 MitID 或視訊驗證身分，資料存在丹麥、程式碼開源、沒有廣告（未來是否有「合乎倫理的廣告」尚未決定），合作社所有權被當作防止被收購的保險。<a href="https://news.ycombinator.com/item?id=50836606">HN 討論</a></p>
+</article>
+</body>
+</html>

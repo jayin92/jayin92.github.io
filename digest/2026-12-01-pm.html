@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-01（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-01（週二）</h1>
+<p><b>今日導讀</b>：今晚的共同主題是「把 agent 放進感知與模擬的迴圈裡，然後誠實地量它」。MarrBench 禁止 agent 呼叫任何視覺工具，只准用自己的眼睛畫出答案；Mundo 讓 VLM agent 把場景寫成可執行的物理程式，再交給影片模型渲染；GigaWorld-Policy-0.6 則把 7,800 小時的人類第一人稱影片轉成機器手能用的動作監督。新聞方面，早上提到的 Anthropic 格密碼結果，今天有了密碼學界的第一份正式評估。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. MarrBench：不准用工具，只准「看了再畫」，多模態 agent 的經典視覺能力到底多少分？</h3>
+<p><a href="https://arxiv.org/abs/2611.38006">arXiv:2611.38006</a>｜cs.CV｜OceanMind-Lab 發布，作者包含 Qifeng Chen、Shuicheng Yan 等｜HF Daily Papers 56 票</p>
+<p><b>問題</b>：現在評估 agent 的視覺，不是讓它回答選擇題，就是讓它寫程式呼叫 Canny、SAM、光流求解器去算結果。前者只證明「認得出來」，不證明「畫得出來」；後者分數其實是給工具的。作者想問的是：agent 自己的眼睛，能不能做出像標註員一樣的 dense map？</p>
+<p><b>方法</b>：規則只有一條，影像只能進到模型的 vision encoder。影像留在 host 端，agent 只能透過 view 工具看「渲染出來的畫面」（可裁切、加座標格、調對比、疊上自己輸出的 overlay），sandbox 裡有科學計算套件，但沒有影像、網路、預訓練權重或 OCR。最後 agent 寫的程式會在一個沒有影像的全新容器裡重跑，只有那次輸出被計分；程式裡若嵌入影像或大量像素資料直接零分。題目依 Marr 的層級分成 8 個家族、54 題（邊緣、分群、表面與光照、被遮擋結構、運動、復原、版面、科學影像），其中 45 題是 dense 輸出；14 題用真實資料集，40 題是程序生成，確保被遮擋部分也有精確 ground truth。每題用 2 到 5 個 checkpoint、總共 242 個計分，權重偏重像素級幾何。</p>
+<p><b>結果</b>：十個模型中，Gemini 4 Argon 65.2 分領先，Claude Opus 5.5 與 GPT-6.1 Sol 並列 60.2（三者的 bootstrap 信賴區間大幅重疊，作者明說不能排名次），第四名 Qwen3.8-Max 掉到 37.8，DeepSeek V4 Flash 只有 12.1。沒有通才：家族排名的 Kendall 相關只有 0.30，Gemini 拿下分群、版面、科學影像，GPT-6.1 拿下邊緣、表面、遮擋、復原，Claude 拿下運動。所有模型的「粗粒度」得分都比「像素級」高 14.0 到 36.4 分。真實影像比程序生成的題目難得多（Gemini 40.8 對 73.8），古典運算子卻反過來。和專用模型比，視網膜血管 U-Net 97.5 分，最好的 agent 只有 18.8；RAFT 60.3 對 57.4 則接近。</p>
+<p><b>限制與疑問</b>：多數題目只有一兩張測試圖、每個模型每題只跑一次，所以信賴區間反映的是題目抽樣，不是 run-to-run 變異。真實影像可能出現在預訓練資料中。計分權重是在主實驗跑完後才做最終稽核（作者說排名不變），這點值得留意。</p>
+<p><b>為什麼值得看</b>：這是少數把「感知」和「工具」徹底切開的 benchmark，結論也很清楚：瓶頸在把認得的東西畫到正確的像素上。對做 agentic vision 或 VLM grounding 的人，這是一個好的對照組：同樣的題目，允許呼叫 SAM 或 depth model 後分數會漲多少？另外，軌跡分析顯示前三名都經歷「多尺度搜尋、寫程式、疊圖自我校正」三階段，但後期的編輯有時反而讓分數下降，可以拿來研究 agent 何時該停手。</p>
+
+<h3>2. Mundo：把場景寫成可執行的物理程式，影片模型只負責「畫出來」</h3>
+<p><a href="https://arxiv.org/abs/2611.37932">arXiv:2611.37932</a>｜cs.CV｜NTU S-Lab（Chen Change Loy、Xingang Pan）、ACE Robotics、Imperial、Oxford｜HF Daily Papers 40 票</p>
+<p><b>問題</b>：影片 world model 外觀很真，但質量、摩擦、恢復係數這些決定互動結果的東西都藏在模型裡，沒辦法直接改。重播一段觀察到的軌跡，也說不出換一個力或摩擦後會怎樣。</p>
+<p><b>方法</b>：Mundo 把世界狀態拆成一份可編輯的 scene program，三段式：(1) 代理重建：用 3D foundation model 估相機與深度，VLM agent（預設 GPT-6 Astra 加 Codex harness）列出看到的物體類別，交給 3D 偵測器 Boxer 產生 box proposal；agent 綜觀所有 context view 決定保留、合併或刪除，漏掉的物體用 SAM 3 mask 反投影補 box，再補上地板與牆面。接著 render-and-compare：把 proxy 疊到原圖上找錯，agent 在圖上標出物體邊緣，交給最小平方法 solver 擬合 box 參數，且必須和其他視角一致才接受；最後由另一個 reviewer agent 驗收。(2) 程式裡每個物體帶質量、摩擦、恢復係數，動作寫成時間軸，用 MuJoCo 執行。(3) 把模擬狀態依類別上色成平面的 proxy video，和 context views 一起餵給以 rank-128 LoRA 微調過的 MiniMax H3 影片模型（56 張 A100、3K iterations、約 40K 筆訓練對）。</p>
+<p><b>結果</b>：3D proxy 重建在 CA-1M 的 F1@0.25 從 Boxer 的 41.0 提升到 51.3，ADT 從 35.5 到 39.3。拆解來看，agent 的「composition」步驟貢獻最大（43.6 到 50.0）。把 agent 換成 Claude Opus 5.5 得到 50.5，和預設相當；換成舊的 GPT-5.6 Sol 只有 43.5。相機控制影片生成在 ScanNet++ PSNR 15.91、T&amp;T 15.41，都是最高，勝過 SEVA、Gen3C、FrameCrafter。物理互動 benchmark（20 個情境，含掉落、滑動、碰撞、改重力）的 trajectory IoU 0.83、誤差 12.7 px；吃同樣 proxy video 的 training-free Code Video Model 只有 0.57。</p>
+<p><b>限制與疑問</b>：只有剛體；質量與摩擦是 agent「猜一個合理值」，不是從觀察估出來的；小物體和靈巧操作會幻覺；重建一個場景要數十分鐘，渲染也遠非即時。PSNR 15 左右的絕對數字也提醒我們，生成式新視角離重建品質還很遠。</p>
+<p><b>為什麼值得看</b>：這是「程式化 world model」路線裡少數真正從實拍場景出發的。對機器人來說，可編輯的 scene program 讓你能做反事實模擬（同一場景、不同摩擦），而影片模型只負責外觀。值得追的方向是把物理參數從影片中反推（system identification），以及把 box proxy 換成 3DGS 或 mesh，看渲染品質能否再拉高。</p>
+
+<h3>3. GigaWorld-Policy-0.6：7,800 小時人類第一人稱影片，教機器手做靈巧操作，還教它做快一點</h3>
+<p><a href="https://arxiv.org/abs/2611.40739">arXiv:2611.40739</a>｜cs.RO｜GigaAI、清華大學</p>
+<p><b>問題</b>：靈巧手的示範很貴、多樣性不足，而且遙操作時大家都放慢速度求安全，模仿學習出來的 policy 就跟著慢吞吞。人類影片量大，但沒有機器人可執行的動作標註，運動學也不同。</p>
+<p><b>方法</b>：以 Wan2.2-TI2V-5B 為底的 world-action model，採 action-centered Mixture-of-Transformers：visual expert 預測未來畫面，action expert 去噪產生動作 chunk，兩者每層做 multimodal self-attention，但用不對稱遮罩讓動作看不到未來畫面；兩支都用 flow matching。所有資料統一到 94 維語意動作空間（每隻手臂 41 維：7 個關節、3 維末端位置、6D 旋轉、夾爪、24 個手指關節，加上底盤與軀幹），用 validity mask 只監督有資料的維度。人類資料來自 Lightwheel EgoSuite（244,741 段、7,830.8 小時），把末端軌跡轉到當前頭部相機座標系，21 個手部關鍵點 retarget 成 Wuji Hand 的 20 個關節角。另有 346 小時真實機器人、77 小時模擬資料。加速的部分叫 temporally compressed policy learning：固定 chunk 長度，但用不同步幅同步取樣動作與影片目標，加上 speed embedding；部署時同一觀察下產生多個速度的候選，再由規則或依任務情境的選擇器挑一個。</p>
+<p><b>結果</b>：Bench2Dex（26 個任務與機體組合、5,200 次評估）SR 51.37%，比前最佳 Phoenix-MWA 高 5.77 點，且不用觸覺。HandsOn Core-50 SR 30.6%，比 OpenWAM 高 1.5 點。真實世界四個任務（桌面整理、發牌、榨果汁、撿蛋）平均 PS 87.5%、SR 65.0%，比 OpenWAM 高 5.6 與 6.3 點。消融很有說服力：只加人類影片 SR 從 50.0 到 52.5，加末端軌跡到 56.3，再加 retarget 的手指關節跳到 65.0，表示真正的瓶頸是「手指層級的動作監督」，而不是視覺多樣性。只用四分之一的機器人資料就超過用全部資料的 π0.5。速度方面，桌面整理任務從 81.6 秒縮到 47.6 秒，PS 仍有 97.5%；而 nominal policy 硬跳動作到 39.5 秒時 SR 掉到 50%。</p>
+<p><b>限制與疑問</b>：速度實驗只做了一個幾乎飽和的任務；人類手部 retarget 只對應單一款手（Wuji Hand），換手的泛化沒有驗證；真實世界每任務 20 次試驗，差距數點的統計意義有限。</p>
+<p><b>為什麼值得看</b>：「影片只是視覺先驗，動作標註才是關鍵」這個消融結論，對所有想用 egocentric 資料訓 VLA 的人都很實用。速度條件化的設計也很好借：同一個 policy 產多個速度的候選，再根據接觸狀態挑，比事後硬跳 frame 可靠得多。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Semantic Forcing：串流互動影片生成，先讓 LLM 規劃語意再渲染</h3>
+<p>使用者邊看邊下指令的串流影片生成，常見問題是事件轉場不合理、單一事件內動作重複。這篇用自迴歸語言模型規劃器持續預測時空對齊的視覺語意 token（帶 chain-of-thought），再由 causal DiT 依語意渲染影片 chunk，並用語意引導的記憶檢索維持長程一致；另建了 EventVid 資料集（250 萬單事件、24.5 萬多事件影片）。HF 45 票。<a href="https://arxiv.org/abs/2611.41909">arXiv:2611.41909</a></p>
+
+<h3>Memento：讓影片模型把中間狀態「寫進畫面」，才能做長步驟推理</h3>
+<p>影片模型一次去噪所有幀，中間結果沒有先被固定，所以推理步數一多就崩。Memento 把隱藏狀態（累加和、物體姿態、球速）直接畫進畫面當可見快取，再分成多段短生成，每段只看上一段最後一幀與指令。只需 image-to-video 微調，在 Wan2.2-TI2V-5B 上 horizon 4 的成功率從 0.16 提升到 0.66，horizon 8 仍有 0.54（單次生成 0.07）。<a href="https://arxiv.org/abs/2611.40215">arXiv:2611.40215</a></p>
+
+<h3>Swerve：互動 world model 收到新動作，不用等下一個 chunk</h3>
+<p>作者發現 few-step sampler 的第一步去噪幾乎決定了動作軌跡，後面幾步主要是和動作無關的細修（他們稱為 denoising inertia）。Swerve 是 training-free 的去噪狀態編輯器：用新動作重寫第一步，保留可重用的細修，再重新分配剩餘步數。在 minWM 與 HY-WorldPlay 上回應分別提早 2.61 倍與 1.87 倍，與完整重生成的 LPIPS 只有 0.040 與 0.025。<a href="https://arxiv.org/abs/2611.40351">arXiv:2611.40351</a></p>
+
+<h3>MeT：讓 ViT 自帶可擴展的記憶，作為獨立的 scaling 維度</h3>
+<p>hustvl 的 Memory Transformer 在 ViT 階層中加入循環記憶狀態，記憶容量可獨立於 backbone 寬度與深度調整，而且狀態大小不隨序列變長。MeT-Large 在 SSv2 Top-1 比同尺寸 ViT 高 26.91，THUMOS14 mAP 高 6.69；與 TRecViT-Large 相比，持久狀態少 92.7%，逐幀推論約快 3 倍。HF 本日最高的 106 票。<a href="https://arxiv.org/abs/2611.37432">arXiv:2611.37432</a></p>
+
+<h3>WhoMoved-Bench：feed-forward 4D 重建到底怎麼決定「是誰在動」？</h3>
+<p>畫面在動時，是相機動還是物體動，幾何本身無法決定，只能靠學到的先驗。作者測了 15 個公開模型：當一個大物體旋轉時，相機估計會把物體的運動吸收進去，旋轉誤差沿自轉軸的分量甚至隨轉向反轉（14 個模型全部如此）。研究有事先登記（pre-registered），並提出只需五段序列的資料配方。<a href="https://arxiv.org/abs/2611.40498">arXiv:2611.40498</a></p>
+
+<h3>Holosoma-Tracker：開放、可重現、上得了真機的 G1 全身追蹤器</h3>
+<p>只用公開的約 850 小時動作資料訓練，code、checkpoint 與評估協定全部釋出，並在同一協定下比較九個已發布的 baseline。Global 版會觀測機器人的世界座標，在真機上把 root drift 降低約十倍（動捕）與五倍（LiDAR-inertial odometry）。同一配方可用 PPO、off-policy 的 FastSAC 或 world model 式的 SuperMimic 訓練。<a href="https://arxiv.org/abs/2611.40248">arXiv:2611.40248</a></p>
+
+<h3>Art2Sim：從單目影片學會讓人形機器人開門、拉抽屜</h3>
+<p>從影片恢復的人物互動軌跡看起來對，物理上不一定執行得了，鉸接物體尤其困難，因為手必須一直接觸「正在移動的那一節」。Art2Sim 先做接觸感知的鉸接重建（用 VLM 的接觸線索與連桿表面的抓取先驗），再在凍結的全身追蹤器上學殘差 policy。在真實影片上，執行成功率從最強物理式 baseline 的 38.6% 提升到 68.1%。<a href="https://arxiv.org/abs/2611.41803">arXiv:2611.41803</a></p>
+
+<h3>SHrank：專為 3DGS 球諧係數設計的省記憶體 optimizer</h3>
+<p>Adam 在 SH 係數上的狀態占了訓練記憶體的一大塊。SHrank 去掉一階動量、在每個 Gaussian 內共用二階動量，並利用梯度的低秩結構，靜態記憶體降 3.3 倍、峰值降 1.7 倍（大場景 2.5 倍），大規模時訓練快 2.5 倍，品質與 Adam 相當，可直接替換。<a href="https://arxiv.org/abs/2611.38391">arXiv:2611.38391</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic 格密碼結果的第一份正式評估：理論上重要，實務上是「銀河級」演算法</h3>
+<p>早報提到論文標題被反推出來，今天論文本體已放上 Anthropic 的 GitHub，密碼學界的 Cryptography Incident Review Group（CIRG）也發表初步評估。重點：這是針對部分 Ring/Module-LWE 的量子 quasi-polynomial 演算法，但套用到 NIST 標準 ML-KEM、ML-DSA 時，所需運算遠超過既有攻擊，連最小參數組都遠高於 2^1000 次量子運算；漸近上的加速只在每個結構元件的次數 n 變大時出現，而 NIST 標準是固定 n=256、靠增加 rank k 提升安全等級。Anthropic 也表示古典攻擊與對非結構格的量子攻擊都沒有進展。CIRG 建議繼續遷移到 PQC、選最高安全等級、採用混合方案，並請 NIST 標準化更多不同數學基礎的方案。Cloudflare 也發文說明 73% 的人類流量已是後量子加密，並指出實作這個演算法需要至少數十億個 logical qubit。<a href="https://cirg.org/statements/1/">CIRG 聲明</a>｜<a href="https://blog.cloudflare.com/pq-is-still-safe/">Cloudflare</a>｜<a href="https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf">論文</a>｜<a href="https://news.ycombinator.com/item?id=50707834">HN 討論</a>。HN 上有人精確點出真正被打破的是一個假設：大家原本以為固定 rank 下，結構格的量子攻擊會隨 n 指數成長。</p>
+
+<h3>OpenAI：〈People must remain in control of the future〉</h3>
+<p>OpenAI 提出兩個原則：超級智慧相對於人類能聰明多少，應該有隨時間調整的上限；跨過每個能力門檻前，必須證明有足夠的防護。他們認為 perplexity（「最接近模型 IQ 的指標」）搭配其他評估，最適合當共同標準的基礎，並會公開自家 perplexity 的進展；也透露九月曾暫停最強模型的訓練與評估去做安全工作。文末說：寧可永遠不做出超級智慧，也不要以交出人類對未來的控制權為代價。<a href="https://openai.com/index/people-must-remain-in-control-of-the-future/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50704063">HN 討論</a>。HN 上不少人認為這類能力門檻主張，等於替領先者建立監管護城河。</p>
+
+<h3>Daniel Lemire：寫論文不再是一個訊號</h3>
+<p>期刊編輯 Lemire 說，過去高產的教授一年大概寫 5 篇扎實的稿件，現在他讓 AI agent 寫出含圖表與討論的完整論文，幾乎可以每兩天產出一篇，所以「寫出一篇看起來很正式的論文」已不再能證明能力，相關的聲望終將消失；學者該做的是解決真正的問題。<a href="https://lemire.me/blog/2026/11/30/writing-a-paper-is-no-longer-a-signal/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50706635">HN 討論</a>。HN 上一位當了十年審稿人、今年在兩個頂會 PC 的人觀察到：投稿的錯字和文法錯誤幾乎消失了。</p>
+
+<h3>Bel-0：在全同態加密下跑 Llama 3.1 8B，每秒 1.7 個 token</h3>
+<p>Belfort 推出 Bel-0：prompt 在使用者裝置上加密，伺服器在密文上算完整個 Llama 3.1 8B，只有使用者能解密答案。白皮書寫明在 8 張 B200 上達到 128-bit 安全等級，首個 token 不到 5 秒，之後約 1.7 tok/s，宣稱比最好的學術成果快 20 倍以上。代價也寫得很清楚：每次請求最多 513 個 token、沒有對話歷史，地端明文推論的每美元 token 數仍多出約 2,000 倍。<a href="https://bel.belfortlabs.com/about">白皮書</a>｜<a href="https://news.ycombinator.com/item?id=50707490">HN 討論</a>。HN 有人提醒，即使內容加密，服務方仍知道輸出長度，惡意模型可以把資訊編碼在長度裡。</p>
+
+<h3>usb2shell：插一個 USB 裝置就拿到 Linux root</h3>
+<p>CVE-2026-98232 是 Linux SCSI 核心 <b>scsi_cdl_enable()</b> 的堆疊越界錯誤，在核心自動掃描新 USB 儲存裝置時觸發，不需登入或掛載。惡意裝置能讀回最多 64 bytes 的 kernel stack（可破 KASLR）並改寫一個 byte，研究團隊在 stock Debian 核心上做到 root 指令執行。影響 6.5 以後的核心，已在 6.6.158、6.12.112、6.18.54、7.2.8 與 7.3 修正；Android 因編譯器邊界檢查只會洩漏資料。研究者特別點名車機、充電樁、POS、機上娛樂系統這類陌生人碰得到 USB 孔的裝置。<a href="https://usb2shell.com/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50706614">HN 討論</a>。HN 有人指出 7.2.8 九月就發布了，定期更新的發行版大多已修好；也有人說這正是 QubesOS 把 USB 丟進拋棄式 VM 的理由。</p>
+
+<h3>CrowdGPT：用大家閒置的遊戲顯卡一起訓一個開放模型</h3>
+<p>CrowdGPT 是一個聯邦式訓練專案：client 是單一 Python 檔，從 HuggingFace 上公開的資料集串流 10MB 資料片段，本地訓練後只上傳權重差值；伺服器檢查差值大小、NaN 與 norm 範圍，再交給其他節點交叉驗證，每 4 小時把聚合後的模型推到 HuggingFace。路線圖上第一步是完全由社群預訓練的 1B 模型。<a href="https://www.crowdgpt.net/">官網</a>｜<a href="https://news.ycombinator.com/item?id=50705136">HN 討論</a>。HN 的主要質疑是：沒有 model parallelism 就只能訓小模型，而「更環保」的說法站不住，同一張 GPU 放在家裡並不比放在資料中心省電。</p>
+
+<h3>Cloudflare 開源 Clairic 文件擷取模型</h3>
+<p>Cloudflare 宣布自己成了「neolab」，Workers AI 團隊改名為 superintelligence team，並把專做結構化擷取的 Clairic（27B）與 Clairic-flash（9B）開放權重。新架構對每個欄位做平行的 slot 自迴歸生成，並為估計、日期計算、算術等訓練專用 head；現在也能讀 PDF，並保留信心分數與字元 span。評測是自家內部數據，作者也說只能當方向參考。<a href="https://blog.cloudflare.com/open-clairic/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50710269">HN 討論</a></p>
+</article>
+</body>
+</html>

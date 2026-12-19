@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-03（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-03（週四）</h1>
+<p><b>今日導讀</b>：今天的論文主線是「把模型手上沒有的訊號補回來」。小米用多視角編輯幫機器人資料補上沒見過的場景，CMU 讓沒有相機標註的影片也能訓練幾何模型，Contact-WAM 則把 3D 幾何和觸覺一起放進 world action model。新聞方面最重要的是 NSA 突然要求「立即」轉換到後量子密碼，根據 Filippo Valsorda 的解讀，256-bit 橢圓曲線可能出事了。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Xiaomi-Robotics-U1：一個 34B 的多視角編輯器，讓 1 小時的示範資料也能撐過沒見過的場景</h3>
+<p><a href="https://arxiv.org/abs/2612.01730">arXiv 2612.01730</a>｜cs.RO / cs.CV｜小米機器人團隊</p>
+<p><b>問題</b>：少量示範訓練出來的 policy，換一塊桌布、改個燈光、多放幾個雜物就會失敗。用影像編輯做資料增強是直覺的解法，但機器人通常有一台頭部相機加兩台腕部相機，一般的編輯器各自改一張圖時，三個視角之間會互相矛盾：杯子在頭部相機裡加在左邊，到了腕部相機卻出現在另一個位置。</p>
+<p><b>方法</b>：U1 是 34B 的 decoder-only 自迴歸模型，輸入三個視角的 RGB 與一句編輯指令，依「頭部 → 左腕 → 右腕」的順序輸出編輯後的影像 token。先產生看得到整個工作區的頭部視角，再讓近距離的腕部視角以它為條件。支援五種操作：transfer（只改顏色、材質或光照）、replace、add、remove、move。訓練資料有三個來源：把五個機器人資料集（AgiBotWorld-Beta、Galaxea 等）的三視角影像垂直拼接後交給 Qwen-Image-2.1 編輯再切開；在 Genie Sim 3.0 裡用物理模擬產生加、刪、移動物體的成對資料；以及 RL 後的 U1 自我蒸餾。另外它還同時學「從 JSON 格式的末端執行器位姿加場景描述，直接生成三視角觀測」，涵蓋 ARX、AgiBot G1、AgileX Aloha 等四種雙臂平台，讓模型學會手臂姿態和相機幾何。SFT 跑 10,000 步後，再用 GRPO 微調 130 步：每個 prompt 跑 8 個 rollout，由 Gemini 4 Argon 依五項標準評分（指令遵循佔 0.3，保留原內容、多視角一致性、物理合理性各 0.2，畫質 0.1）。最後提出 scanAR，第一列逐 token 解碼，之後每一列平行預測，用來加速。</p>
+<p><b>結果</b>：在 336 題的三視角編輯 benchmark 上，U1 的指令遵循（6.75/10）和多視角一致性（6.54/10）在九個編輯器中最高，勝過 Nano Banana 2.1 和 GPT-Image-2.5-Sunburst。拿編輯過的觀測去共同訓練 XR-1 policy，RoboDojo 12 個模擬泛化任務的 OOD 成功率從 4.4% 升到 16.3%。五個真機任務（每個任務只有 1 到 8 小時示範）的 OOD 成功率從 11.1% 升到 82.2%，也就是 45 次裡成功的次數從 5 次變成 37 次，in-distribution 成功率也從 66.7% 升到 86.7%。</p>
+<p><b>限制與疑問</b>：RL 的 reward 和 benchmark 評分用的是同一個 Gemini 模型，編輯品質的數字可能高估。為了不改動原本的動作標籤，增強時只能做背景、材質、光照、雜物這類編輯，不能移動目標物體，所以它解決的是「看起來不一樣」，而不是「擺放位置不一樣」。真機的大幅進步主要出現在 baseline 會去抓干擾物的任務上，模擬中的絕對成功率仍然很低。</p>
+<p><b>為什麼值得看</b>：這篇明確指出，機器人資料增強的關鍵是「跨相機一致」，而不只是單張圖好看。用 proprioception 當條件來生成觀測，也可以接到 world model 或 sim-to-real 的研究。可以延伸的方向包括：把多視角一致性從 VLM 評分換成幾何檢查（例如重投影誤差），或者搭配動作重新標註，讓「移動物體」這類編輯也能拿來用。</p>
+
+<h3>2. Uni3D（CMU）：用 view synthesis 當監督訊號，讓沒有相機標註的影片也能訓練 3D 重建</h3>
+<p><a href="https://arxiv.org/abs/2612.02440">arXiv 2612.02440</a>｜cs.CV｜Hanzhe Hu、Shubham Tulsiani（CMU）</p>
+<p><b>問題</b>：VGGT、Depth Anything 3、π3 這類 feed-forward 重建模型需要有點雲與相機標註的資料，而這些標註多半來自 SfM/MVS，等於訓練資料受限於「SfM 能成功的場景」。LVSM 這類新視角合成模型也需要已校正的相機。網路上大量的普通影片，兩邊都用不上。</p>
+<p><b>方法</b>：Uni3D 用一個共享 backbone（DINOv2 初始化，沿用 Depth Anything 3 的 local/global 交替注意力），同時處理 reference 與 target 兩組畫面，每個視角輸出 geometry token 和一個可學習的 camera token。重建分支把 reference 的 token 解碼成 point map 和相機（沿用 π3 的 affine-invariant 相機參數化）；合成分支是 LVSM 式的 decoder，以 reference 的 geometry token 當場景內容，用「模型自己預測的」target 相機當視角條件，生成 target 影像。關鍵設計是非對稱注意力遮罩：target 可以看 reference，reference 不能看 target，否則模型會直接把答案從 target 抄過來。有標註的資料同時計算重建 loss 和 L2 + 感知 loss，沒有標註的影片只計算合成 loss。動態內容則沿用 RayDer 的做法，加一個 state token 來處理。</p>
+<p><b>結果</b>：控制實驗只用 1/4 的 CO3Dv2 標註資料：統一模型在重建指標上贏過只做重建的版本，在新視角合成上也贏過使用 GT 相機的 NVS-only 版本；加入一半 MVImgNet（當成無標註影片）兩項都進步，用全部 MVImgNet 再進一步。大規模版本從 DA3-Giant 和 LVSM 的權重初始化，再加上 RealEstate10K、DL3DV、SpatialVID、EPIC-KITCHENS 等無標註影片微調。ScanNet 上 AUC@30 達到 70.03（π3 為 66.54），MSE 0.112（π3 為 0.140）；CO3Dv2 的 AUC@30 是 90.85。NRGBD 上 VGGT-Ω 的 AUC@30 較高（97.86 對 95.85）。新視角合成在 CO3Dv2 上 PSNR 23.88，高於 RayZer 的 20.21 和 LVSM 的 19.69。</p>
+<p><b>限制與疑問</b>：目標仍是靜態場景，動態影片只是「能吃進來」而已。合成分支是 regression 式的 decoder，作者自己也提到改成 diffusion 可能更好。大規模比較中，NVS 的 baseline 是作者在相同標註資料上重新微調的版本，Uni3D 卻多吃了無標註影片，所以這個比較衡量的是「整套方法」，不能拆開看是架構還是資料帶來的差異。</p>
+<p><b>為什麼值得看</b>：這是一條把 3D foundation model 的 scaling 從標註資料轉向原始影片的具體路線，而且做法很乾淨：只靠一個注意力遮罩和「自己預測的相機」兩個設計。對做 feed-forward 3DGS 或 4D 重建的人來說，可以直接想想：把合成分支換成 Gaussian renderer，或延伸到 4D，會不會有同樣的效果？</p>
+
+<h3>3. Contact-WAM：讓 world action model 同時預測 3D 幾何和觸覺，插 USB 從 23% 拉到 90%</h3>
+<p><a href="https://arxiv.org/abs/2612.01086">arXiv 2612.01086</a>｜cs.RO｜Arizona State University、Roboforce AI</p>
+<p><b>問題</b>：world action model（WAM）一邊預測未來畫面、一邊輸出動作，但相機看不到接觸。插頭到底有沒有對準、插到底沒，在最後幾公釐時會被手指和插頭本身擋住。過去的研究要嘛加 3D、要嘛加觸覺，很少兩者都有；而觸覺資料稀少，硬塞進大型影片模型還可能破壞視覺表徵。</p>
+<p><b>方法</b>：10.5B 參數，同時生成未來的 RGB、pointmap、DINOv3 特徵、觸覺和 action chunk。非觸覺的 stream 經過一個寬 3072 的共享 transformer（影片和動作部分從 F3A 初始化）；觸覺由寬 1024 的 tactile expert 處理（用 AnyTouch 2 編碼，每片感測器每個時間步 16 個 token），兩者透過 Mixture of Transformers 共用 attention。每個模態各自抽 noise level，讓同一個網路同時學會聯合分布和各種條件分布；訓練時有 15% 樣本拿掉觸覺，所以沒有觸覺感測器的機器人也能用同一個模型。動作不用 flow matching 多步去噪，而是加一個 ODE decoder：模型只做一次 forward，小網路從目前的指令開始逐個 control tick 積分出整段動作，訓練時對起點加上 1.5 cm、0.045 rad 的擾動，讓它學會把偏掉的指令拉回來。資料方面：先在 1,354 小時的多機型視觸覺資料上 mid-train，再用 88 小時接觸密集的資料繼續訓練，pointmap 以 Depth Anything 3 估計；用 41 條規則過濾，保留 73% 的 episode。</p>
+<p><b>結果</b>：所有任務共用單一 checkpoint，UniVTAC 平均成功率 90.3%（最強 baseline N0-TWAM 為 84.5%），OpenViTac 77.1%（OpenVTLA 為 68.7%），精密插入任務提升最多（USB 58%、Block 78% 與 82%，baseline 最高只有 27%、12%、9.3%）。真機 UR5e 上插 USB 和網路線，成功率分別是 90% 和 80%；π0.5 只有 23% 和 13%，同一個 checkpoint 拿掉觸覺後掉到 30% 和 27%。插頭撞到孔邊時，有觸覺能在 80% 和 76% 的情況下修正，沒有觸覺只有 5% 和 22%。ODE decoder 在 B300 上一個 chunk 只要 0.31 秒（flow 解碼是 1.34 秒），成功率反而更高。</p>
+<p><b>限制與疑問</b>：baseline 數字直接取自原論文，而且原本是每個任務各訓練一個 policy。UniVTAC 中容錯最小的 HDMI 插入只有 46%，輸給 N0-TWAM 的 68%；靠觸覺比較多個物體的任務（例如重量分類 44%）也偏弱。真機只測了兩個插入任務，每個 30 次。pointmap 的監督訊號來自單目模型的估計值，不是真實深度。</p>
+<p><b>為什麼值得看</b>：消融實驗把分工講得很清楚：幾何負責對準（拿掉 pointmap 後 USB 從 58% 掉到 28%），觸覺負責接觸後的修正和材質判斷。「訓練時保留 action 的 flow loss，推論時用一次 forward 的 ODE decoder」這個組合也值得借用：拿掉 action 的 flow loss 後，OpenViTac 掉到 65.2%。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>RoMA：不用任何機器人資料，讓 VLM 自己當 robot policy</h3>
+<p>用 VLM coding agent 合成 5,000 個可執行、帶自動成功檢查的模擬環境，再在裡面對 Qwen3.8-27B 做 post-training，不靠外部感知工具，直接用 2D grounding 加數值計算規劃基本動作。環境從 100 個增加到 5,000 個時，LIBERO-Pro 成功率從 11.07% 升到 56.07%，真機高精度任務 30 次中成功 76.7%。和昨天幾篇「agent 造環境」的論文是同一條路線。<a href="https://arxiv.org/abs/2611.41797">arXiv 2611.41797</a></p>
+
+<h3>Kairos 3.2：以「可操控性」為核心、20 萬小時第一人稱資料預訓練的 WAM</h3>
+<p>主張 WAM 要能被 agent 用，關鍵是能否在不同時間尺度與中途改指令時正確執行，因此用階層式指令樹對齊動作。預訓練從 5 萬小時擴到 20 萬小時，真機 few-shot 成功率從 46.4% 升到 75.0%；搭配平均每個 episode 只呼叫 1.09 次的 agent，在 LIBERO-Plus 拿到 96.5%、RoboTwin 2.0 拿到 90.6%。<a href="https://arxiv.org/abs/2612.00978">arXiv 2612.00978</a></p>
+
+<h3>Mem-TTT：給預訓練 VLA 外掛一個用 test-time training 學的記憶</h3>
+<p>把視覺 token 和已執行的動作寫進短窗口的 fast-weight encoder，再遞迴合併成對數深度的樹。記憶用「回想過去特徵與動作」來監督，和 policy 控制脫鉤，policy 最佳化因此快 7.1 倍。GR00T N1.7 在 RMBench 上從 23.4% 升到 79.9%，真機雙臂靈巧操作從 33.5% 升到 77.8%。<a href="https://arxiv.org/abs/2611.35793">arXiv 2611.35793</a></p>
+
+<h3>Redraft：生成式 3D 重建的 test-time compute，該花在修改而不是重抽</h3>
+<p>系統性比較後發現，在 SAM 3D 上多抽幾個樣本再挑最好的，很快就飽和，VLM 當裁判在樣本之間挑選也接近亂猜。Redraft 改成讓 VLM 直接編輯 sparse structure，對照輸入影像檢查後再決定保留或回滾。同樣 16 次生成呼叫，100 個 SAGE 物體的 F-score@5cm 從 60.8 升到 73.0。<a href="https://arxiv.org/abs/2612.01457">arXiv 2612.01457</a></p>
+
+<h3>U4DR：一次 forward 輸出 4D 重建需要的五樣東西</h3>
+<p>以凍結的 DINOv3 加上共享 decoder，同時預測 metric depth、每個像素的射線（相機內外參可直接解出）、語意分割、光流和動態物體 mask；跨幀資訊交換用 state-space layer 取代 softmax attention，所以可以逐幀處理整段影片。八個測試集的平均 AbsRel 是 0.175，次佳的競爭者是 0.253，比較對象包括 Depth-Anything-3、MoGe-3、Any4D。<a href="https://arxiv.org/abs/2612.01487">arXiv 2612.01487</a></p>
+
+<h3>TracksTo4DGS：直接用 tracking 模型的軌跡決定每顆 Gaussian 怎麼動</h3>
+<p>不從 rendering loss 硬學動態，而是讓凍結的 tracking/重建 foundation model 決定每顆 Gaussian 的 3D 軌跡，網路只學其他外觀屬性，並用稀疏的代表軌跡當 bottleneck 控制計算量。只在第一人稱影片上訓練，在六個 benchmark 上平均 PSNR 比最強 baseline 高 3.1 dB。<a href="https://arxiv.org/abs/2612.00210">arXiv 2612.00210</a></p>
+
+<h3>SAM1K：用凍結的 SAM 同時追一千個物體</h3>
+<p>不改權重，每個物體只在周圍的自適應窗口內計算，背景 memory 每幀只算一次、所有物體共用。在 48 GiB GPU 上追 1,024 個目標，比全幀追蹤快 13.4 到 14.6 倍，準確度維持在原本 tracker 的 1.5 分以內。另外釋出 MOSE1K benchmark，原版的 SAM 2.1 和 SAM 3.1 在上面都會 OOM。<a href="https://arxiv.org/abs/2612.01656">arXiv 2612.01656</a></p>
+
+<h3>在野外爬樓梯也能寫草書的足式機械臂全身控制（Science Robotics）</h3>
+<p>把粗糙地形 locomotion policy 和精準的末端速度追蹤整合成一個 policy：參考軌跡表示在隨地形調整的控制座標系，並補償機身晃動。邊爬戶外樓梯邊寫草書，平均誤差 4.9 cm；在濕樓梯上點選目標，中位數誤差 3.4 cm；遙控時能轉開工業閥門、推動 30 kg 的箱子。四足加手臂和人形機器人都適用。<a href="https://arxiv.org/abs/2612.00607">arXiv 2612.00607</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>NSA：立即轉換到後量子密碼。Filippo：意思是 256-bit 橢圓曲線可能已經被打破</h3>
+<p>NSA 發布公告，要求國家安全系統的擁有者與廠商「立即加速」轉換到後量子密碼，並提到「前沿 SI 公司」向美國政府負責任地揭露了影響現行密碼系統的新發現。Go 密碼學維護者 Filippo Valsorda 逐句解讀後的結論是：P-256 和 Curve25519/X25519/Ed25519 很可能已被打破或比預期弱很多；RSA 與 P-384 暫時可以當過渡方案；ML-KEM 和 ML-DSA 沒有問題。依據是 NSA 要求盤點的清單刻意點名 P-256 以外的曲線和 EdDSA，卻沒有點名 RSA，而且一反過去立場，允許使用 X25519MLKEM768 hybrid。他認為由 AI 公司揭露，代表這是古典演算法的攻擊，而不是量子攻擊。他的建議是：TLS 改用 X25519MLKEM768，私有 PKI 改用 ML-DSA（不行就用 RSA 3072 或 P-384），OpenSSH 升級到 10.6。HN 上有人提醒，英國 NCSC 的同日聲明語氣平和得多，仍維持 2031 年的時程。也有人質疑：面對 AI 驅動的古典攻擊，憑什麼認為格密碼會比久經考驗的演算法更安全？<a href="https://words.filippo.io/nsa-advisory/">Filippo 解讀</a>｜<a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">NSA 公告</a>｜<a href="https://news.ycombinator.com/item?id=50730738">HN 討論（NSA）</a>｜<a href="https://news.ycombinator.com/item?id=50734452">HN 討論（Filippo）</a></p>
+
+<h3>Invariant subspace problem 出現了反例，還附上 Lean 形式化證明</h3>
+<p>一份放在 Anthropic 的 formal-math GitHub repo、alphaXiv 標為「AI Track Anthropic」的論文，宣稱在 ℓ² 上構造出一個有界算子，它的閉不變子空間只有 {0} 和整個空間。如果成立，就否定了泛函分析中這個長期懸而未決的問題。構造方法是讓有限維冪零算子的多個複本彼此「輕微耦合」後取 norm limit，再用反證法證明。alphaXiv 的導讀特別註明：Lean 形式化的並不是論文中的 norm-limit 構造本身，而是改用 strong limit 的另一種實作。此外，Enflo 2023 年曾宣稱證明了相反的結論，論文沒有處理這個衝突。目前仍是作者的宣稱，尚未經過同行驗證。<a href="https://www.alphaxiv.org/abs/2612.invariant-subspace-problem-counterexample">alphaXiv</a>｜<a href="https://github.com/anthropics/formal-math/blob/main/isp-hilbert-spaces/paper.pdf">PDF</a>｜<a href="https://news.ycombinator.com/item?id=50733470">HN 討論</a></p>
+
+<h3>DeepMind：用 Gemini 4 agent 團隊加 Lean 驗證，改良量子演算法</h3>
+<p>多個獨立的 agent 團隊各自找演算法改良，每個想法都要先通過 Lean 驗證才能寫進共享筆記；每四小時開一次「虛擬研討會」交換想法。慣性約束核融合相關的電路成本降到原本的 1/11.8，所需的糾錯量子位元從 5,650 降到 4,338；Cytochrome P450 的模擬改善 2.5 倍、量子位元從 481 降到 333；arcsin 子程序加速 290 倍。Google 也坦承，這些模擬仍超出第一代糾錯量子電腦的能力。Lean 函式庫和題目規格都已開源。<a href="https://deepmind.google/blog/finding-faster-quantum-algorithms-with-agents-and-formal-verification/">DeepMind blog</a>｜<a href="https://news.ycombinator.com/item?id=50731215">HN 討論</a></p>
+
+<h3>Nvidia 與 SpaceX 推出 Kyber Galaxy，要把 Vera Rubin 機櫃送上軌道</h3>
+<p>在 GTC DC 發表的 Kyber Galaxy，大小約為 Vera Rubin NVL72 的三分之一，一樣是 72 顆 Rubin GPU 加 32 顆 Vera CPU，熱、機構、電源都為太空環境重新設計；SpaceX 計畫明年把它放上太陽能供電的 Starmind 衛星。另外還推出包含 GeoNeMo、CuGeo、cuRF 的 Space Computing Platform，主打在軌道上直接處理衛星的地理空間資料。HN 討論集中在散熱：真空中只能靠輻射散熱。也有人認為，願意花大錢上太空，正說明地面資料中心終於得面對社區反彈的外部成本。<a href="https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880">The Next Platform</a>｜<a href="https://news.ycombinator.com/item?id=50730556">HN 討論</a></p>
+
+<h3>Gemini 4 Live：首段語音延遲降到 0.39 秒，思考深度可以調整</h3>
+<p>Google 發布 Gemini 4 Live 與 Live Translate。Live 的首段語音延遲比 Gemini 3.8 Live 快 3 倍以上，降到 0.39 秒，思考深度可以調整；需要多步工具呼叫時，會先回應使用者，再在背景同時處理。開發者另外多了 2,000 多種預設聲音、聲音複製和主動影像回應。Live Translate 支援 70 多種語言，開始翻譯的等待時間縮短近一半，也會出現在 12 月 10 日上市的智慧眼鏡上。<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/">Google blog</a>｜<a href="https://news.ycombinator.com/item?id=50732125">HN 討論</a></p>
+
+<h3>Amber Eye：一台桌機訓練一個月、自我對弈 1,380 萬局的 Slay the Spire AI</h3>
+<p>作者從零訓練神經網路玩 Ironclad 最高難度（A20H），每步搜尋 26.2 萬個局面；低搜尋預算的自我對弈勝率約 85%，而作者自己的勝率只有 30–40%。有趣的是，它的戰術操作常常很糟，會無故掉血、浪費藥水，但長線策略強到足以彌補。作者用約 4.3 萬局自我對弈，量化每張卡、每個遺物對勝率的影響。HN 上的玩家則爭論它為何把 Searing Blow 評為最差的卡。對做 RL 的人來說，這是很好的 MCTS 加價值網路實作紀錄。<a href="https://8e9f.github.io/amber_eye/">Amber Eye</a>｜<a href="https://news.ycombinator.com/item?id=50733552">HN 討論</a></p>
+
+<h3>Subminute CI：數百萬行的 Python 專案，CI 中位數壓到一分鐘內</h3>
+<p>ERP 公司 Moab 原本的 pytest 加 xdist 設定在 GitHub Actions 上跑了 3 小時還沒跑完（逾時）。後來從平行化、快取、硬體、刪除四個方向著手：先初始化 app 再 fork 成與 vCPU 數相同的程序，依照上次的執行時間用 LPT 啟發式分配測試，把 git mirror 和 Docker image 放在持久化磁碟上，並用 LLM 找出可以最佳化的地方。他們認為，當工程師同時盯著幾十個 agent 執行緒時，CI 時間會成為最主要的瓶頸。<a href="https://engineering.moab.com/posts/subminute-ci/">Moab Engineering</a>｜<a href="https://news.ycombinator.com/item?id=50732761">HN 討論</a></p>
+</article>
+</body>
+</html>

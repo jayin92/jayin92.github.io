@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-02（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-02（週三）</h1>
+<p><b>今日導讀</b>：今天的主軸是「讓 coding agent 去做機器人學習裡最累的工程」。Harness² 讓 Claude 替 VLM 訓練它缺的定位器和動作技能，Real2Worlds2Real 讓 agent 從幾張照片蓋出模擬世界、再自己把 policy 訓到能上真機。另一篇 PAN 2 則把 LLM 和從頭訓練的影片擴散模型接成一個開源 world model，並且認真量「整個計畫能不能每一步都模擬對」。新聞方面，Amazon 罕見地釋出 1.1T 參數的開放權重模型，Anthropic 的格密碼結果則有了更冷靜的第二波解讀。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Harness²：讓 coding agent 替 VLM 打造它缺的工具，細緻操作從 38.5% 拉到 69.0%</h3>
+<p><a href="https://arxiv.org/abs/2611.41846">arXiv:2611.41846</a>｜cs.RO｜Galbot 等</p>
+<p><b>問題</b>：在 RoboDojo 上，以 VLM 為核心的 agent harness 已經是整體最強（42 個任務平均 68.9%，最好的 VLA 是 35.0%），但剩下沒解掉的都是細緻操作：放蛋到蛋架、把工具收進工具箱、插鑰匙，需要毫米級對齊和穩定接觸。作者認為缺的不是推理，而是兩種寫不出來、必須訓練的能力：精準的感知（分割加多視角幾何到不了毫米級），以及快又穩定的控制（一次 VLM 呼叫約 25 秒，同一個場景重跑三次結果還不一樣）。</p>
+<p><b>方法</b>：兩層 harness。內層是實際部署的東西：凍結的 VLM（GPT-6 Astra）加上一組工具，分三種：VLA skill（一個以階段指令為條件的 VLA student，閉迴路跑完整個階段）、視覺定位器（KPNet，ResNet-18 encoder–decoder 預測關鍵點 heatmap，再用 CAD 模型做 PnP 求 6-D pose，回傳例如鑰匙尖端到鑰匙孔的偏移量），以及腳本（例如在漏斗範圍內才下降的 visual servo）。外層是一個沒改過的 coding agent（Claude Opus 5.5），讀一份所有任務共用、從不修改的「方法筆記」，自己決定：把任務切成哪些階段、每個階段配哪種工具、然後反覆找出第一個失敗的階段去修。關鍵是「takeover probe」：先為每個階段用 TD3 訓練看得到完整模擬器狀態的 privileged teacher，用 DAgger 蒸餾成只看影像的 student，再讓 student 只接管其中一個階段。整條鏈還會成功，代表這階段是 control-limited，交給 VLA；teacher 會成功但 student 不行，代表是 perception-limited，要訓定位器。以 plug_in_charger 為例，student 接手抓取、搬運、交接時 28 次成功 20 次，接手對齊和插入時 0/28，因為它總是停在插座前 4 到 9 mm，而插入需要約 2 mm。</p>
+<p><b>結果</b>：八個細緻任務在全部官方 layout 上，平均首次成功率 69.0%，排行榜上每個任務的最佳紀錄平均是 38.5%，同樣工具式的 Auriga 和 PyRUA-Lean 分別是 13.2% 與 14.8%，同一個 VLM 直接控制則是 0%。三個插入任務分別是 97.6%、95.2%、95.2%；最難的五個任務平均 52.8%（排行榜最佳 22.8%）。定位精度上，KPNet 中位誤差 0.5 mm，靠近目標的畫面有 78.7% 誤差在 3 mm 以內，SAM3 系的定位最多 51.1%。真機（ARX X5 雙臂，零真實示範）上 plug 和 key 都是 9/10，在 100 條真實遙操作示範上 post-train 的 VLA 是 2/10 和 0/10。從空的經驗庫開始，agent 在 4.5 到 7.1 小時內就能把 plug、key 建到 90% 以上。</p>
+<p><b>限制與疑問</b>：需要任務模擬器和物體 CAD 模型，真機上的物體是模擬資產的 3D 列印品，所以「零樣本」的條件相當理想。真機每個任務只有 10 次。方法筆記雖然固定，但它本身就是大量人類經驗的濃縮，這部分的貢獻很難切開。另外 VLM 仍然很慢，plug 任務在模擬中中位數要 1049 秒，大半時間花在 VLM 逐段驅動的手臂歸位。</p>
+<p><b>為什麼值得看</b>：takeover probe 是一個很乾淨的診斷工具：用「換掉一段 teacher」來判斷瓶頸在感知還是控制，任何分階段的操作系統都可以借來用。更大的訊息是，harness 本身也能自動化，而且是針對使用它的那個模型的弱點去建。後續可以問：沒有 CAD 時，能不能改用 feed-forward 重建或 3DGS 掃描來產生關鍵點監督？</p>
+
+<h3>2. Real2Worlds2Real（NVIDIA）：agent 從照片蓋出數位雙生與「數位表親」，再自己把 policy 訓到上真機</h3>
+<p><a href="https://arxiv.org/abs/2611.31098">arXiv:2611.31098</a>｜cs.RO｜NVIDIA</p>
+<p><b>問題</b>：Real2Sim2Real 的願景是用少量真實觀測建出模擬環境，在模擬裡大量收資料。但要規模化很難：世界要在外觀和物理上都忠實（齒輪少了齒，學到的修正就不會轉移），又要有足夠多樣、仍然可執行的變化；現有方法多半是固定 pipeline，上游的尺度或支撐面錯了就回不去。</p>
+<p><b>方法</b>：一個工具編排 harness 讓通用 coding agent（論文說明用的是 GPT-6 Astra）處理兩段工作。建世界：agent 撰寫並反覆修改 Blender 腳本重建可操作物體（含關節、可變形表面），背景用 mesh、Gaussian splat 或兩者混合，物體原位置的 splat 會被挖掉再檢查殘影；接著在物體層（幾何、外觀、材質）與場景層（擺放、背景、光照）生成「digital cousins」，每個候選都要通過渲染與任務相關的模擬互動檢查。剛體與關節物用 PhysX，布、繩、軟體用 PhysX 或 Newton 的對應表示，渲染用 Omniverse RTX。有真實互動錄影時，agent 會設計模擬試驗，把模擬軌跡和觀測對齊來校正摩擦、質量等參數。訓 policy：agent 依任務選擇 code-as-policy（BODex 式抓取加 cuRobo 規劃或 MPC）、自寫 reward 的 RL、或用生成的示範訓 ACT／Diffusion Policy，再以 DAgger 或 RL decorator 修正。兩段中驗證過的流程都會被蒸餾成可重用的 skill。</p>
+<p><b>結果</b>：真機（Dexmate 機器人加 Sharpa 靈巧手，每任務 30 次）上，以同樣的 RL-decorator 精修 ACT，用本方法建的世界在 Peg、Cup 達 100%，Gear 93.3%，Wipe 70.0%，Cap 93.3%，全面高於 PolaRiS 和 SimFoundry，也與直接在真實世界精修相當或更好。和 ASPIRE、ENPIRE 比較 agentic policy 開發，Nut（轉五圈鎖螺帽）73.3% 對 63.3% 與 53.3%。世界品質上 PSNR 23.8（PolaRiS 21.5、固定 pipeline 版本 12.3）。從單支 RGB 影片估物理參數，誤差 4.2%，直接問 Claude Opus 5.5 是 25.4%。固定 1,000 條示範、訓練世界從 10 增加到 1,000 個，在 100 個未見場景上持續變好。技能庫擴充後，切檸檬的建世界 token 從 28.1M 降到 13.9M，LIBERO-Pro Long 成功率從 52.9% 升到 82.2%。</p>
+<p><b>限制與疑問</b>：系統很大、依賴 NVIDIA 全家桶，複現成本高。世界多樣性的 scaling 只在 Stack Cups 一個任務上做。物理校正的評估是七個參數估計任務，和真機成功率之間的關係沒有直接量化。agent 每個世界消耗上千萬 token，成本也值得算進去。</p>
+<p><b>為什麼值得看</b>：和 Harness² 放在一起看很有意思：一個讓 agent 訓練部署時的工具，一個讓 agent 生產訓練用的世界，兩者都把「工程經驗」存成可重用的 skill。對做 3DGS 和重建的人，這裡的 mesh 加 splat 混合場景、以及「從渲染比對回頭修幾何」的迴路，是重建研究接到機器人資料生產的一個具體出口。</p>
+
+<h3>3. PAN 2：LLM 負責「會發生什麼」，擴散模型負責「看起來怎樣」的開源 world model</h3>
+<p><a href="https://arxiv.org/abs/2611.38268">arXiv:2611.38268</a>｜cs.LG｜MBZUAI Institute of Foundation Models</p>
+<p><b>問題</b>：大多數 world model 以影片好不好看來評估，但要拿來做 simulative reasoning（行動前先想像後果），需要的是忠實：物理正確、動作照順序發生、物體離開視野還在、攝影機移動不改變世界。而且多步計畫要每一步都對，不能直接跳到正確結局。</p>
+<p><b>方法</b>：沿用 Generative Latent Prediction 架構。概念骨幹是預訓練的 LLM（Kimi-K3），把動作轉成結構化、有時間戳的下一狀態描述（主體、事件時機、與物體運動分開的攝影機運動）；感知骨幹是作者從頭訓練的 29B latent diffusion model，以 Wan2.2 VAE 編解碼。所有訓練影片都用同一格式標註（三階段：標時間、用幾何估相機運動、再描述動作），讓 LLM 推論時的輸出和 LDM 訓練時看到的條件一致。LDM 分四階段：約 7 億段 480p 片段、約 9,300 萬段 720p、約 300 萬段嚴選高動態片段、最後用 VisionReward 做 reward learning；發布的是 Stage III 與 IV 權重 70/30 的平均。</p>
+<p><b>結果</b>：作者定義六個維度（物理一致、因果連貫、物體持續、約束滿足、視角不變、自主動態），300 個測試案例。PAN 2 整體 84.5%，其他模型（Cosmos-3 Super、MiniMax-H3、LTX-2.5、FLUX-3、Seedance-2.5）介於 61.3% 到 87.2%。100 個 3 到 6 步的第一人稱家務計畫中，PAN 2 步驟完成率 75.1%、整個計畫全對 34.0%，是受測模型中最高；各模型的整計畫完成率只有 4.0% 到 34.0%。兩者沿一條複利曲線分布，作者推估步驟完成率從 75% 提到 90%，整計畫完成率大約會從三分之一升到三分之二。消融：拿掉 LLM，六維度掉到 45.1%、整計畫 0%；只讓 LLM 轉格式不推理已回到 78.2%；視角不變從 25.3% 升到 78.0%，因為攝影機運動被明確寫在文字狀態裡。把去噪步數砍到約 8%，步驟完成率掉到 16.7%。</p>
+<p><b>限制與疑問</b>：評分大多由 VLM judge 給出（雖有對人類標註做驗證），題目由作者自建，其他模型的訓練資料也不公開。計畫測試是開迴路、只測「正確計畫能否被模擬」，還沒測模擬失敗的能力。作者也承認長互動時文字記憶能讓物體位置不變，但房間外觀仍會漂移。</p>
+<p><b>為什麼值得看</b>：最有價值的是評估觀點：用整計畫完成率而非單段影片品質來衡量 world model，並且指出 prompt rewriter 其實就是概念推理骨幹。權重和訓練程式都開源，對想研究「文字狀態該寫多細、哪些交給 LDM」或加上細到手指的動作介面的人，是現成的起點。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Eidetic Code World Model（Paintress）：程式管結構，3D Gaussian 記住外觀</h3>
+<p>程式驅動的 world model 能保住場景佈局，但走回去時外觀常常變了。Paintress 在同一個公制座標系裡，把可執行的幾何代理和獨立的 3D Gaussian 外觀記憶接起來，寫入與讀取分開：新幀以信心門檻更新一份原始 Gaussian 地圖，另一份副本對照歷史觀測做全域精修後才拿來條件化生成。在新基準 Expedition-33 上 ROI-LPIPS 0.1220、細節保留 52.12%，對比 CWM 的 0.2731 與 10.91%。<a href="https://arxiv.org/abs/2611.28878">arXiv:2611.28878</a>（cs.CV，中科院自動化所）</p>
+
+<h3>Ref-Renderer：用「外觀資產庫」取代逐幀參考畫布</h3>
+<p>同樣處理程式化世界中「新出現的物體長什麼樣」：把隨時間變化的結構代理統一成 geometry flow，再配一組快取的外觀資產，每個資產透過單幀錨點在 backbone 原生的 3D RoPE 空間認領自己的代理框。在 266 段真實片段上，參考保真度和密集逐幀畫布相當，外觀 token 卻少了 38 倍。<a href="https://arxiv.org/abs/2611.41277">arXiv:2611.41277</a>（cs.CV，HKUST）</p>
+
+<h3>Scaffold3D（ETH Zürich）：把 SfM 點當 token 餵給 pointmap 預測器</h3>
+<p>Feed-forward 重建快但局部不準，SfM 全域一致但稀疏。Scaffold3D 把與影像 patch 對齊的 SfM 點 token 注入兩視角 pointmap 預測器，再用全域對齊加 SfM 錨定項融合。在 ScanNet++、ETH3D、Tanks&amp;Temples 上優於 feed-forward 模型與幾何條件化的基線，在低重疊或無重疊區域的進步最明顯。<a href="https://arxiv.org/abs/2611.41905">arXiv:2611.41905</a>（cs.CV）</p>
+
+<h3>Kiln：可局部編輯、可控頂點數的 artist mesh 生成</h3>
+<p>把頂點 latent 綁在 3D 錨點上的「可定址」mesh VAE，配上只更新目標狀態、其餘保持不動的非同步 flow matching，同一架構支援三角與四邊形 mesh 的生成、局部編輯、拓撲精修和頂點數控制。作者宣稱拓撲品質優於現有方法，減少破面和孔洞。<a href="https://arxiv.org/abs/2611.37349">arXiv:2611.37349</a>（cs.CV，ShanghaiTech 等）</p>
+
+<h3>Terrain-Grounded Imagination（ETH RSL）：world model 不必學地形</h3>
+<p>在模擬裡訓 locomotion 時，地形是事先生成好的，所以 world model 只需學機器人對地形的反應，reward、終止條件和感知都從可微的地形查詢算出。結果和 PPO 相比成功率相當或更好（人形機器人跌倒較多），訓練時間在人形 2.5D 地形上快 6.1 倍、四足接觸密集地形上快 4.9 倍。<a href="https://arxiv.org/abs/2611.41771">arXiv:2611.41771</a>（cs.RO，Hutter 組）</p>
+
+<h3>EmbodiedExploreGym：MLLM 當具身大腦，記憶是分水嶺</h3>
+<p>在 UnrealZoo 上建的可設定 3D 環境，提供第一人稱觀測與統一工具介面（空間計算、路徑執行交給工具），讓評估集中在任務規劃。307 個任務、12 類、11 個室內外場景，最好的 Gemini-4-Argon 完成 67.43%；長期記憶最能拉開模型差距。HF 今日 82 票。<a href="https://arxiv.org/abs/2611.36464">arXiv:2611.36464</a>（cs.AI，NJU）</p>
+
+<h3>AAAWorld：一句 prompt 生成 3A 遊戲，我們還差多遠？</h3>
+<p>1,001 款遊戲、15 個主類型的人類評分基準，採「先玩再評」：同步錄下遊戲畫面與輸入，量測生成遊戲達到參考遊戲品質的百分比。11,794 筆合格評分顯示 GPT-6 Astra 在三個難度都最高，Easy、Medium 上贏 Opus 5.5；玩家回饋比自動報告驅動的自我改進更有效。今天 HF 最高票（101）。<a href="https://arxiv.org/abs/2611.38800">arXiv:2611.38800</a>（cs.AI，NUS）</p>
+
+<h3>LoopTitan：looped MoE 的「參數重訪」其實幾乎沒買到什麼</h3>
+<p>用配對的非重訪對照組拆解 looped MoE 的增益：在相同預算下，對照組保留全部增益，主要來自網路形狀（更多層、每層較少 expert），其餘來自 residual scale，而後者在 AdamW 下等同降低重訪層學習率、換成 Muon 就消失。釋出 17 個預訓練模型，預測事先登記在 GitHub issues。<a href="https://arxiv.org/abs/2611.34821">arXiv:2611.34821</a>（cs.LG，Shanghai AI Lab）</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Amazon Ergo：1.1T 參數、55B active 的開放權重模型</h3>
+<p>Amazon 發表 <a href="https://www.aboutamazon.com/amazon-ergo">Ergo</a>，主打軟體工程與 agent 工作流程的 MoE 模型，1M context，權重以免費、可商用的自家授權放上 Hugging Face。官方數字：DeepSWE 74.2%（Kimi K3.1 Pro 77.9%、Opus 5.5 71.3%），在 Amazon 內部的 held-out 任務上是開放權重第一，但與 Opus 5.5（85.3）、GPT-6 Astra（80.8）仍有明顯差距。Bedrock 上每秒 400 多個 output token，每百萬 token 輸入 1 美元、輸出 3 美元。HN 留言注意到架構非常「香草」（標準 MoE、一般 attention），並猜測 Amazon 投入開放權重的策略動機。<a href="https://news.ycombinator.com/item?id=50718402">HN 討論</a></p>
+
+<h3>格密碼後續：Cloudflare 說後量子密碼仍然安全，Ben Recht 則痛批整場炒作</h3>
+<p>昨天談過的 Anthropic 格密碼結果，有了兩篇更具體的回應。<a href="https://blog.cloudflare.com/pq-is-still-safe/">Cloudflare</a> 指出這些量子演算法針對 ML-KEM／ML-DSA 背後的 Module-LWE、Module-SIS，但實作需要至少數十億個邏輯 qubit，實際參數下攻擊 ML-DSA 的複雜度約為 2 的上千次方，遠慢於已知的古典攻擊；目前 Cloudflare 有 73% 的人類流量已經是後量子加密。<a href="https://www.argmin.net/p/cryptopocalypse">Ben Recht</a> 則認為這是理論上不重要的「銀河級」結果，批評 Anthropic 先在 MIT 會議上小範圍展示、任由 RSA 被破的謠言發酵。HN 上不少人不認同他對 Aaronson 和 Anthropic 的敵意，認為先諮詢領域專家再公開並無不妥。<a href="https://news.ycombinator.com/item?id=50716305">HN（Recht）</a>｜<a href="https://news.ycombinator.com/item?id=50709585">HN（Cloudflare）</a></p>
+
+<h3>付錢讓肯亞人戴著攝影帽過日子，為了訓練機器人</h3>
+<p>肯亞媒體 <a href="https://www.tuko.co.ke/people/family/647605-nairobi-mysterious-camera-caps-kenyans-paid-wear-daily-lives/">Tuko</a> 報導，奈洛比出現許多戴著雙鏡頭第一人稱攝影帽的人，錄下拿工具、備菜、分揀、打包等日常操作，據稱與 embodied AI 的資料收集有關；報酬說法不一，從每小時 50 肯亞先令到每天 90 先令。委託單位不明，路人是否知情同意、影像歸屬與保存都沒有答案。這正是 GigaWorld-Policy 這類「用人類第一人稱影片教機器手」的研究背後的資料供應鏈。HN 有人問為何總是肯亞，也有人提到資料標註外包對當地語言被誤判為 AI 生成的副作用。<a href="https://news.ycombinator.com/item?id=50683523">HN 討論</a></p>
+
+<h3>CellGemma：Google DeepMind 開源預測細胞對藥物反應的模型</h3>
+<p><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/cellgemma/">CellGemma</a> 建立在 Gemma 4 E4B 上，以超過 5.64 億個細胞狀態訓練，可預測小分子藥物、cytokine、CRISPR 擾動等介入後的基因表現變化。設計重點是給約兩萬個人類基因各自一個 token，並只輸出相對平均反應上升或下降的基因。合作實驗中，它從約一百萬次虛擬篩選裡挑出能提升 GPNMB 表現的藥物，預處理後讓原本無效的 GPNMB CAR T 細胞能清除甲狀腺癌細胞。Apache 2.0 授權，單張工作站 GPU 可跑。<a href="https://news.ycombinator.com/item?id=50717614">HN 討論</a></p>
+
+<h3>Claude 的 5 分鐘 cache 與 GPT 的 30 分鐘 cache：休息一下要付多少錢</h3>
+<p>Requesty <a href="https://www.requesty.ai/blog/claude-5-minute-prompt-cache">分析 30 天 coding agent 流量</a>：Claude 帳單有 23.1% 花在重建因開發者暫離而過期的 prompt cache，GPT 是 9.3%；差距幾乎全在 5 到 30 分鐘的暫停（Claude 15.2%、GPT 0.8%）。例如 21 萬 token 的 Opus 5.5 對話暫停 8 分鐘，下一輪就從 0.04 美元的 cache read 變成 1.05 美元的 cache write。兩家每 token 的 cache 倍率相同，差別在預設 TTL；Claude 有 1 小時選項（寫入 2 倍），但多數工具沒開。HN 有人嫌文章太長，也有人指出指令編譯、跑測試本身就常超過五分鐘。<a href="https://news.ycombinator.com/item?id=50717029">HN 討論</a></p>
+
+<h3>ty 1.0：Astral 的 Rust Python 型別檢查器正式版</h3>
+<p>做 uv 和 Ruff 的 Astral 發布 <a href="https://astral.sh/blog/ty-1.0">ty 1.0</a>，已是 OpenAI 內部預設的型別檢查器，遷移後中位數加速 24 倍、峰值記憶體少 73%。在 18 個生態系專案中有 16 個最快，typing conformance 測試的誤報與漏報從 Beta 時的 224、405 降到 14、13（mypy 為 190、109）。研究程式碼越寫越多由 agent 產生，快速的型別檢查正好是便宜的守門員。<a href="https://news.ycombinator.com/item?id=50717444">HN 討論</a></p>
+
+<h3>輕鬆一下：Micromorts，各種日常活動的死亡機率</h3>
+<p>一個 <a href="https://hugo0.com/micromorts">互動網頁</a>，把 177 種風險換算成 micromort（百萬分之一的死亡機率），每個數字都附原始來源引文和 90% 區間。參考尺度是一個美國 30 歲的人一天約 3.48 micromort，開車 1,000 公里（英國）約 1 micromort，捐腎術後 90 天是 311。資料以 CC BY 4.0 開放下載。<a href="https://news.ycombinator.com/item?id=50715275">HN 討論</a></p>
+</article>
+</body>
+</html>
