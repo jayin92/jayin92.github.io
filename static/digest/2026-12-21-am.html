@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-21（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-21（週一）</h1>
+<p><b>今日導讀</b>：arXiv 週末沒有新列表，週一的新論文要到今天早上 9 點（台灣時間）才公布，所以這份早報再從週五的 cs.CV/cs.RO 裡挖出前幾份沒讀到的論文。主線是「記憶」：GoWAM 讓 world action model 想像子任務的終點、再把記憶蒸餾掉；COMET 把影片世界模型的記憶拆成一塊塊空間區域；SkyVGGT 則讓空拍照和衛星圖在同一個公制座標系裡互相校正。新聞面有 Mistral 5 的架構拆解、DeepSeek 3FS 的 KVCache 新分支，以及一個讓人看見別人 Gemini 對話標題的漏洞。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. GoWAM（四川大學 × 浙江大學 × GigaAI，Zheng Zhu）：讓 world action model 想像「這個子任務做完長什麼樣子」</h3>
+<p><a href="https://arxiv.org/abs/2612.28160">arXiv 2612.28160</a>｜cs.RO｜Sichuan University、Zhejiang University、GigaAI</p>
+<p><b>問題</b>：World Action Model（WAM）同時預測未來畫面和動作，但它只看得到短短幾幀之後。作者舉抽屜為例：預測抽屜往外滑，並不能告訴機器人要拉多開才拿得到裡面的東西。短視野的視覺預測和「子任務進度」之間是脫節的，長任務尤其明顯。</p>
+<p><b>方法</b>：影片專家用 Wan2.2-TI2V-5B，動作專家是 MoT 架構的 ActionDiT。三個設計：(1) <b>子目標想像</b>：除了以間隔 Δ 取 K=4 張短期未來幀，再加上目前子任務的完成幀，依時間排序成一條序列，用兩種可學的 type embedding 區分「短期」和「子目標」；動作 token 只能看目前觀測，看不到未來影片 token。(2) <b>子任務結構化記憶</b>：存初始幀和最多 4 張已完成子任務的幀（FIFO），用凍結的 video VAE 編碼，每個 DiT block 加一條 value 投影零初始化的 cross-attention。(3) <b>影片與動作聯合自蒸餾</b>：同一組權重跑兩次，有記憶的那次當 stop-gradient 老師，教沒有記憶的那次預測相同的影片和動作 velocity，loss 是兩個 flow-matching 項加 λ=0.5 的蒸餾項。推論只用目前觀測、本體感知和指令，去噪 10 步，不需要歷史也不需要 rollout 影片。子任務邊界用 Codex 輔助標註，再對照夾爪和運動變化檢查。</p>
+<p><b>結果</b>：LIBERO-Plus 總成功率 78.7%，是沒有機器人資料預訓練的方法裡最高（SG-WAM 73.0%、ST-WAM 72.8%、Fast-WAM 51.5%）；有預訓練的 π0.5 是 85.7%。RoboDojo 分數 10.64、成功率 7.25%，X-WAM 是 7.69／3.83%。真機上，20 個子任務、含可變形物體的「裝手提包」成功率 70%，π0.5 只有 20%、Fast-WAM 10%，每小時完成數約為 π0.5 的四倍；在五個沒看過的環境開微波爐，GoWAM 80%、π0.5 40%。消融裡，加入子目標就把 LIBERO-Plus 從 66.3 拉到 78.1，是最大的一步；推論延遲 187.6 ms，和 π0.5 的 170.5 ms 相近。</p>
+<p><b>限制與疑問</b>：作者坦承還沒做大規模機器人資料預訓練。消融表裡完整模型的數字在 78.08 到 78.72 之間浮動，文中沒有解釋；用 oracle 記憶推論（77.41）反而比自蒸餾（78.72）低，表示記憶本身的貢獻其實不大，主要增益來自子目標監督。子任務邊界依賴人工加 Codex 標註，換到沒有清楚子任務的連續任務就不一定適用。</p>
+<p><b>為什麼值得看</b>：「預測子任務終點幀」是很便宜的監督：只要有子任務切分，就能讓影片 backbone 學到比 Δ 幀更遠的目標。把有記憶的老師蒸餾成無記憶的學生，也是 long-horizon policy 減少推論成本的一般做法。值得試的方向：用 VLM 自動切子任務，或把子目標幀換成 3D／物體狀態，看看能不能少靠人工標註。</p>
+
+<h3>2. SkyVGGT（西北工業大學 × 中國科學院大學）：空拍照和一張衛星圖，一起重建同一個公制尺度的城市</h3>
+<p><a href="https://arxiv.org/abs/2612.28188">arXiv 2612.28188</a>｜cs.CV｜Northwestern Polytechnical University、University of Chinese Academy of Sciences</p>
+<p><b>問題</b>：從幾張空拍照加一張衛星圖重建城市，要同時拿到表面形狀和一致的公制位置。難處在於經過地形校正的衛星圖，高樓屋頂會依高度和視角偏移，兩種模態各自重建出來的點雲看起來都合理，放在一起卻對不上。衛星圖的地面取樣距離（GSD）倒是提供了現成的物理尺度。</p>
+<p><b>方法</b>：從 VGGT-Ω 初始化，凍結 image encoder；前 12 層 Transformer 空拍和衛星各用一套權重，後 12 層共用，衛星 token 另加模態和 log-GSD embedding。空拍沿用原本的相機和深度 head；衛星 head 預測地平面、相對地平面的高度，以及每張圖的投影向量，用「高度—位移」來表示屋頂偏移。兩邊之間用一個可微、重新加權的 Umeyama 式相似變換「橋」接起來，再用裁切寬度乘以 GSD 換算成公制倍率。Loss 是 Charbonnier 回歸加法向一致性。模型 1.451B 參數，訓練 69.2 GPU 小時。作者也建了 AeroSat3D：在紐約、芝加哥、舊金山、西雅圖 1,838 個地點，用 Google Earth Studio 補上 58,105 張空拍視角和 22,233 張真實衛星觀測，對齊後點到 mesh 的中位距離從 0.848 m 降到 0.302 m；西雅圖整個留作測試。</p>
+<p><b>結果</b>：西雅圖、2 張空拍加 1 張衛星：衛星形狀誤差 3.85 m，直接回歸點雲是 9.30 m（降 58.7%）；共同公制誤差 7.67 m，比直接回歸的 10.50 m 低 26.9%，比「各自重建再配準」的 9.85 m 低 22.1%。原版 VGGT-Ω、DA3、MapAnything 在這個設定下的姿態 AUC@5° 只有 20 到 38，SkyVGGT 是 78.5。空拍增加到 6 張，共同誤差降到 6.26 m。用擬合的橋比直接回歸變換，在各種視角數下都更好。</p>
+<p><b>限制與疑問</b>：論文沒有獨立的限制章節，但自己的分析顯示：881 筆衛星觀測裡有 217 筆的空拍形狀反而因聯合輸入變差；7.7 m 的公制誤差以城市建模來說仍然很大；控制實驗的信賴區間在完全可見的點上包含 0。程式碼、權重和資料集「即將釋出」，但重建資料需要 Google Earth Studio 帳號。</p>
+<p><b>為什麼值得看</b>：這是把 feed-forward 3D 重建（VGGT 系列）接上「外部地圖先驗」的一個清楚範例：前半模態分開、後半共用，再用可微的閉式對齊而不是硬回歸變換。同樣的設計可以搬到無人機定位、街景對齊 OpenStreetMap，或任何手上有一張帶尺度的俯視圖的場景。</p>
+
+<h3>3. COMET（北京交通大學 × 美圖 MT Lab）：把世界模型的記憶拆成一塊塊空間區域</h3>
+<p><a href="https://arxiv.org/abs/2612.28018">arXiv 2612.28018</a>｜cs.CV｜Beijing Jiaotong University、Meitu MT Lab</p>
+<p><b>問題</b>：影片世界模型走得越久，空間越不一致，走回剛剛探索過的地方時最明顯。作者把現有記憶分成四類：取回歷史幀（沒有穩定的幾何）、顯式 3D 記憶（怕重建誤差和動態變化）、隱式 latent 記憶，以及幾何感知方法；他們認為最後一類偏重預測幾何，卻沒有把不同區域的幾何組織起來，就像人腦的認知地圖那樣。</p>
+<p><b>方法</b>：四個模組依序訓練。(1) 幾何萃取器在 VAE latent 上用相機條件 query 抽特徵，訓練時由凍結的 VGGT 當老師監督中間特徵，推論時只留萃取器。(2) 記憶聚合器用 Slot Attention，16 個 512 維的 slot、迭代 3 次，把歷史觀測壓成代表不同空間部件的組合式記憶。(3) 記憶預測器以這些 slot 為起點，透過 cross-attention 吃進動作 token 和 Plücker 相機射線，預測目標視角的 slot。(4) DiT 每個 block 在空間和時間 attention 之後加一層 memory attention，用 Diffusion Forcing 自回歸生成。另外設計「區域平衡」去噪 loss：每個活躍 slot 的誤差依它的 attention 質量正規化，避免大面積區域主導訓練。Minecraft 用 500M 的 Oasis backbone，RealEstate10K 用 DFoT。</p>
+<p><b>結果</b>：Minecraft 以 700 幀為條件、生成到第 800 幀：PSNR 24.56、FID 11.50，WorldMem 是 23.32／14.10，Oasis 只有 15.89／64.71；拉到 1,100 幀時 COMET 的 FID 48.8，WorldMem 70.3。走回原地的一致性 PSNR 35.4 dB 對 WorldMem 30.9 dB。RealEstate10K 的「出去再回來」軌跡上，全程 LPIPS 0.288、PSNR 18.25，WorldMem 0.305／17.58。消融很有意思：只加幾何或只加組合式記憶都幾乎沒用（甚至變差），兩者一起才把 PSNR 從 23.3 拉到 24.4；slot 數 16 最好，8 和 32 都較差。</p>
+<p><b>限制與疑問</b>：作者自己說 slot 和具體幾何結構或語意物體之間的對應「仍是隱式的」。主要實驗在 Minecraft，真實場景只有 RealEstate10K 一個次要驗證，片長也只有 60 幀。四階段依序訓練很繁瑣，固定 16 個 slot 能不能撐住比 Minecraft 更大、更雜的真實場景，也還不清楚。</p>
+<p><b>為什麼值得看</b>：在顯式 3D 記憶和純 frame retrieval 之間，object-centric slot 是一條還少有人走的路。對做 world model 的人來說，可以把 slot 換成 3DGS 的區塊或語意物體，讓記憶既可解釋又能被編輯；對機器人來說，這種「按區域壓縮的場景記憶」也可能直接當 policy 的長期上下文。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>The Bend Is in the Data：六個公開 LiDAR 資料集都有光束仰角誤差，用重力就能估出來</h3>
+<p><a href="https://arxiv.org/abs/2612.28101">arXiv 2612.28101</a>（Jose Luis Blanco-Claraco，投稿 Journal of Field Robotics）。五種開源里程計在這些資料集上的軌跡都隨距離往上或往下彎，作者追到每台 LiDAR 都有約 0.075° 到 0.24° 的固定光束仰角偏差。不需要 ground truth，只用資料集裡的加速度計就能估出修正量，套用後大多數 held-out 測試的彎曲減少，垂直誤差約減半；修正值和寫出校正後錄檔的工具都已釋出。</p>
+
+<h3>GrimoDex：robot-use agent 自己寫靈巧手控制程式，跨 12 種手臂組合</h3>
+<p><a href="https://arxiv.org/abs/2612.28344">arXiv 2612.28344</a>（Jianfei Yang 等）。Agent 利用每種手的物理知識和觸覺回饋，寫出並修改控制程式，累積與物體無關的手勢和與機器人無關的 primitive 當可重用技能；最後產生的 policy 執行時不需要示範也不呼叫語言模型。在 Bench2Dex 的 26 個雙手任務、12 種配置上成功率 80.3%，作者也追蹤 policy 的修改歷程，整理出四點「什麼有用、什麼是瓶頸」。</p>
+
+<h3>Ego2Robot：從第一人稱影片生成以物體為中心的機器人示範</h3>
+<p><a href="https://arxiv.org/abs/2612.28251">arXiv 2612.28251</a>（Jianli Sun、Yonglin Tian）。不模仿人的關節動作，而是從單目影片還原任務結果、支撐面和接觸約束：用 GPT 6.3 Astra 產生物體程式，只把有互動的物體放進 MuJoCo 模擬，靜態雜物保留成照片圖層。在 64 條軌跡上，重播讓物體中心誤差的中位數從影像對角線的 11.11% 降到 4.98%。</p>
+
+<h3>VLM 的空間推理靠的是背景 token，不是目標物體</h3>
+<p><a href="https://arxiv.org/abs/2612.27517">arXiv 2612.27517</a>（Jesse Thomason 等）。對 positional encoding 和 attention flow 做區域介入後發現，空間脈絡主要來自背景 token 之間的互動，LLM 透過少數專門的 attention head 讀取。把選出的 2.4% 到 19.6% 的 head 限制成只看背景或只看目標，準確度幾乎不變；據此做的 head-specific visual KV 壓縮只保留不到 30% 的視覺 KV，空間推理和一般 VL benchmark 都維持準確度。</p>
+
+<h3>EgoFusion：頭戴和手腕相機的聯合 VIO，不用標記也不用校正動作</h3>
+<p><a href="https://arxiv.org/abs/2612.28282">arXiv 2612.28282</a>（Peng Yin 等）。頭戴裝置和兩個手腕相機座標系和時鐘各自不同，估出的姿態會互相漂移。EgoFusion 把手腕追蹤推出的手腕與手肘運動，和頭戴相機看到的對齊，一次估出三條軌跡和兩個時鐘偏移，再用離線 back-substitution 把後面的修正傳回前面。15 段動捕序列上，頭—腕平移 RMSE 5.70 cm、旋轉 3.63°、時鐘偏移誤差 3.56 ms；也在近 2 小時、23 段日常操作錄影上完成對齊，很適合拿來收集人手操作資料。</p>
+
+<h3>Compress What You Can't Predict：固定攝影機的長影片，只壓縮先驗預測不到的部分</h3>
+<p><a href="https://arxiv.org/abs/2612.27955">arXiv 2612.27955</a>（Scott Wehrwein 等）。網路攝影機和監視器拍的是同一個場景好幾年。作者訓練一個編碼端和解碼端共用的生成式場景先驗，依一天中的時刻和季節預測畫面，bitstream 只需要編碼殘差。只在 I-frame 編碼殘差並接進 H.266/VVC，在訓練時間範圍內的影片上 BD-rate 平均改善 55.7%。</p>
+
+<h3>PixelPrism（Adobe Research）：高解析度像素擴散，先給預覽再補細節</h3>
+<p><a href="https://arxiv.org/abs/2612.27478">arXiv 2612.27478</a>（Zhe Lin 等）。凍結的預訓練 pixel diffusion（DeCo 或 PRX-Pixel）在低解析度去噪整體結構、產生預覽，輕量的「prism」分支在高解析度補細節，用閉式的 timestep 對齊讓兩個分支在同一個取樣迴圈裡跑。1K 比 DeCo 快 2.1 倍，4K 比 PRX-Pixel 快 7.3 倍，輸出和預覽保持一致，適合「先生成很多張再挑一張」的流程。</p>
+
+<h3>Steer, Refine, and Select：不動 base policy，用 online RL 補上它生不出來的動作</h3>
+<p><a href="https://arxiv.org/abs/2612.28005">arXiv 2612.28005</a>（Youngchul Sung 等）。近來改進預訓練生成式 policy 的做法多半凍結 base policy、另訓一個小模組做 RL，但這樣只能在 base policy 學到的分佈內打轉。SRS 保留 base policy，加上三個部件：steering、能產生 base policy 生不出來之動作的 refinement，以及在原動作和修正後動作之間挑一個的 selection。摘要只說在模擬 benchmark 和真機操作上都穩定勝過先前的 RL 方法，沒有給數字，細節要看正文。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Sebastian Raschka 拆解 Mistral 5 的架構</h3>
+<p><a href="https://sebastianraschka.com/blog/2026/mistral-5-architecture-notes.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50952276">HN 討論</a></p>
+<p>Mistral 5 Flash 總參數 422B、每 token 約 24B 活躍，52 個 block 裡 40 層是 Gated DeltaProduct 線性 attention、12 層是稀疏 multi-query attention，用類似 DeepSeek Sparse Attention 的 indexer 每個 token 最多挑 2,048 個位置，支援 1M context。MoE 每層 512 個 routed expert、選 10 個，router 和 expert 直接吃 attention 之前的輸入，因此能和 attention 平行跑。Raschka 指出它和 NVIDIA 的 Nemotron 3.5 Super VL 非常接近（預訓練也是與 Nemotron 團隊合作）；Artificial Analysis 指數上 Flash 和 DeepSeek V4.1 Flash 幾乎打平（40.38 對 40.64）。95B 的 Nano 在他的 DGX Spark 上約每秒 22 token。</p>
+
+<h3>DeepSeek 3FS 的 vnext 分支：erasure coding 與專用 KVCache client</h3>
+<p><a href="https://github.com/deepseek-ai/3fs">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50979897">HN 討論</a></p>
+<p>3FS 是 DeepSeek 為訓練和推論設計的分散式檔案系統，用 SSD 加 RDMA，以 CRAQ 做強一致性、metadata 存在 FoundationDB 這類交易型 KV。現在預設的 vnext 分支加上 erasure coding，以及一個直接走 chunk API、不再把 KVCache 當一般檔案存的 KVCache client。README 列的 KVCache 部署是 300 個節點、約 100 PiB，平均讀取 6.3 TiB/s、中位讀取延遲 14.7 ms，DeepSeek-V4-Pro 的命中率約 97.6%；訓練用的 240 節點叢集在寫 checkpoint 時每 20 分鐘有約 6 秒、3 TiB/s 的寫入尖峰。</p>
+
+<h3>「封鎖 Anthropic 的流量」登上 HN 首頁，1,256 分</h3>
+<p><a href="https://github.com/LEXUGE/robotic">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50976255">HN 討論</a></p>
+<p>Repo 本身只有一句「Block known Anthropic source networks」，README 上了首頁之後被拿掉。真正的內容在 531 則留言：留言者把它連到 Anthropic 最近的政策，包括不讓一般使用者做 LLM 預訓練研究、限制模型的 AI 研發能力，以及生物、資安、逆向工程方面的拒答與 classifier 誤判（昨天早報提過的那串）。反對的人認為封 IP 很容易被繞過，也分不清訓練爬蟲和使用者觸發的抓取；有店家說 AI 帶來的導流已經是客源，封鎖等於自斷曝光；也有人替 Anthropic 辯護，認為是競爭者在帶風向。</p>
+
+<h3>一個漏洞讓人即時看到所有人的 Gemini 對話標題</h3>
+<p><a href="https://paul.koeck.dev/writeups/gemini-chat-titles">原文</a>｜<a href="https://news.ycombinator.com/item?id=50980867">HN 討論</a></p>
+<p>作者在 gemini.google.com 做 IDOR 測試時，發現更新推播的 watch 路徑帶著自己的 user ID；把帳號過濾拿掉之後，不但沒有報錯，反而收到一條即時事件流，連登出狀態都能訂閱。事件裡有由 prompt 產生的對話標題、對話 ID、任務狀態、時間戳和一個穩定的匿名使用者 ID，雖然沒有完整 prompt 和回覆，但同一個 ID 串起來就看得出某人在做什麼。9 月 7 日回報，11 月 19 日修好，Google 發了 31,337 美元獎金；作者提醒，修補後 watch 仍會被接受，只是沒有事件進來。</p>
+
+<h3>Mighty Pro：33×36×20 mm、內建 VIO 的 RGB＋ToF LiDAR 小相機</h3>
+<p><a href="https://mightycamera.com/pro">產品頁</a>｜<a href="https://news.ycombinator.com/item?id=50939404">HN 討論</a></p>
+<p>1280×800 global-shutter 彩色相機、54×42 解析度的直接 ToF LiDAR（約 5 cm 到 9 m）和 800 Hz IMU，機上跑 60 Hz 的 6-DoF VIO，支援 MAVLink、UART 和多機同步用的 FSYNC，預購價 199 美元，預計 2027 年第一季出貨。HN 留言認出 ToF 是 ST 的 VL53L9CX、運算是單核 RV1103；主要批評是 54°×42° 的視野太窄（Femto Bolt 是 120°×120°），以及 HN 標題寫了 SLAM，產品頁其實只寫 VIO，沒有提到建圖或 loop closure。</p>
+
+<h3>一個 17 年的 macOS bug：install -C 會把壓縮過的檔案變成空檔</h3>
+<p><a href="https://blog.yossarian.net/2026/12/20/a-17-year-old-macos-bug">原文</a>｜<a href="https://news.ycombinator.com/item?id=50979750">HN 討論</a></p>
+<p>Astral 的 CI 在新的 macOS runner 上突然出現憑證錯誤。原因是 install -C 即使內容相同、不需要複製，仍會把來源檔的 flags 套到目的檔上，清掉 HFS 壓縮的 UF_COMPRESSED 旗標，讓壓縮資料孤立在 xattr 裡，檔案讀起來是空的；剛好新映像檔裡的 /etc/ssl/cert.pem 是壓縮的，結果 Git 走 libcurl 的 HTTPS 全掛。作者說這至少從 macOS 10.6（2009）就存在，Apple 尚未修正，Astral 改成只在內容不同時才執行 install。</p>
+
+<h3>We Still Need to Memorise：AI 時代還要背東西嗎？</h3>
+<p><a href="https://www.dcaulfield.com/memorisation-chatgpt">原文</a>｜<a href="https://news.ycombinator.com/item?id=50945257">HN 討論</a></p>
+<p>作者主張，工作記憶會先查長期記憶，查不到才去外面找，而外部查詢慢得多；知識是一張網，懂得越多越容易吸收新東西，所以記在腦裡的知識是思考速度的「乘數」。他也強調好的記憶來自理解而不是死背，該記什麼取決於你在乎什麼。這篇主要靠推理和比喻，沒有引用研究，但對每天靠 LLM 查東西的研究者來說，是個值得想一想的提醒。</p>
+</article>
+</body>
+</html>
