@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-25（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-25（週五）</h1>
+<p><b>今日導讀</b>：聖誕節 arXiv 沒有新清單，今天補讀週四清單裡還沒談到的好東西。主題是「模型以為的世界，跟真實的世界差在哪」：depth foundation model 偷偷假設光從上面來，action-conditioned world model 換個 seed 就換一個結局，agent 則被拆成「程式、policy、語言模型」三層，各做各擅長的事。新聞面有 Jensen Huang 宣布 Nvidia 要當 frontier model 公司、荷蘭法院禁售 Meta 眼鏡，還有一個爸爸用 CV 幫桌上冰球做即時轉播。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Upside-Down Craters and Inverted Mountains（Verona 大學 × Extremadura 大學）：depth foundation model 也有「光從上方來」的先驗</h3>
+<p><a href="https://arxiv.org/abs/2612.39485">arXiv:2612.39485</a>｜cs.CV｜Mehran Tarif、Fatemeh Moradi、Mohammadhossein Homaei、Davide Quaglia</p>
+<p><b>問題</b>：一個從左邊打光的隕石坑，跟從右邊打光的圓丘，在影像上可能長得一樣。人類靠「光從上方來」的先驗來解這個歧義。作者問：在大量直立照片上訓練出來的 monocular depth foundation model，是不是也學到同一個賭注？這件事在實務上有代價：地圖與正射影像都是北方朝上，北半球中緯度的太陽在南邊，也就是影像底部，模型可能因此把山脊看成山谷。</p>
+<p><b>方法</b>：用 HiRISE（火星）、LROC NAC（月球）的 stereo DTM 與 swisstopo（瑞士）的 lidar 地表模型當真值，每個 tile 旋轉 12 個角度（每 30°），取中央 256×256 放大到 512×512 餵給模型。光的方向用 DTM 法向量對影像亮度做最小平方擬合求出。指標很簡單：預測的 closeness map 去掉平面後跟真實高度算 Pearson r，r&gt;0 就是起伏方向正確。核心是 paired flip test：同一個 tile，取光在上方與光在下方兩個旋轉，b 是「光在上對、光在下錯」的數量，c 是反過來，無先驗時 b 與 c 應該同分佈。測了 8 個家族 21 個模型：Depth Anything V2/3、MoGe-2/3、DPT、Depth Pro / Depth Pro 2、Marigold v1/V2、UniDepth V2。更難得的是研究設計：在火星 pilot 之後，指標與判定規則先寫進有日期的 project log，再依書面規則選 6 個新火星站點、6 個月球站點，之後才跑模型。</p>
+<p><b>結果</b>：在預先指定的 Mars-2 上，21 個模型有 17 個被確認有此先驗，而且很強：DA2-S 的 b/c 是 176/4，Depth Pro 2-H 是 129/11。這 17 個裡，14 個在月球（82%）、12 個在瑞士彩色航照（71%）上也被確認，都過了事先定的 70% 門檻；但月球在 Bonferroni、地球在 Holm 校正下就掉到門檻以下，作者自己把這點寫得很清楚。最乾淨的對照實驗是用真實 DTM 重新渲染、只移動光源：火星上 21 個模型全部出現此先驗；改成只把地形轉 180°、光保持在上方，翻轉也很多，但兩個方向大致相等，淨翻轉率在 ±0.11 內。也就是說偏差跟著光走，不是跟著地形走。實務上，瑞士航照北朝上時 21 個模型有 20 個比 12 個方向的平均還差；直接轉 180° 就讓 20 個模型變好，Depth Pro 2-L 最多提升 33 個百分點（這個 fix 是事後分析）。另一個值得記住的發現是：用合成的 bump/dimple 做 shading probe，跟真實地形上的行為幾乎不相關（Spearman +0.23，CI 跨零）。</p>
+<p><b>限制與疑問</b>：大部分 tile 是灰階軌道影像，好幾個模型在月球上就算光在上方，準確率也不到 50%，所以光的先驗不是唯一誤差來源。地球只測了瑞士山區，而且是以一個模型之差過門檻。預先指定是寫在自家 log，沒有外部登錄。為什麼有些大模型（DA2-L、MoGe-3 g）在航照上幾乎不翻轉，作者推測它們用了 shading 以外的線索，還沒有定論。</p>
+<p><b>為什麼值得看</b>：這是一篇方法論上很乾淨的「模型行為學」論文。作者查了各模型的訓練程式，增強只有 crop、resize 與水平翻轉，沒有垂直翻轉或 180° 旋轉；這剛好解釋了為什麼沒有人類那種偏左的偏差。對做 aerial / satellite 3D、內視鏡、顯微鏡，或把 VGGT 類模型用在無人機俯視影像的人，最便宜的一步是：先把影像轉到太陽在上方，或者 test-time 做 0°/180° 兩次推論再挑一致的。延伸題目也很明顯：fine-tune 時加入旋轉增強能不能消掉這個先驗、會不會傷到一般照片；以及 3D reconstruction 模型（文中 VGGT-Ω 1B 也有此先驗）在多視角下是否仍受影響。</p>
+
+<h3>2. DreamTamer（上海交大 × 螞蟻集團 等）：讓 action-conditioned world model 不要靠運氣</h3>
+<p><a href="https://arxiv.org/abs/2612.39173">arXiv:2612.39173</a>｜cs.RO｜Haobo Li、Yanhong Zeng、Zhipeng Zhang 等；程式碼與 checkpoint 已公開</p>
+<p><b>問題</b>：ACWM 被拿來當 policy 的模擬器、planner 或評測器，前提是「同樣的歷史與動作，應該只有一個物理結果」。但作者發現，現有 ACWM 只換 sampling seed 就可能把被抬起的碗放到不同位置；在 RoboArena 上，Ctrl-World 的四個 sample 對 14.8% 的真實軌道會被判成不同的任務結果。創作型生成可以多抽幾張挑最好的，但做評測時沒有 ground truth 可以挑。</p>
+<p><b>方法</b>：先做診斷。把 denoising 軌跡在第 k 步分岔成多個 branch，看最後 PSNR 的標準差：DreamDojo 2B 從早期的 0.726 dB 掉到後期的 0.008 dB，Genie Envisioner 從 0.385 掉到不到 0.001 dB。換句話說，「動作的後果」在前幾步就決定了，後面只是在補細節。偏偏在 Flow-GRPO 下，早期步驟的梯度反而最小，因為梯度帶著一個由排程決定的 Δt_k/ν_k 因子。DreamTamer 在 Flow-GRPO-fast 的 branching 實作上改了四件事：(1) per-step gradient scaling，用 w_k=(ν_k/ν̄)(Δt_max/Δt_k) 抵消那個因子；(2) variance-based step sampling，依各步 reward spread S(k) 的比例抽要訓練的步驟；(3) reward 除了 SSIM+PSNR/32−LPIPS 的相似度，再扣掉 foreground displacement chamfer error（FDCE）當 motion reward；(4) downside penalty，advantage 只對低於組平均的樣本加上二次懲罰，相當於 mean–semivariance 目標。LoRA rank 64、32 張 H20、每個 condition 16 個 branch。</p>
+<p><b>結果</b>：Genie Envisioner 短 rollout head-view PSNR 從 25.28 升到 26.78 dB，FDCE 從 3.23 降到 2.23；長 rollout 從 22.40 升到 23.92。DreamDojo 短 rollout PSNR 21.68→23.19，長 rollout 的 SSIM seed variance 減少 93%。兩個模型上，DreamTamer「四抽最差」的樣本都比 base model 的平均樣本好。DROID 上的 Ctrl-World 同時贏過 base 與另一個 RL 後訓練方法 PersistWorld（external view PSNR 24.09→24.70）。最有說服力的是 RoboArena 的 128 條真實機器人軌跡（32 成功、96 失敗），用 VLM judge 判斷生成影片是否成功：success recall 從 72.7%（Ctrl-World）、81.3%（PersistWorld）升到 90.6%。ablation 也很誠實：只用相似度 reward 時，模型學會把難預測的手臂糊掉或抹掉，相似度 reward 反而更高（1.391 對 1.376），但 FDCE 是四倍（63.1 對 15.0）。</p>
+<p><b>限制與疑問</b>：RL 只能重新分配好壞預測的機率，base model 很少做對的互動它也救不了。作者特別提到，毫米級的動作標註精度很重要，雜訊標籤會直接污染 policy gradient。另一個根本問題是：方法不區分「生成模型的雜訊」與「部分可觀測造成的真不確定性」，把所有變異都壓掉，可能也丟掉合理的多種可能。RoboArena 的判斷依賴 VLM judge，本身也有誤差。</p>
+<p><b>為什麼值得看</b>：「早期步驟決定互動結果」這個觀察，對所有拿 video diffusion 做 world model 的人都很實用：做 test-time 的多樣本投票、做 uncertainty 估計，或做 planning 時要在哪一步 branch，都可以從這裡出發。FDCE 被拿來當 reward 也提醒我們，像素相似度在機器人影片裡會被背景主導，前景運動需要獨立的指標。延伸想法：把 S(k) 當成線上的 uncertainty 訊號，只在早期步驟分歧大的地方回頭查真實機器人。</p>
+
+<h3>3. The Harness（LMMs-Lab × NTU × EPFL 等，Ziwei Liu、Stella X. Yu）：同一套 agent 外殼，管機器人也管桌面</h3>
+<p><a href="https://arxiv.org/abs/2612.39739">arXiv:2612.39739</a>｜cs.CV｜程式碼：github.com/EvolvingLMMs-Lab/the-harness</p>
+<p><b>問題</b>：從像素行動的 agent 走兩條路：訓練好的 action model（VLA、GUI model）快又熟練，但只會訓練資料裡的事；每一步都問 frontier model 則通用，卻慢、貴，而且不安全。論文引用 RoboDojo 的數字：frontier model 直接選 end-effector 目標，在 precision 任務只有 12.7 分、long-horizon 21.5，最強的訓練 policy 是 43.0 與 57.8，而且實體機器人評測因為一直下不安全的指令而中止。作者認為這是架構問題：經典的三層控制（deliberative、sequencing、reactive）被壓扁成只剩一層。</p>
+<p><b>方法</b>：每個決策依序交給「程式、learned policy、語言模型」。上層是 coding agent，讀指令、看畫面、寫 Python 程式、檢查結果，但從不直接選單一指令。程式組合 bounded execution（skill、參數、時限 T、作用範圍 Ω、終止條件 φ），skill 分三種：分析型（SAM 3 分割、grasp 與 motion planning；電腦上是 shell、檔案、accessibility tree）、learned（run_policy 呼叫任何 VLA / world-action / GUI model）、agent 自己寫的函式。reactive 層每一步跑 agent 寫的 guard 與 controller，必須是純函式、不能呼叫模型、有固定時間預算。最底下是固定、非學習的 shield，在另一個 process 檢查每個指令：機器人上擋關節極限、工作空間、不可能的跳躍；電腦上擋刪除任務目錄外的檔案、改系統設定、送訊息或付款。事件先由當前程式的 handler 處理，處理不了才上報給模型。</p>
+<p><b>結果</b>：低成本的 Fast 配置（DeepSeek V4.1 Flash + Simate-beta VLA）在 RoboDojo 42 個任務得 39.59 分，Simate-beta 單獨是 33.95，每個 episode 平均 3.3 次模型呼叫、0.006 美元；逐任務 12 個變好、30 個持平、0 個變差，最大進步是 policy 讀不懂的任務，例如 press_by_number 從 0.67 到 88。OSWorld 361 題成功率 59.4%，GUI-Owl-1.5-32B 單獨是 46.4%；但 GUI model 只在 5 個 episode 被呼叫，99.5% 的成功來自程式本身。Max 配置把編譯好的 skill 程式加上 SAM 3 與 14D 關節控制，零 runtime LLM 呼叫，在 34 個非 Open 任務拿到 72.12 分（64.58% SR），precision 維度甚至超過人類遙操作（72.22 對 68.06）。Minecraft 上，從空背包、未見過的 seed 一次打倒 Ender Dragon，46 分 02 秒、零死亡，reflex behavior tree 的反應時間中位數 0.001 秒，模型回覆中位數 2.25 秒。</p>
+<p><b>限制與疑問</b>：作者自己標得很細，要分清楚。所有 ablation 都在 Fast 上做；Max 是「編譯程式的天花板」，由指令選出完整任務程式，作者明說不主張符合 Agent Track 規則，Open 任務與多 seed 結果也還沒出來。ablation 顯示機器人上的進步主要還是 learned policy 撐的：不給 VLA 的純程式版本只有 10.7 分。預設的 RoboDojo agent 也沒寫任何 guard，所以 reactive 層在機器人上的貢獻其實還沒被證明。從過去 episode 學到的 library 只對刻意弱化的版本有幫助（25.4→40.8），對完整 agent 幾乎沒差（37.4 對 37.6）。</p>
+<p><b>為什麼值得看</b>：它把 Code as Policies、VLA orchestration、behavior tree 和 computer-use agent 放進同一個介面，用 config 檔換模型、policy 與 embodiment，有機會成為 embodied agent 的 OpenHands。對做 VLA 的人，最有啟發的是 capability description 與 routing：什麼任務整個交給 policy、什麼由程式收尾、什麼 policy 根本讀不懂（數數、算式）。延伸題目：把 world-action model 的 predict_future 真正納入 guard，或讓 reactive 層在真機上處理滑脫與抓空。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>MARPLE：把動作寫成數字文字，27B MLLM 當跨 embodiment policy</h3>
+<p><a href="https://arxiv.org/abs/2612.39169">arXiv:2612.39169</a>（Jingdong Wang、Kai Chen 等）。用 synchronous Euclidean distance 挑出保留時間資訊的 waypoint，把末端位姿與關節目標直接寫成數字文字，用原本的 vocabulary 與 LM head 學，可以和 vision-language 資料一起訓練。推論時 Previous-Action Drafting 拿上一個動作的 token 做 speculative decoding，最多加速 8.95 倍。27B 模型在 LIBERO 93.5%、RoboTwin Clean 76.4%、RoboCasa-GR1 55.8%；9B 的聯合訓練版本在五個評測上都贏過專科模型。</p>
+
+<h3>Control Delayed, Not Denied：先猜相機控制再開始去噪的低延遲 world model</h3>
+<p><a href="https://arxiv.org/abs/2612.38546">arXiv:2612.38546</a>。作者指出 real-time FPS 不等於低反應延遲，現有 pipeline 有大量「等輸入」的時間。做法是先用預測的相機控制開始去噪，等真的輸入到了，再用 infinite-homography warping 加修改過的 DMD 後訓練來修正中間 latent。接在 Self-Forcing 與 Rolling-Forcing 上，input-to-latent 延遲分別快 1.65 倍與 6.01 倍，FPS 只降 5.6% 與 4.9%。</p>
+
+<h3>ZPressor++（Monash 等，Bohan Zhuang）：feed-forward NVS 吃到 120 張圖也不爆記憶體</h3>
+<p><a href="https://arxiv.org/abs/2612.38455">arXiv:2612.38455</a>（HF 19 upvotes）。pixel-aligned 3DGS 在視角變密時會產生重複的 primitive、double surface 與 OOM，latent NVS 則有平方複雜度。ZPressor++ 不需 pose、也不看 query camera：在 encoded features 上建多尺度 spherical RBF 相似度矩陣，用 spectral entropy 決定 anchor 數量，以 maximum coverage 選 anchor，再透過 AdaLN-Zero 與 zero-init gate 融合支援視角。在 DL3DV-10K、RealEstate10K 與 zero-shot ACID 上，六個 backbone 各用一個 checkpoint 就消除 OOM。</p>
+
+<h3>GRACE：讓 VGGT 類模型看懂魚眼與全景，不需要相機參數</h3>
+<p><a href="https://arxiv.org/abs/2612.38240">arXiv:2612.38240</a>。在透視影像上預訓練的 3D foundation model 用 image-plane RoPE，換到 fisheye 或 equirectangular 投影時，同樣的像素位移對應到不同視線方向，場景就破碎了。GRACE 從每張 RGB 預測 camera-local ray field，用平行 adapter 把 ray 和像素位置一起編進 cross-view attention。在 pinhole、魚眼與全景資料上，重建、深度與 pose 幾乎每個指標都最好。</p>
+
+<h3>StreamRender-H3（Enze Xie、Song Han、Jiankang Deng 等）：遊戲引擎管狀態，影片擴散模型管畫面</h3>
+<p><a href="https://arxiv.org/abs/2612.39090">arXiv:2612.39090</a>。程式寫成的遊戲引擎負責地圖、物理、碰撞與相機，每幀送 semantic map 給從 MiniMax-H3 Ref2VA 微調的串流影片擴散 renderer，畫風由開場參考圖與固定 prompt 決定。經過 streaming DMD 後每個 chunk 只要兩步去噪。另外用 coding agent 迴圈做出 Fast Causal H3 VAE，在一張 GB200 上 23.8 ms 解碼兩個 720p latent frame，比原版快 13.7 倍。和昨天的「3D 程式排練、影片模型渲染」是同一條路線。</p>
+
+<h3>Touch-AoE：從第一人稱影片同時預測手的姿態、接觸與觸覺</h3>
+<p><a href="https://arxiv.org/abs/2612.37032">arXiv:2612.37032</a>（HF 32 upvotes）。定義 Ego Hand Interface，把手部姿態、surface interaction field、接觸與相對觸覺反應放在同一個 hand mesh 上；FeelFormer 從連續四幀 RGB 加內參，同時預測雙手的這些場。訓練資料是與第一人稱影片同步的手部姿態、物體 mocap 與觸覺手套量測。作者也在實體靈巧手上驗證了用 FeelFormer 標註做觸覺預測的可轉移性，模型、GT 與標註都會釋出。</p>
+
+<h3>EmbodiGrade（Si Liu 等）：把 embodied generalization 拆成 10 個維度來量</h3>
+<p><a href="https://arxiv.org/abs/2612.34004">arXiv:2612.34004</a>（HF 35 upvotes）。包含 568 個實驗室任務與 50 個真實工作任務，分 few-shot（每任務 10 段人類示範）、zero-shot、in-context 三個 track，除了成功率也量安全、執行品質、延遲，以及和閉環排名 Pearson 相關超過 0.90 的開環指標 IWDE。21 個模型的結果顯示，新的物體位置與新動作最難，背景、相機與 embodiment 擾動相對好處理。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Jensen Huang 復職後首次受訪：Nvidia 要當 frontier model 公司，可疑市場的晶片改成「租」</h3>
+<p><a href="https://vectorwire.ai/article/jensen-huang-says-nvidia-will-now-be-a-frontier-ai-model-company-9abdda">VectorWire 整理</a>：在 No Priors 播客上，Huang 列出五條開放模型線（Nemotron、Cosmos、Groot、Alpamayo、BioNeMo），說除了語言以外 Nvidia 都已經是 frontier。語言則走聯盟路線：Nvidia 做基礎，Perplexity、Mistral、Cognition 去 post-train；12 月 17 日的 Mistral 5 Nano / Flash 預覽版就是和 Nemotron 團隊一起預訓練的。他也談到外遇醜聞，宣布設立直屬董事會的合規長、聘請情報界出身的人員追蹤晶片去向，並說在有疑慮的地方「不賣，改成租」。對機器人研究者來說，重點是 Cosmos 與 Groot 會被當成主力產品線。<a href="https://news.ycombinator.com/item?id=51036170">HN 討論</a>裡有人追問：租用模式擋得住空殼公司把晶片轉運出去嗎？</p>
+
+<h3>開源 AI 陣營組隊進華府</h3>
+<p><a href="https://www.semafor.com/article/12/23/2026/open-source-ai-backers-are-organizing-for-a-washington-fight">Semafor</a> 報導，Finney Foundation（前身是 Bitcoin Policy Institute）、Hugging Face 的 Clément Delangue、DeFi Education Fund、Open Intelligence Foundation 與 Mozilla 正在結盟，目標是對新國會做開源 AI 教育，並對抗 frontier labs 的遊說。具體戰場包括 TRACE Act（要求 Hugging Face、GitHub 驗證上傳或下載特定敵對國家模型者的身分），以及 Nvidia 收購 Hugging Face 的反壟斷審查。Delangue 的說法是「你不會去管制數學」，主張管制用途而不是技術。<a href="https://news.ycombinator.com/item?id=51027595">HN 討論</a>裡有人提醒，這股遊說不會只發生在美國。</p>
+
+<h3>荷蘭法院：Meta 眼鏡即刻禁售，錄下的影音也不得再處理</h3>
+<p>原告之一 <a href="https://www.thefirewall.eu/en/articles/offlimits-en-the-firewall-winnen-kort-geding-rechter-verbiedt-meta-bril-per-direct">The Firewall 的第一手報導</a>：阿姆斯特丹地方法院在 Offlimits 與 The Firewall 對 Meta 與 EssilorLuxottica 的假處分案中，認定眼鏡的設計違反 GDPR，因為它會把旁人的個資未經要求就送上 Meta 的伺服器，而 Meta 完全沒說明怎麼處理這些資料。法院也禁止 Meta 處理能追溯到荷蘭居民的影音，明確包括訓練 AI 模型。判決寫道，人們從此必須假設任何「看起來正常的眼鏡」都可能是 Meta 眼鏡，安全感被根本地破壞。原告稱這是全球首例，可能成為其他 EU 國家的先例。對做 egocentric 資料的研究者，這是資料來源合法性的警訊。<a href="https://news.ycombinator.com/item?id=51036098">HN 討論</a>（930 則）的主要爭點是：到處都有手機和監視器，為什麼眼鏡特別該被禁？</p>
+
+<h3>TinyRink：用一支 iPhone 幫桌上冰球即時轉播</h3>
+<p><a href="https://simedw.com/2026/12/23/tinyrink-ice-hockey/">作者的部落格</a>：在瑞典北部滑雪度假時腳受傷，就把手機用鐵絲掛在吊燈下，做了一個追蹤冰球與 12 個球員的 app。流程是經典 CV：用 ORB 比對場上廣告的 logo 算 homography，中間用 optical flow；依白色冰面分 12 區做色彩校正；用 Kalman filter 加上一個只有 4,761 參數、19 kB 的 CNN 挑出真正的球。67 個手標幀的找球數從 49 進步到 63，6,422 幀的「瞬移」從 68 次降到 1 次。評論語音是預先用 Gemini TTS 生成的 197 段音檔，進球時會打斷講評；他還發現球員被固定在桿子上，6D pose 只剩兩個自由度。這是聖誕節最可愛的 CV 小品。<a href="https://news.ycombinator.com/item?id=51035762">HN 討論</a></p>
+
+<h3>用 1984 年的 1,165 張檔案照片，把 5.3 公里的柏林圍牆拼回來</h3>
+<p><a href="https://mackgrenfell.com/writing/berlin-wall">Mack Grenfell 的說明文</a>：1984 年 6 月有兩位攝影師沿著西柏林那一側，每隔幾公尺拍一張。作者從德國聯邦檔案館找出 1,165 張，用 GPT-6.3 Astra 找出其中 906 張的重疊，拼成 131 段全景，再依 1984 年的塗鴉在 3D 中重建；剔除可疑的接縫後，可信的長度是 2.95 公里。他還靠面板背面的編號（紐約 92–96、史特拉斯堡 125–128）和面板接縫，推回散落世界各地的圍牆碎片原本在哪條街。這是一個 multi-view stitching 加考據的好例子。<a href="https://news.ycombinator.com/item?id=51035998">HN 討論</a>裡有人批評重繪的塗鴉太簡化，建議直接把原始照片投影到牆面上。</p>
+
+<h3>Kevin Buzzard 的 Langlands Lab：當 AI 能輕易證明前沿定理，數學 PhD 要訓練什麼？</h3>
+<p><a href="https://xenaproject.wordpress.com/2026/12/22/the-langlands-lab/">Xena Project 部落格</a>：Buzzard 要在 Imperial 招 5 名 PhD 與 3 名博士後，2027 年 10 月以「實驗室」形式開始。他坦言，如果把目標訂成證明一般的全域 Langlands reciprocity，照現在的速度，這些猜想可能在開始前就都變成定理了。所以實驗室的重點放在人與訓練，而不是用 AI 證明越多定理越好：學會理解最新突破（他說 LLM 寫的論文「還是很臭」）、向同儕講清楚困難的數學、嘗試更大規模的合作。這個問題對 CV/ML 的博士訓練一樣適用。<a href="https://news.ycombinator.com/item?id=51020661">HN 討論</a></p>
+
+<h3>Arm 版 Hackintosh：macOS 跑在 128 核 Ampere 與 Raspberry Pi 5 上，還有 AMD GPU 的 Metal 驅動</h3>
+<p><a href="https://www.jeffgeerling.com/blog/2026/thelio-astra-hackintosh-with-amd-gpu/">Jeff Geerling</a>：社群專案 Pectin 與 Project Malum 讓 XNU kernel 直接跑在非 Apple Silicon 的 Arm 機器上，並為 AMD RDNA 系列與 Pi 的 VideoCore VII 寫了 Metal 驅動。Pi 5 接 RX 580 跑 Llama 3.2 3B，token 生成贏過基本款 M4 Mac mini；Thelio Astra 接 RX 6700 XT 的 Metal compute 贏過 M4 Pro。他也改 XNU 突破寫死的 64 核限制，126 核跑 HPL 達到 1.6 TFLOPS（FP64）。缺點是要關 SIP、不受 Apple 支援，很多 app 開得慢。他還提到，把渲染錯誤和 log 丟給 Claude，一週就修掉了幾百個渲染問題。<a href="https://news.ycombinator.com/item?id=51039008">HN 討論</a></p>
+</article>
+</body>
+</html>
