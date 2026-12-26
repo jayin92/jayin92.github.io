@@ -97,7 +97,7 @@ header .main a { padding: 0; }
    (on the middle of a capital, .365em above the baseline). The negative margins let it stick out of the
    line without making the bar taller. */
 header .main .bear {
-  --h: 1.7em;
+  --h: 1.35em;
   display: inline-block;
   width: auto;
   height: var(--h);
@@ -254,11 +254,6 @@ footer .footer-meta { font-size: 0.875rem; }
     padding: 1em 0 0.7em;
   }
   header .main { margin-bottom: 0; font-size: 20px; }
-  /* the bear stands beside both rows: ears at the top of the title's capitals, feet on the menu's baseline */
-  .content > header { --bear: 45px; }
-  header .main a { position: relative; display: block; padding-left: var(--bear); }
-  header .main .bear { position: absolute; left: 0; top: 8.4px; height: 44px; margin: 0; }
-  header nav { padding-left: var(--bear); }
   header .tools { grid-area: 1 / 2; gap: 14px; }
   header nav { grid-column: 1 / -1; gap: 20px; font-size: 16px; }
   footer .footer-meta { font-size: 14px; }
@@ -271,9 +266,8 @@ footer .footer-meta { font-size: 0.875rem; }
   .lang-posts { display: none; }
 }
 @media screen and (max-width: 350px) {
-  .content > header { column-gap: 6px; --bear: 40px; }
+  .content > header { column-gap: 8px; }
   header .main { font-size: 18px; }
-  header .main .bear { top: 9.2px; height: 40px; }
   header .tools { gap: 8px; }
   .lang-switch { margin-right: 0; }
 }
