@@ -63,10 +63,30 @@ p,
 .body th {
   font-size: 1.0625rem;
 }
-/* No single character (e.g. "心。") alone on a paragraph's last line; ignored where unsupported */
+/* No short word alone on a paragraph's last line; ignored where unsupported */
 .body p,
 .body li {
   text-wrap: pretty;
+}
+/* Chinese fills the line, so both edges are straight and the two margins look the same. Not `pretty`:
+   Safari then evens out the whole paragraph by breaking lines early, which on a phone left the right
+   margin 2 to 4 times as wide as the left one. */
+.body:lang(zh) {
+  text-align: justify;
+}
+.body :is(p, li):lang(zh) {
+  text-wrap: wrap;
+}
+.body :is(h1, h2, h3, h4, h5, h6, pre, .footnotes, .linkcard) {
+  text-align: start;
+}
+/* English on phones: full lines too, but left ragged (justified, narrow lines get wide gaps) */
+@media screen and (max-width: 768px) {
+  .body :is(p, li):lang(en) {
+    text-wrap: wrap;
+    -webkit-hyphens: auto;
+    hyphens: auto;
+  }
 }
 
 /* Lists, tables and captions are prose too, and so is bare text in .body (Goldmark leaves some without
@@ -759,8 +779,10 @@ footer svg{
     font-size: 15px;
   }
 
+  /* In px and vw: the root font size changes at the breakpoints, the margin should not */
   .content {
-    padding: 0 1rem;
+    --gutter: clamp(16px, 5vw, 24px);
+    padding: 0 var(--gutter);
   }
 
   header {
@@ -819,10 +841,6 @@ footer svg{
     font-size: 16px;
   }
 
-  .content {
-    padding: 0 0.75rem;
-  }
-
   header .main {
     font-size: 1.55rem;
   }
@@ -830,8 +848,8 @@ footer svg{
   pre {
     font-size: 13px;
     border-radius: 0;
-    margin-left: -0.75rem;
-    margin-right: -0.75rem;
+    margin-left: calc(-1 * var(--gutter));
+    margin-right: calc(-1 * var(--gutter));
     padding: 0.75em;
   }
 }

@@ -219,6 +219,10 @@ footer svg { stroke-width: 1.75; }
   .lang-switch { margin-left: 0; gap: 0.5em; }
   .lang-switch > * { padding: 0; }
 }
+@media screen and (max-width: 360px) {
+  header nav { gap: 0.5em; font-size: 0.95rem; }
+  .lang-switch { gap: 0.4em; }
+}
 @media screen and (max-width: 560px) {
   /* the date goes under the title; in the archive it stays beside it */
   .list-item { grid-template-columns: minmax(0, 1fr); }
