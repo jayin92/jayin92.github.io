@@ -481,7 +481,7 @@ html.search-open { overflow: hidden; }
   :root:active-view-transition-type(language) {
     &::view-transition-old(root) { animation: out-of-focus 0.24s ease-in both; }
     &::view-transition-new(root) { animation: into-focus 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.14s both; }
-    &::view-transition-group(language) { animation-duration: 0s; overflow: clip; }
+    &::view-transition-group(language) { animation-duration: 0s; }
     &::view-transition-old(language) { animation: roll-out 0.3s ease both; }
     &::view-transition-new(language) { animation: roll-in 0.3s ease 0.08s both; }
   }
