@@ -90,10 +90,28 @@
                 notify();
             }
 
+            // Without the transitions of single elements (look.css): the whole page changes at once
+            function atOnce(change) {
+                root.setAttribute('data-switching', '');
+                if (change) change();
+                requestAnimationFrame(function() {
+                    requestAnimationFrame(function() { root.removeAttribute('data-switching'); });
+                });
+            }
+
+            var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
             var statusTimer = null;
             toggle.addEventListener('click', function() {
                 choice = next(choice);
-                apply(choice);
+                toggle.setAttribute('data-pressed', '');
+                var change = function() { atOnce(function() { apply(choice); }); };
+                if (document.startViewTransition && !calm.matches) {
+                    // The old page fades into the new one, all of it together
+                    var t = document.startViewTransition(change);
+                    // Pressed again before it is over: the first one is skipped, which is fine
+                    t.ready.catch(function() {});
+                    t.finished.catch(function() {});
+                } else change();
                 if (status) {
                     // Screen readers don't reliably say a focused button's new name: announce it
                     status.textContent = toggle.getAttribute(isDark(choice) ? 'data-dark' : 'data-light');
@@ -105,6 +123,7 @@
             // Following the system: dark.css and the theme-color metas follow their media queries
             // live; the comments need telling.
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
+                atOnce();
                 sync(choice);
                 if (choice === 'system') notify();
             });

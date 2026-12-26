@@ -903,11 +903,6 @@ html:has(dialog.lightbox[open]) {
   dialog.lightbox.closing::backdrop {
     animation: fade-out 0.22s ease-in forwards;
   }
-
-  /* Search over the whole screen */
-  .search-dialog[open] {
-    animation: fade-in 0.14s ease-out;
-  }
 }
 @keyframes fade-in {
   from { opacity: 0; }
@@ -1035,7 +1030,6 @@ header.nav-hidden {
   transform: translateY(-100%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* No colour transitions, here or anywhere: a theme change must reach the whole page in one frame */
   .content > header {
     transition: transform 0.25s ease;
   }
