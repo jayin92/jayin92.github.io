@@ -306,3 +306,10 @@ footer .footer-meta { font-size: 0.875rem; }
 
 /* A formula can't break or stretch: justifying the line around it tears the text apart */
 .body :is(p, li):has(.katex) { text-align: start; }
+
+/* js/even-lines.js: a line too short to justify keeps its width */
+.line-end { display: inline-block; height: 0; vertical-align: baseline; }
+/* …inside a link it also hides the piece of underline below it */
+a .line-end { position: relative; }
+a .line-end::after { content: ''; position: absolute; inset: 0 0 auto; height: 0.6em; background: var(--page); }
+.measuring-lines :is(.body, .body *, .tldr) { text-align: start !important; }
