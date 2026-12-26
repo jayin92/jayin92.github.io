@@ -169,7 +169,7 @@ Memorizing the introduction is about all you need. But since the algorithm probl
 
 There were three professors, but only two of them asked me questions.
 
-1. How heavy is the schoolwork in the science class? (we have to finish two years of classes in three years)
+1. How heavy is the schoolwork in the science class? (we have to finish three years of classes in two years)
 2. Do you think that's good?
 3. Why do you think you got the Macronix Award?
 4. Why did you think of using terrain data to train a model?
