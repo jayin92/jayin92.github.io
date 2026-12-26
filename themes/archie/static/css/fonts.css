@@ -163,6 +163,15 @@
   font-display: swap;
 }
 
+/* roboto-mono-500 - latin: nav and subtitle (SIL OFL 1.1, see fonts/OFL-Roboto-Mono.txt) */
+@font-face {
+  font-family: 'Roboto Mono';
+  font-style: normal;
+  font-weight: 500;
+  src: url('../fonts/roboto-mono-latin-500.woff2') format('woff2');
+  font-display: swap;
+}
+
 /* roboto-mono-700 - latin: real bold in code (Apache-2.0) */
 @font-face {
   font-family: 'Roboto Mono';

@@ -370,9 +370,14 @@ header {
   background-color: #fff;
 }
 
+/* The frame has to hold its own above bold serif titles: site title bold, nav and subtitle medium */
 header .main {
   font-size: 1.5rem;
+  font-weight: 700;
   line-height: 2em;
+}
+header nav {
+  font-weight: 500;
 }
 
 header .main a {
@@ -393,8 +398,8 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.4;
   margin: 1.7em 0 0.55em;
 }
-h1 { font-size: 1.9rem; }
-h2 { font-size: 1.4rem; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.35rem; }
 h3 { font-size: 1.2rem; }
 h4, h5, h6 { font-size: 1.0625rem; }
 /* No lone character on the last line of a wrapped title (common with CJK titles on phones).
@@ -512,6 +517,11 @@ article .title {
 
 .site-description {
   display: block;
+}
+.site-description p {
+  font-family: var(--ui);
+  font-weight: 500;
+  line-height: 1.6;
 }
 .tags {
   display: flex;
@@ -1446,7 +1456,7 @@ sup:target a {
 /* The home page has one (visually hidden) <h1>, the site title; post titles are <h2>s with the "#" of
    a title (above), sized between a post's own title and its sections. */
 .list-item h2.title {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   margin-top: 1.6em;
   margin-bottom: 0.3em;
 }
