@@ -515,10 +515,7 @@ html.search-open { overflow: hidden; }
   }
 
   @media (hover: hover) {
-    /* the picture of a post comes a touch closer, and the bear nods */
-    .cover { overflow: hidden; border-radius: 3px; }
-    .cover img { transition: scale 0.4s cubic-bezier(0.2, 0.7, 0.3, 1); }
-    .list-item:has(a:hover) .cover img { scale: 1.02; }
+    /* the bear nods */
     header .main .bear { transform-origin: 50% 100%; }
     header .main a:hover .bear { animation: nod 0.5s ease; }
   }
