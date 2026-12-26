@@ -6,7 +6,7 @@ keywords: "math, proof, combinatorics, Pascal's triangle, Pascal's rule, Pascal'
 tags: ["Math", "Proof", "Combinatorics"]
 katex: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## Introduction

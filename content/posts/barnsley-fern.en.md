@@ -6,7 +6,7 @@ keywords: "Python, fractal, math"
 tags: ["Math", "Python", "Fractal"]
 katex: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## Before we start

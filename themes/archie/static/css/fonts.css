@@ -2,8 +2,9 @@
    so the woff/ttf fallbacks (and the eot/svg files next to them) were never fetched. */
 
 /* Charter (Bitstream, free licence: fonts/LICENSE-Charter.txt): Latin letters and digits everywhere but
-   code. The files' own line metrics are wrong (positive descent), hence the overrides. Two families
-   from the same four files, so each is downloaded once:
+   code. The line metrics (98% / 24%) are written into the files: the originals had a positive descent,
+   and Safari ignores descent-override, so underlines ran through the text there. Two families from the
+   same four files, so each is downloaded once:
    - Body Latin: English pages, at its natural size.
    - Body Latin ZH: Chinese pages. 107% brings its x-height to that of the Latin inside Noto Serif TC,
      or it looks small beside Chinese; the unicode-range leaves · “ ” ‘ ’ — … to the Chinese font.
@@ -14,9 +15,6 @@
   font-weight: 400;
   src: url('../fonts/charter-400.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Body Latin';
@@ -24,9 +22,6 @@
   font-weight: 400;
   src: url('../fonts/charter-400-italic.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Body Latin';
@@ -34,9 +29,6 @@
   font-weight: 700;
   src: url('../fonts/charter-700.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Body Latin';
@@ -44,9 +36,6 @@
   font-weight: 700;
   src: url('../fonts/charter-700-italic.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Body Latin ZH';
@@ -54,9 +43,6 @@
   font-weight: 400;
   src: url('../fonts/charter-400.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
   size-adjust: 107%;
   unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
 }
@@ -66,9 +52,6 @@
   font-weight: 400;
   src: url('../fonts/charter-400-italic.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
   size-adjust: 107%;
   unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
 }
@@ -78,9 +61,6 @@
   font-weight: 700;
   src: url('../fonts/charter-700.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
   size-adjust: 107%;
   unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
 }
@@ -90,9 +70,6 @@
   font-weight: 700;
   src: url('../fonts/charter-700-italic.woff2') format('woff2');
   font-display: swap;
-  ascent-override: 98%;
-  descent-override: 24%;
-  line-gap-override: 0%;
   size-adjust: 107%;
   unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
 }

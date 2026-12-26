@@ -6,7 +6,7 @@ keywords: "law of universal gravitation, Coulomb's law, physics, inverse-square 
 tags: ["Physics"]
 katex: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## Introduction

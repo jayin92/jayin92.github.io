@@ -5,7 +5,7 @@ date: 2018-05-10
 keywords: "math, computer science, Sierpinski triangle, fractal, Python"
 tags: ["Math", "Python", "Fractal"]
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## Introduction

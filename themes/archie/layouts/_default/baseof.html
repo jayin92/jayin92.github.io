@@ -23,7 +23,7 @@
         {{- end }}
         {{- partial "analytics.html" . -}}
         <script>
-        // Theme button (partials/head.html): light / dark / follow the system. The choice lives in
+        // Theme button (partials/head.html): every press changes light to dark or back. The choice lives in
         // localStorage.theme ('light' | 'dark', absent = system) and in data-theme-choice on <html>,
         // which partials/header.html sets before the first paint along with the dark.css link's media
         // and the theme-color metas; apply() changes all of them the same way.
@@ -34,7 +34,6 @@
             var root = document.documentElement;
             var status = document.getElementById('theme-status');
             var systemMedia = link.getAttribute('data-system-media') || '(prefers-color-scheme: dark)';
-            var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
             function valid(choice) {
                 return choice === 'light' || choice === 'dark' ? choice : 'system';
@@ -45,18 +44,16 @@
                 return c === 'dark' || (c === 'system' && window.matchMedia(systemMedia).matches);
             }
 
-            // From "system" a click goes to the opposite of what's on screen, then to the other
-            // theme, then back to the system. So every click changes the colours except the one back
-            // to the system, and the first click on a fresh visit always does (a fixed light → dark →
-            // system order would do nothing visible on a light OS).
+            // A press always goes to the opposite of what's on screen. When that is what the system
+            // asks for anyway, the choice is dropped and the page follows the system again.
             function next(c) {
-                var sys = isDark('system') ? 'dark' : 'light';
-                if (c === 'system') return sys === 'dark' ? 'light' : 'dark';
-                return c === sys ? 'system' : sys;
+                var to = isDark(c) ? 'light' : 'dark';
+                return isDark('system') === (to === 'dark') ? 'system' : to;
             }
 
+            // The button's name is what a press does
             function label(c) {
-                return toggle.getAttribute('data-' + c) || 'Theme: ' + c;
+                return toggle.getAttribute(isDark(c) ? 'data-to-light' : 'data-to-dark');
             }
 
             function sync(c) {
@@ -91,37 +88,22 @@
                 notify();
             }
 
-            // Crossfade the whole page with a View Transition (a GPU snapshot fade, same cost on any
-            // page, so phones and desktops behave alike). It replaced a 0.15s colour transition on
-            // every element, which iPhone Safari couldn't keep up with on long pages.
-            var latest = null;
             var statusTimer = null;
             toggle.addEventListener('click', function() {
-                // `choice` moves on at once, so a second press during the fade goes one step further
-                // (a key press: a mouse click then lands on the ::view-transition overlay)
-                var c = choice = next(choice);
+                choice = next(choice);
+                apply(choice);
                 if (status) {
                     // Screen readers don't reliably say a focused button's new name: announce it
-                    status.textContent = label(c);
+                    status.textContent = toggle.getAttribute(isDark(choice) ? 'data-dark' : 'data-light');
                     clearTimeout(statusTimer);
                     statusTimer = setTimeout(function() { status.textContent = ''; }, 3000);
-                }
-                if (document.startViewTransition && !reduceMotion.matches) {
-                    // .theme-switching (main.css): the header fades with the page, at the same speed.
-                    // A second press skips the running transition; only the latest one removes the class.
-                    root.classList.add('theme-switching');
-                    var vt = latest = document.startViewTransition(function() { apply(c); });
-                    vt.finished.finally(function() {
-                        if (latest === vt) root.classList.remove('theme-switching');
-                    });
-                } else {
-                    apply(c);
                 }
             });
 
             // Following the system: dark.css and the theme-color metas follow their media queries
             // live; the comments need telling.
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
+                sync(choice);
                 if (choice === 'system') notify();
             });
 

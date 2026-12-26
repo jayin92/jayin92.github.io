@@ -10,7 +10,7 @@ tags:
 outline: true
 tldr: When I took Computer Graphics at ETH, I built a physically-based renderer on top of the course's Nori 2 framework. It supports heterogeneous participating media rendering, equiangular sampling, an environment map emitter, and more. We used it to render our final image, with the theme "In Between".
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 In this blog post, I mainly want to talk about the physically-based renderer I made in the Computer Graphics course during [my exchange at ETH Zürich](/en/posts/eth/).

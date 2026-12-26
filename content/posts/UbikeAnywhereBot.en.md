@@ -5,7 +5,7 @@ date: 2019-08-22
 keywords: "SITCON Camp, project, chat bot, telegram bot, YouBike, Ubike"
 tags: ["Project", "Telegram", "Python", "SITCON"]
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 > Github Repo: [https://github.com/jayin92/UBikeAnywhereBot](https://github.com/jayin92/UBikeAnywhereBot)

@@ -4,7 +4,7 @@ date: 2025-08-05T01:20:13+07:00
 description: "Some small tips for living at ETH Zurich and in Zürich"
 tags: ["ETH", "Exchange"]
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 > Authors: Jie-Ying Lee (李杰穎), 謝育萱

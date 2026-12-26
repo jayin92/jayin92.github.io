@@ -83,6 +83,18 @@
 	          // • rendering keys, e.g.:
 	          throwOnError : false
 	        });
+	        // An inline formula with a part wider than its line scrolls by itself (.wide, main.css)
+	        // instead of widening the page on phones.
+	        function fit() {
+	          document.querySelectorAll(".katex:not(.katex-display > .katex)").forEach(function(k) {
+	            k.classList.remove("wide");
+	            var room = k.parentElement.closest("p, li, td, dd, blockquote, div");
+	            if (Array.prototype.some.call(k.querySelectorAll(".base"), function(b) { return b.offsetWidth > room.clientWidth; })) k.classList.add("wide");
+	          });
+	        }
+	        fit();
+	        window.addEventListener("load", fit);
+	        window.addEventListener("resize", fit);
 	    });
 	</script>
 	{{- end -}}

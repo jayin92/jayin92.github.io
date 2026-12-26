@@ -5,7 +5,7 @@ description: "Extra material for the class I taught at a winter camp at NYCU"
 tags: ["NYCU", "Processing"]
 outline: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 ## Before we start
 

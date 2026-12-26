@@ -5,7 +5,7 @@ date: 2021-05-18T05:56:33+08:00
 keywords: "calculus, second derivative test, second partial derivative test, proof"
 tags: ["Math", "Calculus"]
 katex: true
-draft: true
+draft: false
 ---
 
 ## Second (Partial) Derivative Test

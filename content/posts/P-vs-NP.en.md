@@ -6,7 +6,7 @@ keywords: "computer science, P vs NP"
 tags: ["Computer Science", "Math", "Algorithms"]
 katex: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## Before we start

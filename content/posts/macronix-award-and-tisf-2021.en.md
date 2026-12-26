@@ -5,7 +5,7 @@ date: 2021-05-07T07:34:40+08:00
 keywords: "research project, science fair, Macronix Science Award, Taiwan International Science Fair, TISF"
 tags: ["Wuling", "Research", "Science Fair"]
 aiTranslated: true
-draft: true
+draft: false
 ---
 ## Before we start
 I wrote this for 武陵風華 at my high school, Wuling, but it should be pretty useful for students who want to join a science fair too.

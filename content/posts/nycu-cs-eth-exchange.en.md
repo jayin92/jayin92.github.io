@@ -6,7 +6,7 @@ tags: ["NYCU", "ETH", "Exchange"]
 tldr: "At NYCU, not many undergrads apply for exchange. Your grades and English score matter the most, but you should still put real work into the autobiography and the study plan."
 outline: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 ## The result

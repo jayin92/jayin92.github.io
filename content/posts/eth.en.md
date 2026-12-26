@@ -3,7 +3,7 @@ title: "My Exchange Semester at ETH Zürich"
 date: 2025-10-31T23:50:42+08:00
 description: "My five months in Switzerland, from landing on 9/9 to leaving on 2/10"
 tags: ["NYCU", "ETH", "Exchange"]
-draft: true
+draft: false
 aiTranslated: true
 ---
 

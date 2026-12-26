@@ -8,7 +8,7 @@ tldr: Hugo is great
 katex: true
 outline: true
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 <!-- 

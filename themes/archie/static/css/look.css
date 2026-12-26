@@ -5,6 +5,7 @@
    - the language switch is a single link among the tools, apart from the menu
    The colour and the character come from the author's own pictures, on the home page and in posts. */
 :root {
+  color-scheme: light;
   --page: #fff;
   --ink: #1f2328;
   --line: #e4e7ea;
@@ -19,6 +20,7 @@
 /* The dark values twice: by the system, and by hand */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-choice="light"]) {
+    color-scheme: dark;
     --page: #202124;
     --ink: #e3e3e3;
     --line: #3a3c40;
@@ -28,6 +30,7 @@
   }
 }
 :root[data-theme-choice="dark"] {
+  color-scheme: dark;
   --page: #202124;
   --ink: #e3e3e3;
   --line: #3a3c40;
@@ -35,6 +38,8 @@
   --muted: #9aa0a6;
   --accent: #8fc3e6;
 }
+/* Painted, not left to the browser: inside a frame an unpainted page shows what is behind it */
+html { background: var(--page); }
 html, body, h1, h2, h3, h4, h5, h6 { color: var(--ink); }
 ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; }
 
@@ -280,4 +285,9 @@ footer .footer-meta { font-size: 0.875rem; }
   }
   .body > figure > img.photo { width: 100%; max-width: none; max-height: none; border-radius: 0; }
   .body > figure:has(> img.photo) figcaption { display: block; margin: 0.5em var(--gutter) 0; }
+}
+
+/* A formula can't break or stretch: on a narrow column, justifying the line around it tears the text apart */
+@media (max-width: 700px) {
+  .body :is(p, li):has(.katex) { text-align: start; }
 }

@@ -658,6 +658,13 @@ footer svg{
   margin: 0.5em 0;
   padding: 0.5em 2px;
 }
+/* Inline math with a part too long for the column (set in partials/header.html) */
+.katex.wide {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.3em 0;
+}
 
 /* Code blocks: Chroma output (<div class="highlight"><pre class="chroma"><code data-lang=…>).
    Colours: css/syntax.css (light) / dark.css (dark). Copy button: js/code-copy.js. */
@@ -1073,29 +1080,6 @@ html:has(dialog.lightbox[open]) {
   .nav-search-dropdown:not([hidden]) {
     animation: drop-in 0.16s ease-out;
   }
-
-  /* Cross-page fade (View Transitions; browsers without support just navigate). Header stays put. */
-  @view-transition {
-    navigation: auto;
-  }
-  header {
-    view-transition-name: site-header;
-  }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.22s;
-  }
-  /* Theme switch (baseof.html sets .theme-switching for the length of its view transition): the
-     header and progress bar fade as part of the page instead of as their own groups at the default
-     0.25s, and the header's own 0.15s background-color transition doesn't run on top, so the whole
-     page changes colour at one speed */
-  .theme-switching header,
-  .theme-switching .reading-progress {
-    view-transition-name: none;
-  }
-  .theme-switching .content > header {
-    transition: none;
-  }
 }
 @keyframes fade-in {
   from { opacity: 0; }
@@ -1484,7 +1468,6 @@ sup:target a {
   opacity: 0;
   pointer-events: none;
   z-index: 300;
-  view-transition-name: reading-progress;
 }
 .reading-progress.visible {
   opacity: 1;
@@ -1936,11 +1919,10 @@ sup:target a {
 }
 
 /* ── Theme button (markup: partials/head.html; script: _default/baseof.html) ──
-   One icon button that cycles light / dark / follow the system, drawn like the search button beside
-   it. It shows the current choice: sun, moon, or a half-filled circle for the system. The choice is
-   data-theme-choice on <html>, set by partials/header.html before the first paint, so the right icon
-   is there from the start and nothing changes or animates on load. Padding gives a 24px target;
-   the negative margins keep the 20px footprint of the search button. */
+   One icon button, light or dark, drawn like the search button beside it. The icon is what a press
+   gives: a moon on a light page, a sun on a dark one. The choice is data-theme-choice on <html>, set by
+   partials/header.html before the first paint, so the right icon is there from the start. Padding gives
+   a 24px target; the negative margins keep the 20px footprint of the search button. */
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -1960,10 +1942,12 @@ sup:target a {
 .theme-toggle svg {
   display: none;
 }
-:root:not([data-theme-choice="light"]):not([data-theme-choice="dark"]) .theme-icon-system,
-:root[data-theme-choice="light"] .theme-icon-light,
-:root[data-theme-choice="dark"] .theme-icon-dark {
-  display: block;
+:root[data-theme-choice="dark"] .theme-toggle .theme-icon-light { display: block; }
+.theme-toggle .theme-icon-dark { display: block; }
+:root[data-theme-choice="dark"] .theme-toggle .theme-icon-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme-choice="light"]) .theme-toggle .theme-icon-light { display: block; }
+  :root:not([data-theme-choice="light"]) .theme-toggle .theme-icon-dark { display: none; }
 }
 
 /* ── Lightbox previous/next (static/js/lightbox.js) ──
