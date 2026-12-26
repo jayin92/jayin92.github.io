@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-01（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-01（週二）</h1>
+<p><b>今日導讀</b>：新的 arXiv 列表要到今晚才會公布，所以這份早報從週一的 cs.CV／cs.RO 列表裡挑昨晚沒寫到的論文，加上 Hugging Face 上新的熱門。今天的主題是「把記憶做成可以改寫的東西」：LingBot-Map 2.0 讓串流 3D 重建回頭改寫自己的 KV cache，MemoRenderer 用引擎給的座標，從一個去重過的記憶庫裡取回畫面。新聞方面，Anthropic 的格密碼量子演算法論文還沒正式發表，標題就先被人用 hash 反推出來了。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. LingBot-Map 2.0：串流 3D 重建可以隨時「重新鞏固」記憶，不用 loop closure 也能修正漂移</h3>
+<p><a href="https://arxiv.org/abs/2611.36099">arXiv:2611.36099</a>｜cs.CV｜Robbyant（LingBot 團隊），作者包括 Yao Yao、Nan Xue、Yujun Shen；程式碼已公開</p>
+<p><b>問題</b>：CUT3R、StreamVGGT 這類串流重建模型，把每一張影像寫進 recurrent state 或 KV cache 之後就不再回頭看，早期觀測的錯誤會一路累積成漂移。現有的修正方法不是外接 pose-graph 最佳化（只改輸出軌跡，cache 還是舊的，後面的幀繼續讀錯的 context），就是像 SLAM-Former 那樣把每一層都重算一遍，連幾乎不會變的單張幾何也一起算。</p>
+<p><b>方法</b>：作者借用神經科學的「記憶再鞏固」概念，提出 Geometric Context Reconsolidation（GCR）。24 層 backbone 的下 12 層是 committed 層，永遠保持 causal，主要負責單張影像的局部幾何，可以證明它們的輸出不會受後來的影像影響。上 12 層是 revisable 層，負責視角之間的對齊：平常是 causal 串流，觸發重鞏固時改成在所有 keyframe 之間做雙向 attention，用存下來的第 12 層 token 重算（不必重新編碼影像），再把新的 KV 直接寫回 cache，之後的幀就讀到修正後的 context。兩種模式共用同一組權重，訓練時每個 batch 隨機抽三種 attention mask（全 causal、全雙向、雙向前綴加 causal 後綴）。另外加了一個相鄰幀相對位姿的 loss，用來壓低抖動。影像編碼器是 LingBot-Vision-L，訓練資料有 36 個來源。</p>
+<p><b>結果</b>：在 KITTI 07（1,101 幀）上，線上模式每秒 27.51 張，11 條序列的 AUC@30 是 77.28，速度和準確度都超過 LingBot-Map、ABot-Recon 和 HorizonStream。在 373 張 keyframe 上做一次重鞏固，每秒可處理 21.41 張，AUC@30 提高到 87.73，超過外接 loop closure 的方法；把整段串流加上結尾的重鞏固一起算，端到端是 19.17 fps。序列結尾重鞏固之後，ATE 在 VBR 是 4.72 m、Oxford Spires 3.92 m、KITTI 9.42 m，勝過 CLoSeR、Scal3R w/ LC 和 SLAM-Former。作者也指出，直接把 causal 訓練的上層打開成雙向而不做混合模式訓練，位姿準確度會大幅下降。</p>
+<p><b>限制與疑問</b>：keyframe 的 context token 和存下的特徵仍然隨 keyframe 數線性成長，重鞏固的雙向 attention 是二次方，所以離「無限長串流」還有距離。輸入只有單目 RGB，尺度未知，也沒有 IMU。另外，「在第幾層切開」是靠經驗決定的，換成其他 backbone 時不一定仍然是 12／12。</p>
+<p><b>為什麼值得看</b>：這是把 SLAM 的 back-end 收進 feed-forward 網路的乾淨做法：不需要 place recognition，任何時候都能觸發。對機器人導航來說，「改寫 cache 而不只是改寫輸出」這個原則，也能搬到 VLA 或 world model 的長期記憶上，例如在偵測到回訪時重算上層的 KV。</p>
+
+<h3>2. CogACT2：刻意做得很簡單的 2.4B VLA，靠資料與監督打贏大模型</h3>
+<p><a href="https://arxiv.org/abs/2611.37948">arXiv:2611.37948</a>｜cs.RO｜Microsoft Research Asia、北京大學、清華大學、寧波東方理工；模型放在 Hugging Face</p>
+<p><b>問題</b>：VLA 這一年愈做愈複雜，有推理鏈、幾何先驗、world-action model。這篇反過來問：一個標準的「VLM 加 action transformer」架構，只靠更好的監督和預訓練，可以走多遠？</p>
+<p><b>方法</b>：VLM 用 RynnBrain1.1-2B，最後一層的所有 token 全部保留，和 action token、state token 一起在 action transformer 裡做完整的 self-attention；state、相機 FOV 和 flow time 透過 AdaLN 注入。動作是 flow matching，直接預測乾淨的動作（x-prediction），推論走 10 步。動作空間統一成「主相機座標系下的末端位姿」：夾爪是 3D 平移、6D 旋轉加開合，靈巧手用 MANO 的手腕位姿加 15 個關節角，再配一組 availability mask，讓不同機體共用 128 維的介面。資料有三種。第一種是整理過的 9.8K 小時、250 萬條機器人示範，很多資料集沒有相機外參，作者用 DINOv2、CoTracker3、SAM3 加可微分 URDF 渲染做了三階段的自動校正。第二種是 ImageAct：從 Objects365、CA1M、ScanNet++、MesaTask 約 2,400 萬張圖裡，用深度和 3D box 把虛擬機器人畫進畫面，生成「觸碰、移到物體左側、拿起、推、轉」等七種指令和對應的軌跡。第三種是人類第一視角的手部動作。預訓練在 32 張 B200 上跑了約 6 天。</p>
+<p><b>結果</b>：LIBERO 99.4%、LIBERO-Plus 94.6%、LIBERO-Pro 63.2%；RoboTwin 2.0 的 clean-to-random 74.0%，混合訓練 95.3%，都是比較表中最高。作者自己做的 RoboTwin-Instr（固定場景、只換指令）61.2%，比第二名 VLAct 高 3.7 個百分點。在 RoboDojo 上贏過 8.6B 的 InternW0，但輸給 19.1B 的 VPP2。真機方面，AGIBOT G2 洗衣機取衣 100%、工件上料 86.7%。WUJI-1 靈巧手轉瓶蓋和撿撲克牌是 53.3% 和 60.0%，沒有預訓練的版本兩項都是 0%。ablation 顯示 ImageAct 比拿同一批 box 標註做 VLM co-training 高 4 到 5 個百分點；混用機器人座標系的動作（21% 的資料），三個 benchmark 都會掉分。RTX 5090 上每個 action chunk 的延遲中位數是 93 ms。</p>
+<p><b>限制與疑問</b>：作者自己也說，ImageAct 只是「幾何上合理的目標」，不是成功執行過的接觸動作，所以加進去的增益不大（RoboTwin clean-to-random 從 61.9% 到 63.0%）。真機比較只有 15 次左右的試驗，靈巧手任務還有很大的進步空間。</p>
+<p><b>為什麼值得看</b>：這篇的價值在於清楚的 recipe 和 ablation：相機座標系的一致性、language dropout 加 CFG、輔助 box 預測，每一項都量過。大規模自動校正外參的流程，對任何要合併 Open X-Embodiment 類資料的人都很實用。ImageAct「用靜態圖片造動作監督」也值得延伸，例如換成 3DGS 場景，就能造出多視角一致的版本。</p>
+
+<h3>3. MemoRenderer：程式驅動的世界模型，讓引擎座標決定要想起哪一塊畫面</h3>
+<p><a href="https://arxiv.org/abs/2611.37359">arXiv:2611.37359</a>｜cs.CV｜清華大學、中央財經大學（HF 16 票）</p>
+<p><b>問題</b>：「code-driven world model」把世界拆成兩半：coding agent 寫程式、引擎執行並維持狀態，video model 只負責把粗糙的引擎畫面渲染成真實影像。但狀態一致不代表外觀一致：紋理和細節是 video model 自己生成的，一旦離開滑動視窗，鏡頭轉回來，櫃子的花紋或賽車手的衣服就變了。</p>
+<p><b>方法</b>：引擎提供四種條件圖：normal map、instance map、world coordinate map（WCM，靜態場景同一個點在每一幀都有相同的值）和 instance 層級的 canonical coordinate map（CCM，物體怎麼移動，同一個表面點的值都不變）。四種圖經 VAE 編碼後，在 channel 維度和噪聲 latent 串接，等於給 DiT 一個幾何對齊的位置編碼。生成每個 chunk 前，用 instance ID、CCM 和 WCM 找出歷史上看過同一塊表面的 patch，把它們的 clean KV 放進 context。為了不在愈來愈長的歷史裡搜尋，作者用一個以 instance 為單位、以 CCM 去重的記憶庫，記憶大小隨「看過多少表面」成長，而不是隨影片長度。骨幹是 Wan2.1-1.3B，先做 SFT 和 teacher-forcing SFT，再用 Self Gradient Forcing 加 DMD 和 LPIPS 蒸餾成 4 步的 causal 生成器。訓練資料是從 Unreal Engine 和 Blender 渲染的 20,000 段 81 幀影片，加上 4,000 段較長的序列。</p>
+<p><b>結果</b>：在作者提出的 CodeMemBench 上（27 個靜態場景、16 段動態序列，最長 960 幀），和 AgentGarten、SolarRenderer（MiniMax-H3 架構）、EdenLive、VACE、LongVie 2 等方法比較，visual alignment、depth alignment 和三項記憶一致性指標都是第一。四種條件圖一起用時，九個指標裡有八個最好。記憶庫比全歷史檢索的 M.MSE 低 14.2%、M.PSNR 高 1.38 dB，檢索速度快 1.96 倍，也贏過幾種 learnable memory。</p>
+<p><b>限制與疑問</b>：解析度只有 832×480。整個系統依賴引擎提供完美的幾何與追蹤，所以「引擎資料上比學習式記憶好」不代表在真實影片上也成立。benchmark 也是作者自己做的。</p>
+<p><b>為什麼值得看</b>：這是「生成式渲染器加顯式 3D 狀態」這條路線的好例子，和昨晚 NVIDIA 的 M2R、CamCanvas 是同一類想法：有可靠的對應關係時，檢索勝過學習。對做 robot simulation 的人，CCM 這種「物體座標系的身分證」可以直接用在 sim-to-real 的外觀一致性上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>ALV：人形機器人先學動作，再學語言，最後才加視覺</h3>
+<p>作者認為人形的全身示範太少，動作又一錯就會跌倒，所以把順序反過來：先從經 tracker 驗證過的動作建立可執行的動作空間，再訓練一個依語言和本體感覺生成全身動作的 flow policy（可以中途換指令），最後才加上視覺，並用遙操作資料做 post-train。作者表示，學到的動作先驗也讓之後的 VLA 訓練表現更好。HF 16 票。<a href="https://arxiv.org/abs/2611.37854">arXiv:2611.37854</a></p>
+
+<h3>SANA-Video 2.5：16B 的線性注意力影音生成，單張 GPU 幾秒出片</h3>
+<p>把 SANA-Video 2.0 的 hybrid linear attention 擴大到 14B 的影像模型，加上 2B 的音訊分支，每一層都做時間對齊的 cross-attention，生成 5 到 15 秒、768p、有聲音的影片。4 步的學生模型是從 33B 的 MiniMax-H3 跨 latent 空間蒸餾出來的，在一張 GB200 上 2.9 秒生成 5 秒的片段，比 50 步的老師快約 45 倍，HPSv3 分數還比老師高。<a href="https://arxiv.org/abs/2611.37711">arXiv:2611.37711</a></p>
+
+<h3>TESLA：直接生成原生的 4D Gaussian Splatting</h3>
+<p>現有的 4D 生成大多是先生成多視角影片再重建，跨視角和跨時間都不太一致。TESLA 用時間結構化的 latent，先生成粗略的時序幾何，再以它為骨架補上外觀，最後由一個原生 4DGS decoder 直接輸出可以在任意視角和時間渲染的 Gaussian。已被 NeurIPS 2026 接受。<a href="https://arxiv.org/abs/2611.37387">arXiv:2611.37387</a></p>
+
+<h3>When 3DGS Meets Narrow Baselines：手機小幅晃動拍的影片，3DGS 為什麼會塌掉</h3>
+<p>作者找到一個很實際的 bug：3DGS 用相機分布的範圍當作場景尺度來做 pruning，但窄基線時相機範圍只有場景的 1% 到 0.1%，整個重建就被剪壞了。NBGS 改用深度估計場景尺度，把每個稀疏逆深度當成常態分佈來監督光線，並用分佈的近端決定每台相機的 near plane。小幅運動片段上 PSNR 32.01 dB，比 Mip-Splatting 高 1.38 dB。<a href="https://arxiv.org/abs/2611.36925">arXiv:2611.36925</a></p>
+
+<h3>World-action model 對上 VLA：「想像未來」的優勢，部署時還剩多少？</h3>
+<p>在雙臂加兩隻 20 自由度靈巧手的九階段任務上（2,932 條示範），用相同資料比較 flow-matching VLA 和 video-diffusion WAM。用完整的歷史影像時，WAM 準 1.9 mm，但真實機器人每次只送一幀，優勢就消失了。把推論延遲算進去（100 ms 對 308 ms），反而是 VLA 準 4.0 mm；兩者在 action chunk 接縫處都會跳約 19 mm。單一作者、目前只有離線分析，但提出的問題很值得做 WAM 的人自問。<a href="https://arxiv.org/abs/2611.37173">arXiv:2611.37173</a></p>
+
+<h3>Freeze：相機運動和場景運動在影片表徵裡會互相干擾</h3>
+<p>作者做了一組合成 benchmark，每組有三段片段：兩種運動都有、固定相機、固定場景。測了四個 video foundation model，結果一致：凍結其中一種運動之後，另一種運動相關的任務全部變好，干擾是雙向的。他們再學兩個輕量的映射（CamBit、SceneBit），事後把特徵拉向「凍結版本」，CamBit 在真實影片的相機與幾何任務上幾乎都有提升。<a href="https://arxiv.org/abs/2611.36350">arXiv:2611.36350</a></p>
+
+<h3>POINT：人形機器人在真正的網球場上打網球，只用一台 LiDAR</h3>
+<p>不靠動作捕捉，只用一台外部 LiDAR 加本體感覺，結合物理引導的球追蹤和一個預測擊球結果的 contact-event world model 來選擇攔截計畫。模擬中回球率 79.0%（重現的 LATENT 是 53.9%）。在標準尺寸的戶外球場，20 次試驗中觸球率 70%、成功回球 20%，球速約 13.1 m/s。<a href="https://arxiv.org/abs/2611.36413">arXiv:2611.36413</a></p>
+
+<h3>FIDO：讓機器狗玩丟球，順便收集物理動態資料</h3>
+<p>Dorsa Sadigh 團隊讓四足機器人和 18 位使用者在三個真實環境裡玩 fetch，自然地收集到大量拋物線資料。用這些資料訓練的拋射動態模型，在羽球軌跡預測上比預訓練 VLM 好 29.1%，棒球好 26.8%，而且資料愈多樣表現愈好；用它來規劃接氣球，成功率提高 20%。一個把資料收集做成遊戲的好點子。<a href="https://arxiv.org/abs/2611.37297">arXiv:2611.37297</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic 的格密碼量子演算法：論文還沒發，標題先被 hash 反推出來</h3>
+<p>Scott Aaronson 證實，Anthropic 即將發表的論文標題是「Quasi-Polynomial Quantum Algorithms for Integral Lattices and Module Lattices of Small Rank Over Power-of-Two Cyclotomic Rings」。起因是一位事先聽過簡報的密碼學家在推特上貼出標題的 hash，想證明自己早就知道，結果別人用 Gemini 和 Fable 列舉可能的標題，直接把它反推出來。Aaronson 的解讀是：假設結果正確，NIST 2022 年標準所依賴的 RingLWE／ModuleLWE 在量子電腦面前就不再安全，但這個演算法需要量子電腦、常數很大，而且這些系統目前也不是單獨使用，所以不是迫在眉睫的威脅。他也說，自己一直不懂為什麼標準要選結構化的格，而不接受較大的金鑰。<a href="https://scottaaronson.blog/?p=10405">原文</a>｜<a href="https://news.ycombinator.com/item?id=50701252">HN 討論</a>｜<a href="https://news.ycombinator.com/item?id=50704958">Aaronson 文章的 HN 討論</a></p>
+<p>HN 上最多人笑的是「應用密碼學家」用 hash 承諾一個低熵的字串；也有人指出，今年五月已經有論文聲稱可用多項式時間的量子演算法攻擊 ML-KEM-1024，所以密碼學界本來就預期這類結構會出問題。</p>
+
+<h3>Dario Amodei：〈We Must Pace the Frontier, Part 2〉</h3>
+<p>Anthropic 執行長提出前沿 AI 立法的五個原則：風險評估、強制測試與稽核、有員工等級存取權的駐點評估者、防止完整遞迴自我改進的「速限」，以及調節前沿的速度（他比較傾向「沒達到安全要求就禁止訓練或部署」，而不是限制算力）。文中也列了 Anthropic 已經做的事：新的前沿模型訓練完後 14 天內不用於能力研究；下一代模型的預訓練延後至少六週，從 11 月延到 1 月，以加強權重安全與 alignment；把數十位、接下來再超過 100 位能力團隊的工程師轉去做安全；內部修了超過 18,000 個資安問題。<a href="https://darioamodei.com/post/we-must-pace-the-frontier-part-2">原文</a>｜<a href="https://news.ycombinator.com/item?id=50699609">HN 討論</a></p>
+<p>HN 的反應大多偏懷疑，主要的論點是商業誘因太強，很難相信 frontier lab 自己提出的管制方案。</p>
+
+<h3>nvdriver：用 Rust 寫的開源 NVIDIA 核心驅動，宣稱可直接替換官方驅動</h3>
+<p>這是一個 clean-room、no_std 的 Rust Linux 核心模組，宣稱不需修改就能跑 CUDA、PyTorch、NCCL、nvidia-smi，並拿掉官方閉源驅動的各種產品分級限制：消費級顯卡的 PCIe P2P、預設開啟 Resizable BAR、GPUDirect RDMA、不限 NVENC session。它還能把 V100 的 HBM2 時脈從 877.5 MHz 拉到 1107 MHz（V100S 的規格），記憶體頻寬多 26.2%。作者在 8 張 V100 上通過自己的 77 項 CUDA 一致性測試。<a href="https://github.com/QuixiAI/nvdriver">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50698903">HN 討論</a></p>
+<p>HN 第一則留言就問：如果是用 LLM 寫的，還算 clean-room 嗎？也有人希望這能讓用消費級 GPU 的租用算力更便宜。實驗室的顯卡要不要裝，先等第三方的測試比較保險。</p>
+
+<h3>讓 LLM 把 97% 的權重「寫成程式」，只用梯度下降訓練剩下的 103M</h3>
+<p>作者讓 Gemini 4 寫一個編譯器，把 318 億個 token 的語料統計編成 7.96 GiB 的稀疏表（佔模型儲存量 97% 以上），不做任何梯度更新；Transformer 在第四層後透過 Engram block 讀這些表，只訓練 103M 參數的網路。在單張 GPU 上訓練 10B token 後，FineWeb-Edu 的 word-level perplexity 是 46.4，同參數量的對照組是 52.1。外掛的編輯層連續加入 10,000 筆 WikiBigEdit 事實，答對 99.9%，每筆 12 ms，不需梯度；fine-tune 和 LoRA 最多只記住 36.3%。<a href="https://weights-as-code.pages.dev/">專案頁</a>｜<a href="https://news.ycombinator.com/item?id=50699217">HN 討論</a></p>
+
+<h3>一張 RTX 5090 的電晶體數，比 1972 年全世界所有的電晶體還多</h3>
+<p>這個互動頁面把每個裝置的電晶體數，對照到「人類累積生產的電晶體總數」，算出交叉的年份。作者坦白說，全球產量只用五個公開的里程碑（1947、1954、2002、2014、2018）做對數線性內插，誤差約 3 到 10 倍，交叉年份大約會差 1 到 2 年。<a href="https://piyh.github.io/cumulative-transistors-vs-personal-devices/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50703799">HN 討論</a></p>
+<p>HN 有人補充：人類造過的電晶體超過九成在記憶體裡（NAND 和 DRAM）；也有人說，Intel 8086 的電晶體數就比 1947 年全世界的還多。</p>
+
+<h3>用鹽水除濕的冷氣，讓一間 Waffle House 少用 40% 的空調電力</h3>
+<p>美國國家實驗室的工程師和新創 Blue Frontier 開發的 ESEAC，用鹽溶液吸走空氣中的水氣（文章說空調一半以上的能量花在除濕），再用蒸發冷卻降溫；鹽水被稀釋後再加熱濃縮，濃縮可以挪到夜間電價低的時段，就像一顆電池。2025 年 7 月在喬治亞州 Macon 的 Waffle House 試行，比原本的冷氣少用 40% 的電，營運成本降 65%，尖峰時段用電少 89%。<a href="https://techxplore.com/news/2026-11-georgia-waffle-house-cooling-energy.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50701050">HN 討論</a></p>
+
+<h3>輕鬆一下：用鉤針織出雙曲空間</h3>
+<p>Crochet Coral Reef 計畫解釋，珊瑚、海綿、海蛞蝓的皺褶其實是雙曲幾何：在有限的 3D 空間裡塞進最大的表面積，好攔截養分。而鉤針是少數能「實體做出」雙曲平面的方法。網頁上有教學手冊可以下載。<a href="https://crochetcoralreef.org/artscience/hyperbolicspace/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50679486">HN 討論</a></p>
+</article>
+</body>
+</html>

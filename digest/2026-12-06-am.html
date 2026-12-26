@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-06（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-06（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 不更新，今天補讀週五清單裡被跳過的好東西。三篇深度閱讀都在回答同一件事：預訓練模型裡其實已經藏著很多能力，關鍵在於怎麼「拿出來」——直接在 DINOv2 的 768 維語意空間裡訓練駕駛 world model、用不到萬分之五的參數把圖像生成器變成通用視覺模型、用人類第一人稱影片的 2D 手部軌跡教模型預測 3D 關節運動。新聞則是後量子密碼風暴的新進展：Anthropic 與 OpenAI 首度親口證實發現了密碼弱點。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. HiDi（ETH Zürich × Mercedes-Benz × NYU，Marc Pollefeys）：不壓縮，直接在 768 維 DINOv2 特徵空間裡訓練長時程駕駛 world model</h3>
+<p><a href="https://arxiv.org/abs/2612.04834">arXiv:2612.04834</a>｜cs.CV｜Mirlan Karimov、Boyang Zheng、Julian Wiederer、Marc Pollefeys｜<a href="https://mirlanium.com/hidi">專案頁</a></p>
+<p><b>問題</b>：駕駛 world model 通常在重建用 autoencoder 的 latent 裡生成影片，畫面好看，但 latent 語意貧乏，下游任務用不上。業界有兩個普遍信念：語意 encoder 的特徵沒辦法忠實解碼回像素、擴散模型在高維 latent 裡訓練不起來。RAE 已在圖像上推翻了這兩點，但影片這邊 Orbis 2 仍把 DINOv2 壓到 16 維，並把完整維度下 rollout 快速劣化歸咎於維度。作者認為真正的原因是 autoregressive 的步數太多，而不是維度。</p>
+<p><b>方法</b>：凍結 DINOv2-B（含 registers），取第 3、6、9、12 層 patch token 各自過 LayerNorm 後平均，得到 768 維 token，完全不壓縮；再訓練一個 415M 參數的 ViT-XL 像素 decoder（L1 + LPIPS + adversarial，輸入加噪）。預測器是 LightningDiT 架構的 flow matching 模型（28 層、寬 1152、約 454M 參數），用 5 幀（0.5 秒）context 一次聯合預測 20 幀的 chunk，3D axial RoPE，條件全部透過 attention 而不用 AdaLN。最後加一段 self-rollout 微調：一半機率把 ground-truth context 換成模型自己（4 步 Euler、無梯度）的預測，但目標仍是真實後續。資料是 BDD100K、OpenDV、PhysicalAI-AV 共 3,418 小時，比 Orbis 2 的 5,890 小時少約 40%；預訓練約 1,500 GH200 GPU-hours。</p>
+<p><b>結果</b>：HiDi 只有 0.45B 參數、每秒 4.64 幀，比 Orbis 2（1.07B、2.21 FPS）小 2.4 倍、快 2.1 倍。tokenizer 重建 rFVD 11.59，優於 Orbis 2 的 20.90。長時程 FVD 在 BDD、nuPlan、nuPlan-turns、nuScenes 四組資料的 6 秒與 16 秒共 8 欄中，HiDi + self-rollout 全部最好；16 秒時相對 Orbis 2 分別降 26%、32%、41%、10%（nuPlan 16 秒 113.4 → 77.0）。對照組包含 Vista、Epona、Cosmos Predict 2.5、Cosmos 3 Nano。關鍵消融：固定 chunk 20 幀時，16 秒 FVD 隨 autoregressive 步數從 8 增加到 32 而從 101.0 升到 293.0；而 768 維模型的劣化比 16 維版本還少（16s/6s FVD 比值 1.45 對 1.75）。語意 probing 上，HiDi 特徵的分割 mIoU 61.60、深度 RMSE 3.67，都超過 Orbis 2 的 58.29 和 4.157，甚至在深度上贏過原始 DINOv2 多層特徵。</p>
+<p><b>限制與疑問</b>：目前只做影片預訓練，沒有 action conditioning、也沒有 closed-loop 評估，作者自己也承認 FVD 在樣本有限時很吵，無法直接證明長時程的物理或語意一致性。nuScenes 上的進步（10%）明顯小於其他資料集，值得追問原因。</p>
+<p><b>為什麼值得看</b>：它把「chunk 越大、步數越少，誤差累積越少」這個簡單觀察講得很清楚，而且證明高維語意空間反而是優勢：同一個模型既能生成，又能直接當感知 backbone。做 world model 或 VLA 的人可以思考：把 action conditioning 接到這種語意 latent 上，能不能同時拿到可解碼的預測與可用於規劃的表徵？</p>
+
+<h3>2. Probing Pretrained Image Generators（Stanford × MIT，李飛飛團隊）：只調 modulation 向量，就把 FLUX、Qwen-Image 變成通用視覺模型</h3>
+<p><a href="https://arxiv.org/abs/2612.04585">arXiv:2612.04585</a>｜cs.CV｜Tiange Xiang、Kristine Lu（MIT，於 Kaiming He 實驗室訪問期間完成）、Ehsan Adeli、Li Fei-Fei</p>
+<p><b>問題</b>：會聽指令的圖像生成/編輯模型，遇到要求精準像素輸出的視覺任務（深度、分割、關鍵點）往往表現很差。作者假設大規模生成式預訓練早已學到豐富的視覺知識，問題出在文字指令太模糊，所以改用「視覺示範」來喚出能力。</p>
+<p><b>方法</b>：完全不改生成器權重，也不加 task head。每個 block 的 modulation 向量改寫成 a_b + σ_b ⊙ M_b，只學 M_b（σ_b 是固定的逐通道尺度）；沒有原生 modulation 的模型則插入以 identity 初始化的 shift、scale、gate。整個 probe 不到 FLUX.2 4B transformer 參數的 0.005%。訓練就用生成器自己的損失，讓它從示範的輸入重現對應輸出，跑幾百步（消融用 400 步）。測試時每個 query 拿 P 組輸入—輸出示範，現場擬合一個新 probe。測了 FLUX.2 4B/9B、Qwen-Image 2.1、像素空間的 HiDream-O1，以及 autoregressive 的 VAREdit-2B/8B。</p>
+<p><b>結果</b>：作者建了涵蓋 13 個任務（修復、語意、幾何、關鍵點四大類）的 Generalist Vision Bench，以「複製輸入 = 0%、ground truth = 100%」正規化。測試集 17,511 個 query 上，平均分數從純指令的 23% 提升到 P=16 時的 57%；最強 baseline VisualCloze 只有 27.8%，test-time training 的 VICT 是 16.9%。驗證集上最強對手 GPT-Image-2 在 P=8 為 35.0%。外部 benchmark：凍結的 Qwen-Image 2.1 在 Cityscapes 19 類分割達 72.1% mIoU（Vision Banana 為 69.9%），NYUv2 深度 AbsRel 0.088。消融很有意思：probe 和 rank-256 LoRA 幾乎打平（58.7% 對 59.3%），但參數少 1,280 倍；把權重打亂後 probe 完全失效，表示能力確實來自預訓練；不同任務的 probe 方向會自動依任務家族分群。甚至能解 8×8 迷宮（32 題解出 9 題）。</p>
+<p><b>限制與疑問</b>：需要存取模型內部並反向傳播，黑盒 API 用不了；每個 query 都要現場擬合，benchmark 只跑一個 seed；訓練預算加大時 probe 的優勢會縮小。把示範圖直接當額外輸入餵給模型反而變差（Qwen-Image 從 45.8% 掉到 −25.2%），作者沒有解法。</p>
+<p><b>為什麼值得看</b>：這是「生成模型就是視覺基礎模型」論點目前最乾淨的證據之一，也提供一個便宜的方法，用輕量 probe 的排名預測重度微調後的排名（Spearman 0.89）。做 3D 或機器人感知的人可以試：拿影片生成模型做同樣的 modulation probe，輸出深度、光流或 affordance。</p>
+
+<h3>3. EgoArt（ETH Zürich × Oxford VGG）：用人類第一人稱影片裡的 2D 手部軌跡，教模型預測 3D 關節運動</h3>
+<p><a href="https://arxiv.org/abs/2612.04728">arXiv:2612.04728</a>｜cs.RO｜Andrew Sangwoo Ye、Jiaqi Chen、Marc Pollefeys、Taein Kwon</p>
+<p><b>問題</b>：機器人要開抽屜、門或筆電，必須知道該抓哪個部件、它怎麼動。3D 關節標註很貴、場景與類別都少；第一人稱影片資料集涵蓋大量物件，卻只有 RGB 和 2D 運動線索。問題是：2D 的人手軌跡能不能監督 3D 關節預測？</p>
+<p><b>方法</b>：輸入一張 RGB、一句指令和相機內參，輸出部件 mask、互動點、運動類型（旋轉/平移）、軸方向、樞紐點與掃過長度，再用解析式解碼成 3D 軌跡。骨幹是凍結的 DINOv3 ViT-L/16 與對應的文字 encoder，接 ViTDet 式 pyramid、文字門控特徵金字塔、3 層 transformer decoder，以及 dense voting head 聚合軸與樞紐。人類影片只透過 2D 損失監督：把預測的軌跡位移投影回影像，與 WiLoR 追蹤到的手部軌跡比較，並用運動能量正規化，所以不需要絕對尺度。有 3D 標註的 SceneFun3D 則用一個對整圈旋轉積分的閉式 3D 損失。總參數 939M、可訓練 72M，一張 RTX PRO 6000 約 5 小時訓完。</p>
+<p><b>結果</b>：在 SceneFun3D 上，EgoArt 的 MA（類型+軸誤差 10° 內）42.7、MAO 35.9，軸誤差 16.5°、原點誤差 0.248 m。文字條件方法中 A3VLM 的 MA 43.8 略高一點，但 EgoArt 軸誤差少 5°、原點近 19 cm，且作者說 A3VLM 的可訓練參數約是 180 倍。閉式 3D 損失相對直接回歸參數，MA 從 36.7 提升到 42.7。加入人類影片後，SceneFun3D 上 MA 略降（43.7 → 42.7），但軸誤差從 19.2° 降到 16.5°；在 HOI4D 與 ARCTIC 上 MA 從 20.3 到 28.6、11.6 到 29.5，mask mIoU 從幾乎 0 提升到 0.51。</p>
+<p><b>限制與疑問</b>：EPIC-KITCHENS 測試只有 53 筆作者自標資料，而且加了人類影片後 MA 反而下降，作者不下結論。正文沒有真實機器人實驗的量化結果，只在 future work 提到。手部追蹤遇到換握、滑動、遮擋時不穩，也不處理「先轉把手再開門」這類多步驟關節。</p>
+<p><b>為什麼值得看</b>：用 reprojection 讓 2D 人手軌跡變成 3D 監督，是一個很實用的弱監督配方，可以接到任何會輸出 3D 運動參數的模型上。延伸方向：把同樣的損失加到 VLA 的 affordance head，或拿大規模 egocentric 資料（Ego4D、Aria）擴大訓練。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>PHALP++（Jitendra Malik 團隊）：靠記住人臉做長片多人追蹤</b>。在 PHALP 3D 人體追蹤器加入人臉身份線索、每個身份的「最清楚的臉＋最近外觀」記憶，以及在剪接點與重新出現時運作的記憶決策模組。strict IDF1 在《宅男行不行》77.8（對比近期 end-to-end tracker 的 30.9）、《漢娜姊妹》78.2 對 59.1、《鐵達尼號》36.1 對 12.1，其中兩部超越用 ground-truth 身份提示的 SAM 3 oracle。<a href="https://arxiv.org/abs/2612.04681">arXiv:2612.04681</a></li>
+<li><b>Memo3R（Edinburgh × Lenssen）：線上 3D 重建的「記憶」診斷 benchmark</b>。從持久性、可塑性、抗干擾、精簡度四個面向評估 feed-forward 線上重建的記憶機制。發現顯式記憶較能長期保留、抵抗錯誤觀測，壓縮式記憶則較能適應場景變化，而加大記憶容量不一定提升適應力。做 CUT3R、TTT 類串流重建的人可以拿來檢查自己的方法。<a href="https://arxiv.org/abs/2612.04706">arXiv:2612.04706</a></li>
+<li><b>TrackOpt（KAIST，Seungryong Kim 團隊）：3D point tracker 不用重訓也能變好</b>。逐場景的事後最佳化：靜態點的重複觀測約束每幀的深度與尺度漂移，同一物體上的軌跡則擬合一致運動。對多種預訓練 tracker，在 TAP-Vid-3D 的 APD 最多提升 6.5 點、HOT3D 提升 5.8 點。<a href="https://arxiv.org/abs/2612.04828">arXiv:2612.04828</a></li>
+<li><b>ToolCraft（UT Austin，Kristen Grauman、Roberto Martín-Martín）：切、削、搗的工具使用技能</b>。從長時程示範中抽出「在哪裡作用、如何互動」分解的可重用運動原語，組成技能空間，部署時做由粗到細的探索。附上物理模擬 benchmark ToolCraftBench；真機實驗顯示從人類影片取得的不完美原語可以當初始化，再透過互動修正。<a href="https://arxiv.org/abs/2612.04995">arXiv:2612.04995</a></li>
+<li><b>PAT：在階層架構裡自己教自己的 VLA</b>。VLM orchestrator 一次給 VLA 一個子目標，但 VLA 從沒針對這種設定訓練過。PAT 讓 VLA 從系統自己的成功經驗 self-bootstrap，並把 orchestrator 蒸餾成本地 VLM，不需雲端 API。三個模擬器八個 benchmark 上最多比單獨 VLA 高 21.5 pp，沒有模擬器成功訊號時仍提升 7.8 pp。<a href="https://arxiv.org/abs/2612.04896">arXiv:2612.04896</a></li>
+<li><b>The Inactivity Shortcut：影片生成的物理獎勵偏愛「不動」</b>。用物理合理性 reward 做 best-of-N 時，動得少的影片會拿高分：PhysicsIQ 在兩邊都偵測不到運動時給滿分，V-JEPA 2 預測誤差式的 WMReward 偏好模糊、靜止的結果。作者提出修正版 PhysicsIQ* 與先篩運動和紋理再排名的 Motion-Texture Reward。用 world model 當評分器的人值得警惕。<a href="https://arxiv.org/abs/2612.04640">arXiv:2612.04640</a></li>
+<li><b>Recurloop Transformer（HF 125 票）：同時在深度與 token 方向重複使用權重</b>。把「層內迴圈」與「把上一 token 最終狀態傳給下一個」結合，靠雙流多工保留乾淨的 token 通道。113M 到 1.3B 各尺度都贏標準與 looped baseline，最多 2.39 倍 FLOP 效率；1.3B 版本在十項平均超過 Qwen3.5-2B-Base。<a href="https://arxiv.org/abs/2612.03907">arXiv:2612.03907</a></li>
+<li><b>ScaleTok（Google）：tokenizer 的視覺 token 數該隨解析度怎麼長？</b>答案是隨面積的平方根成長即可。在 512×512 時，平方根配置用一半的視覺 token 就接近線性配置的重建品質，生成 FID 相當，DiT-XL 每步成本約減半。<a href="https://arxiv.org/abs/2612.06314">arXiv:2612.06314</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+
+<h3>後量子密碼後續：Anthropic 與 OpenAI 首度親口證實「數學上的弱點」，OpenSSH 預設改用 P-384</h3>
+<p>本週風暴的源頭終於現身。Anthropic 與 OpenAI 的聯合聲明說，兩家研究員在測試未發布模型時各自發現網路現行密碼的弱點，「弱點在底層數學裡，一直都存在」；已即時通報美國政府（就是 12 月 2 日 NSA 公告提到的那件事），不影響 NIST 的後量子標準，也與 Anthropic 近期的格密碼論文無關。聲明沒有點名演算法，也不公開方法與時間線，兩家自己的 PQ 遷移從「幾年後」提前到 2027 上半年，並呼籲模型發布前測試密碼攻擊能力。同時 OpenSSH 上游 commit 把 ssh-keygen 預設金鑰從 Ed25519 改成 ECDSA P-384。int08h 的整理文認為 P-256 很可能被削弱到遠低於 128-bit，但強調還沒有任何公開論文。HN 討論中最熱的技術推測是對橢圓曲線離散對數的 n^(1/3) 攻擊（P-256 約剩 2^85），tptacek 則認為這太整齊，更可能是對 index calculus 或 Rho 的小改進；也有人批評語焉不詳讓防守方難以判斷該加長金鑰還是整套換掉。<a href="https://www.anthropic.com/news/joint-statement-cryptography">聯合聲明</a>｜<a href="https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8">OpenSSH commit</a>｜<a href="https://www.int08h.com/post/how-cooked-are-your-keys/">P-256 is probably cooked</a>｜<a href="https://news.ycombinator.com/item?id=50775641">HN（聲明）</a>｜<a href="https://news.ycombinator.com/item?id=50772977">HN（OpenSSH）</a></p>
+
+<h3>FreeHand（Microsoft Research）：給模型一個 shell、自己的記憶和一個計費表就夠了</h3>
+<p>一個極簡 agent harness：約 200 字、只描述 runtime 的 prompt，單一 bash 工具（timeout 由模型自訂），對話歷史是一個模型自己能編輯修剪的檔案。在 Terminal-Bench 4、OSWorld 2.1 等五個領域、三個前沿模型家族的 11 個設定中，全部贏過各家第一方 harness（Codex、Claude Code、Gemini CLI），平均高 5.1 分、成本低 49%；但換成較弱的模型時，第一方 harness 反而領先 5.1 到 6.7 分。HN 上有人質疑自行編輯 context 會打破 prompt cache，也有人指出論文裡 Pi 的表現其實比作者描述的好。<a href="https://microsoft.github.io/FreeHand/">專案頁</a>｜<a href="https://arxiv.org/abs/2612.02442">論文</a>｜<a href="https://news.ycombinator.com/item?id=50770612">HN 討論</a></p>
+
+<h3>你在 X 上看到的爆紅 AI 發表，可能是十萬美元買來的</h3>
+<p>作者追蹤 Doomers AI 這家代理商：TypeSafe AI（4,020 萬次瀏覽）、Tavus（2,130 萬）等近期爆紅的發表都是它的客戶，官網發表方案起價 20 萬美元。玩法是讓 80 到 100 個技術創作者在第一小時內分波發文、各寫不同角度並附 Paid Partnership 標籤，利用 X 排序演算法重視早期互動的特性；技術創作者每千次瀏覽收 40 到 50 美元。結論是：沒紅不代表東西不好。這篇在 HN 拿下 921 分，算是給研究者發 paper 宣傳時的現實提醒。<a href="https://tornikeo.com/your-attention-costs-100k/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50772169">HN 討論</a></p>
+
+<h3>EFF：STOP CSAM Act 可能夾帶在下週的國防授權法裡過關</h3>
+<p>Hawley 參議員把 STOP CSAM Act 放進參議院版 NDAA。法案允許以「輕率」標準對平台提起民事訴訟，即使平台根本看不到加密訊息內容也可能被告；唯一的抗辯「不破壞加密就技術上不可能移除」必須等被告後才能提出。EFF 認為這會逼小型服務削弱或放棄端對端加密，而且夾帶在必須通過的國防法案裡，幾乎沒有辯論與修正空間。<a href="https://www.eff.org/deeplinks/2026/12/congress-could-put-encrypted-messaging-risk-next-weeks-defense-vote">EFF</a>｜<a href="https://news.ycombinator.com/item?id=50775540">HN 討論</a></p>
+
+<h3>RLVR 參考書：可驗證獎勵強化學習的一本完整整理</h3>
+<p>Kian Kyars 寫的線上書，有網頁版與 PDF，原始碼在 GitHub。11 章從 outcome/process reward、各種 verifier、test-time 驗證，一路談到 reward hacking、前沿訓練配方，以及長 context、多模態與 agentic 的 RLVR，附錄還有 verifier 設計檢查清單與研究題目。想把 RL 接到 VLM 或 embodied agent 上的人，可以當入門地圖。<a href="https://rlvrbook.com/">網站</a>｜<a href="https://news.ycombinator.com/item?id=50773827">HN 討論</a></p>
+
+<h3>輕鬆一下：GPU 上要亂數，就加密一個計數器</h3>
+<p>主張在 GPU 上用無狀態的 counter-based RNG：把計數器當明文、seed 當金鑰，用 Philox（PyTorch、cuRAND 在用）或 Threefry（JAX 在用）這類 cipher 式 bijection 產生亂數，省掉每次讀寫狀態的頻寬與 VRAM。作者的 WebGPU demo 中，Philox 在蒙地卡羅估 π 和墨水擴散上比有狀態的 XORWOW 快約 70% 到 75%，但在 path tracer 上反而是 XORWOW 最快，而 WGSL 缺 64-bit 乘法，所以 WebGPU 上常改用 PCG。寫 3DGS 或 differentiable rendering kernel 時很實用。<a href="https://klauria.tech/for-random-numbers-on-the-gpu-encrypt-a-counter/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50734463">HN 討論</a></p>
+</article>
+</body>
+</html>

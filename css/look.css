@@ -1,0 +1,355 @@
+/* The look of the site, loaded after main.css and dark.css. One of each thing:
+   - one type family: Charter with Noto Serif TC, small print included; monospace is for code only
+   - two inks: --ink for what one reads, --muted for what surrounds it
+   - one accent, for links; one rule, a 1px hairline
+   - the language switch is a single link among the tools, apart from the menu
+   The colour and the character come from the author's own pictures, on the home page and in posts. */
+:root {
+  color-scheme: light;
+  --page: #fff;
+  --ink: #1f2328;
+  --line: #e4e7ea;
+  --wash: #f6f7f8;
+  --muted: #69717a;
+  --accent: #1d5f8a;
+  --maincolor: var(--accent);
+  --darkMaincolor: var(--accent);
+  --bordercl: var(--line);
+  --hovercolor: transparent;
+  --ui: var(--frame);
+  /* Text weight: Medium Chinese and Charter's regular; a step heavier on phones, where thin strokes fade */
+  --regular: 400;
+}
+@media screen and (max-width: 768px) {
+  :root { --regular: 600; }
+}
+html { font-weight: var(--regular); }
+pre, code, kbd, samp { font-weight: 400; }
+/* The dark values twice: by the system, and by hand */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme-choice="light"]) {
+    color-scheme: dark;
+    --page: #202124;
+    --ink: #e3e3e3;
+    --line: #3a3c40;
+    --wash: #292a2d;
+    --muted: #9aa0a6;
+    --accent: #8fc3e6;
+  }
+}
+:root[data-theme-choice="dark"] {
+  color-scheme: dark;
+  --page: #202124;
+  --ink: #e3e3e3;
+  --line: #3a3c40;
+  --wash: #292a2d;
+  --muted: #9aa0a6;
+  --accent: #8fc3e6;
+}
+/* Painted, not left to the browser: inside a frame an unpainted page shows what is behind it */
+html { background: var(--page); }
+html, body, h1, h2, h3, h4, h5, h6 { color: var(--ink); }
+::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; }
+
+/* Links: quiet everywhere, accent with a hairline in running text */
+a,
+.tags a,
+.site-description a {
+  border-bottom: 0;
+  color: inherit;
+}
+a:hover,
+.tags a:hover,
+.soc:hover,
+.pills a:hover,
+.site-description a:hover,
+.pagination a.page-link:hover {
+  background: none;
+  color: var(--accent);
+}
+.body :is(p, li, td, dd, blockquote, figcaption) a:not(.heading-anchor, .footnote-ref, .footnote-backref, .ref-backref, .linkcard-title),
+.translations a {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+.body :is(p, li, td, dd, blockquote, figcaption) a:hover,
+.translations a:hover {
+  border-bottom-color: currentColor;
+}
+.body .cite a { border-bottom: 0; }
+
+/* Bar: the title and the menu, and at the far end the tools (language, search, theme) */
+.content > header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 2em;
+  padding: 1.6em 0 0.9em;
+  margin-bottom: 0.6em;
+}
+header .main {
+  font-size: 1.1875rem;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+header .main a { padding: 0; }
+/* the bear from the site icon sits on the title's baseline, its head level with the top of the "l";
+   the tails of "y" and "g" hang below and don't count */
+header .main .bear {
+  display: inline-block;
+  width: auto;
+  height: 0.79em;
+  margin: 0 0.35em 0 0;
+  vertical-align: baseline;
+  border-radius: 0;
+}
+header nav {
+  gap: 1.3em;
+  font-weight: var(--regular);
+  color: var(--muted);
+}
+header nav > a[aria-current] { color: var(--ink); }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  font-family: var(--frame);
+  color: var(--muted);
+}
+.lang-switch {
+  display: inline;
+  margin-right: 0.35em;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+a.lang-switch:hover { border-bottom-color: currentColor; }
+.nav-search-toggle svg,
+.theme-toggle svg { stroke-width: 1.75; }
+header::after { background-color: var(--line); }
+.nav-search-dropdown {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.nav-search-see-all a { border-top: 1px solid var(--line); }
+.nav-search-result-link:hover { background-color: var(--wash); color: var(--ink); }
+.nav-search-result-link:hover .nav-search-result-date { color: var(--muted); }
+
+/* Headings: size and weight only */
+:is(h1, h2, h3, h4, h5, h6)::before,
+:is(h1, h2, h3, h4, h5, h6).title::before { content: none; }
+h1, article .title h1, .page-title { font-size: 1.75rem; line-height: 1.3; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.125rem; }
+main > h1, article .title h1 { margin-top: 1.4em; }
+article .title .meta, .meta time { color: var(--muted); font-size: 0.9375rem; }
+time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Lists of posts: title on the left, date on the right */
+.site-description p { margin: 0.4em 0 2.2em; color: var(--muted); }
+.list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5em;
+  align-items: baseline;
+  margin: 0 0 1.7em;
+}
+.list-item h2.title { margin: 0; font-size: 1.125rem; line-height: 1.5; }
+.list-item .item-meta { margin: 0; color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
+.list-item .pills { display: none; }
+.list-item .description { grid-column: 1 / -1; margin-top: 0.15em; color: var(--muted); line-height: 1.7; }
+.year-group .year { margin: 2em 0 0.4em; font-size: 0.9375rem; font-weight: var(--regular); color: var(--muted); }
+.posts { padding-left: 0; }
+.posts > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5em;
+  margin: 0;
+  padding: 0.3em 0;
+}
+.posts > li::before { content: none; }
+.posts > li > a { min-width: 0; }
+.posts .meta { flex: none; margin: 0; font-size: 0.9375rem; }
+.posts > li:target { background: none; }
+.posts > li:target > a { color: var(--accent); }
+/* the other language's name goes before the date, so the dates line up */
+.item-meta, .posts .meta { display: flex; align-items: baseline; gap: 0; }
+.lang-label, .item-meta > .lang-label { order: -1; margin: 0; }
+.lang-label::before { content: none; }
+.lang-label::after { content: '·'; margin: 0 0.35em; }
+article .title .lang-label { margin-left: 0.35em; }
+article .title .lang-label::before { content: '· '; }
+article .title .lang-label::after { content: none; }
+.post-nav .lang-label { margin-left: 0.5em; }
+.post-nav .lang-label::after { content: none; }
+.draft-label, .item-meta .draft-label { margin: 0 0 0 0.35em; padding: 0; background: none; color: var(--muted); font: inherit; text-transform: lowercase; }
+
+/* Tags: words, not capsules */
+.pills a { padding: 0; border: 0; font-size: 1rem; }
+.tag-pills li { margin: 0 1.3em 0.5em 0; }
+.pills .count { opacity: 1; color: var(--muted); font-size: 0.8125rem; }
+.rare-tags summary { color: var(--muted); }
+.post-tags .tags { color: var(--muted); font-size: 0.9375rem; }
+
+/* Running text */
+hr, .footnotes hr { border-top: 1px solid var(--line); }
+blockquote { border-left: 1px solid var(--muted); padding-left: 1.2em; }
+.body ul { list-style: disc; padding-left: 1.3em; }
+.body ul > li::before { content: none; }
+.body li::marker { color: var(--muted); font-family: inherit; font-weight: var(--regular); }
+img { border: 0; border-radius: 4px; }
+figure h4::before { content: none; }
+/* as wide as the text: the height cap is for tall pictures only */
+figure img { max-height: max(75vh, 560px); }
+.body th, .body td { border-color: var(--line); }
+a.url { word-break: break-all; }
+code { background-color: var(--wash); }
+.highlight pre {
+  padding: 1em 1.1em;
+  background-color: var(--wash);
+  border: 0;
+  border-radius: 6px;
+}
+.highlight pre code[data-lang]::before { content: none; }
+.code-copy { background-color: var(--wash); color: var(--muted); }
+.callout, .callout-alert, .callout-tip, .callout-warning {
+  background-color: var(--wash);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.alert { border-left-width: 1px; border-radius: 0; background: none; }
+.linkcard { border: 1px solid var(--line); }
+.body .linkcard-desc { color: var(--muted); }
+.toc summary, .toc a.active { font-weight: var(--regular); }
+.toc summary { color: var(--muted); }
+/* The summary is the first thing one reads: prose like the rest, with the same edges */
+.tldr { margin: 1.2em 0 1em; font-size: 1.0625rem; }
+.tldr:lang(zh) { text-align: justify; }
+
+/* End of the page */
+.post-nav { margin-top: 3em; padding-top: 1.4em; border-top: 1px solid var(--line); }
+.post-nav-title { border-bottom: 0; }
+.post-nav a:hover .post-nav-label { color: var(--muted); }
+.pagination { gap: 0.4em; font-family: var(--ui); color: var(--muted); }
+.pagination .page-link,
+.pagination .active .page-link { border-bottom: 0; font-weight: var(--regular); }
+.pagination .active .page-link { color: var(--ink); }
+.search-input { border: 1px solid var(--line); border-radius: 6px; }
+.search-result-card { border-color: var(--line); }
+.search-tag { padding: 0; background: none; color: var(--muted); }
+footer { color: var(--muted); }
+footer .footer-content { justify-content: space-between; }
+footer .footer-icons { gap: 0.7em; margin: 0 0 0 -0.25em; }
+footer svg { stroke-width: 1.75; }
+.footer-bolt { display: none; }
+footer .footer-meta { font-size: 0.875rem; }
+.reading-progress { height: 2px; background: var(--muted); }
+.back-to-top { border: 1px solid var(--line); box-shadow: none; color: var(--muted); }
+
+@media screen and (max-width: 768px) {
+  /* two rows: title and tools, then the menu */
+  .content > header {
+    grid-template-columns: 1fr auto;
+    gap: 0.15em 16px;
+    padding: 1em 0 0.7em;
+  }
+  header .main { margin-bottom: 0; font-size: 20px; }
+  header .tools { grid-area: 1 / 2; gap: 14px; }
+  header nav { grid-column: 1 / -1; gap: 20px; font-size: 16px; }
+  footer .footer-meta { font-size: 14px; }
+  /* text keeps its desktop sizes (prose 17px), only the titles are smaller; nothing under 14px */
+  h1, article .title h1, .page-title { font-size: 25px; }
+  .post-nav .post-nav-label, .pills .count, .code-copy { font-size: 14px; }
+  /* the search box hangs below the bar, as wide as the text */
+  .nav-search { position: static; }
+  .nav-search-dropdown { position: absolute; top: 100%; left: 0; right: 0; width: auto; }
+  .lang-switch { margin-right: 2px; font-size: 16px; }
+}
+@media screen and (max-width: 389px) {
+  .lang-posts { display: none; }
+}
+@media screen and (max-width: 350px) {
+  .content > header { column-gap: 8px; }
+  header .main { font-size: 18px; }
+  header .tools { gap: 10px; }
+}
+
+/* Home list: the newest post with its picture across the column, the others with a small one; a post
+   without a picture is a line of text, its date at the end */
+.list-item { margin-bottom: 1.1em; }
+.list-item:has(.description) { margin-bottom: 1.5em; }
+.list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 148px; column-gap: 1.6em; align-items: start; margin: 2em 0; }
+.list-item:has(.cover) h2.title { font-size: 1.25rem; }
+.list-item:has(.cover) .description { grid-row: 2; grid-column: 1; margin-top: 0.2em; }
+.list-item:has(.cover) .item-meta { grid-row: 3; grid-column: 1; margin-top: 0.3em; }
+.list-item .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cover { grid-column: 2; grid-row: 1 / span 4; line-height: 0; }
+.cover img { width: 100%; height: auto; border-radius: 3px; outline: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); outline-offset: -1px; }
+.list-item:not(.lead) .cover img { aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+.list-item.lead { display: flex; flex-direction: column; align-items: stretch; margin: 0 0 2.6em; }
+.list-item.lead .item-meta { order: 1; }
+.list-item.lead .cover { display: block; margin-bottom: 1.1em; }
+.list-item.lead h2.title { font-size: 1.5rem; line-height: 1.4; }
+.site-description p { margin-bottom: 1.4em; }
+@media screen and (max-width: 768px) {
+  .list-item h2.title { font-size: 18px; }
+  .list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
+  .list-item:has(.cover) h2.title { font-size: 18px; }
+  .list-item.lead h2.title { font-size: 22px; }
+  /* photographs edge to edge */
+  .list-item.lead .cover { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
+  .list-item.lead .cover img { border-radius: 0; }
+  .body > figure:has(> img.photo) {
+    display: block;
+    max-width: none;
+    margin: 1.7em calc(-1 * var(--gutter));
+  }
+  .body > figure > img.photo { width: 100%; max-width: none; max-height: none; border-radius: 0; }
+  .body > figure:has(> img.photo) figcaption { display: block; margin: 0.5em var(--gutter) 0; }
+}
+
+/* A formula can't break or stretch: justifying the line around it tears the text apart */
+.body :is(p, li):has(.katex) { text-align: start; }
+
+/* js/even-lines.js: a line too short to justify keeps its width */
+.line-end { display: inline-block; height: 0; vertical-align: baseline; }
+/* …inside a link it also hides the piece of underline below it */
+a .line-end { position: relative; }
+a .line-end::after { content: ''; position: absolute; inset: 0 0 auto; height: 0.6em; background: var(--page); }
+.measuring-lines :is(.body, .body *, .tldr) { text-align: start !important; }
+
+/* …captions and search results too: at 400 they would fetch the lighter Chinese file as well */
+figure h4, header .nav-search-dropdown { font-weight: var(--regular); }
+
+/* Reading a post. Lines are short enough for the space to go between paragraphs rather than between
+   lines (1.8 in Chinese; 1.5 to 2 and at least 1.5 lines from baseline to baseline: W3C clreq,
+   WCAG 1.4.8). Headings stand further from the text above than from their own. */
+:root:lang(zh) { --leading: 1.8; }
+.body > :where(p, ul, ol, blockquote, .highlight, table) { margin-top: 1.4em; margin-bottom: 1.4em; }
+.body h2 { font-size: 1.5rem; margin: 2.2em 0 0.55em; }
+.body h3 { font-size: 1.28125rem; margin: 1.9em 0 0.45em; }
+.body > :is(h1, h2, h3, h4) + * { margin-top: 0; }
+.body > :is(h1, h2, h3) + :is(h2, h3) { margin-top: 1.1em; }
+.body > :is(h1, h2):first-child { margin-top: 1.4em; }
+/* On a computer: 18px in the 648px column is 36 Chinese characters a line (Chan, Tsang & Ng 2014) and
+   about 80 English ones, where it was 40 and 90 (WCAG 1.4.8 stops at 40 and 80) */
+@media screen and (min-width: 768.02px) {
+  .body :is(p, li, td, th), .body > :is(h4, h5, h6), .tldr { font-size: 1.125rem; }
+  article .title h1 { font-size: 1.9375rem; }
+}
+/* On a phone. No progress bar: its own scroll bar shows the same. */
+@media screen and (max-width: 768px) {
+  .body h2 { font-size: 23px; }
+  .body h3 { font-size: 19.5px; }
+  .reading-progress { display: none; }
+  /* the copy button sits over the first line of code: just its icon (the word stays for screen readers) */
+  .code-copy { padding: 8px; }
+  .code-copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

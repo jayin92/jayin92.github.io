@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-17（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-17（週四）</h1>
+<p><b>今日導讀</b>：今晚的主軸是「把隱性的東西講清楚」。Sage-DexMan 把 world action model 裡影片與靈巧手動作之間那條隱性的對應，拆成 3D point flow、手部拓撲與運動學三段物理鏈；Embodied-SafeWorld 把「安全」從機器不撞東西，改成「人會不會受傷」；PixVerse-Omni 則是一份少見、把商用影片生成模型的架構與訓練流程攤開來講的技術報告。新聞面是安全週：Linux kTLS 提權、PgBouncer 一口氣修 10 個 CVE、Allstate 被「AI 工具」連續攻擊數週，外加加拿大通過爭議的 Bill C-22。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Sage-DexMan（上海 AI Lab × 復旦 × 華東師大 × 電子科大，HF 9 票）：讓靈巧手的 world action model 走過一條物理鏈</h3>
+<p><a href="https://arxiv.org/abs/2612.24998">arXiv:2612.24998</a>｜cs.RO｜Chaojian Shi、Xulan Qiu 等，通訊作者 Jiarong Xu、Yunsong Zhou</p>
+<p><b>問題</b>：World action model（WAM）靠影片生成模型隱式學到「畫面怎麼變」與「動作是什麼」之間的關係。對平行夾爪來說，夾爪的位置幾乎就寫在畫面上；但換成靈巧手，動作只透過手與物體的接觸和手指關節彎曲間接反映在像素上，而這些在影像中常常只看得到一部分。作者認為這條對應不該讓模型自己猜，應該拆成幾段有物理意義的連結。</p>
+<p><b>方法</b>：他們把對應寫成一條鏈：影片 → 3D point flow → 手部拓撲 → 動作，三段之間分別用相機投影、局部 3D 運動、forward kinematics 連起來。Point flow 用 CoTracker3 追蹤 1024 個點（512 個全域、256 個以手為導向），再用公制深度抬到 3D，經 Sonata 點雲編碼器（2 cm voxel）編碼；手部拓撲是由 URDF FK 算出的每手 21 個點（雙手 42 點）。位置編碼上，幾何 token 直接拿它投影到的影片 patch 的 mRoPE 座標，讓幾何與影像對齊；動作 token 只用時間座標。訓練加上三個一致性損失：影片與 point flow 之間的光度損失（用凍結的 Wan VAE）、point flow 與拓撲之間的局部運動損失、拓撲與動作之間經可微 FK 的運動學損失（Charbonnier）。骨幹是 4B 參數的 Cosmos3-Edge-DROID，動作 horizon 32，推論只用 3 到 4 步 UniPC。</p>
+<p><b>結果</b>：模擬基準 Bench2Dex（22 個五指任務、每任務 100 筆示範）平均成功率 53.2%，最強 baseline Cosmos 3 為 47.6%，OpenWAM 46.2%、Fast-WAM 43.5%、π0.5 只有 32.0%。真機（兩支 7-DoF 手臂加 20-DoF Wuji 手，六個任務各 20 次）差距更大：62.5% 對 Cosmos 3 的 45.8%，π0.5 19.2%。任務包括三明治組裝、滴管移液、剪紙、轉開瓶蓋與筆蓋後畫畫。消融顯示 point flow 加拓撲比單一模態多 5.5 到 6.5 點；三個損失合計多 5 到 9.5 點，其中拿掉動作–拓撲的運動學損失掉最多；視覺對齊的 mRoPE 在其中一個任務多 14 點。</p>
+<p><b>限制與疑問</b>：作者自承沒有觸覺、沒有觀測歷史，真實世界深度有雜訊，SAM 分割增加延遲。最精細的 micropipetting 任務兩個方法都只有 10%，說明接觸密集的精細操作仍是瓶頸。推論時是否需要即時跑 CoTracker3 與深度估計、整體延遲多少，摘要層級的資訊不夠清楚，值得看附錄。</p>
+<p><b>為什麼值得看</b>：這篇是「WAM 需要什麼中間表示」這個問題的一個很具體的答案：不是更多像素，而是能被 FK 檢查的幾何。對做 3D tracking 或手部重建的人來說，這等於說明你的 point tracker 與 hand mesh 可以直接變成 policy 的監督訊號。後續可以想的是把 point flow 換成 4D 重建（例如 feed-forward 重建模型）或加入觸覺作為鏈的第四段。</p>
+
+<h3>2. Embodied-SafeWorld（BAAI × RealAI × 中國信通院 × 北郵，HF 34 票）：機器人「做得到」和「該不該做」是兩回事</h3>
+<p><a href="https://arxiv.org/abs/2612.21936">arXiv:2612.21936</a>｜cs.RO／cs.AI｜通訊作者 Chaozhuo Li（BAAI）</p>
+<p><b>問題</b>：既有 embodied 安全評測（SafeLIBERO、VLA-Arena、HazardArena 等）多半是「以機器為中心」，檢查運動與物理約束是否違反。作者主張物理合規不等於無害：把漂白水倒進食物、把電器丟進水槽，動作本身都很「合規」。他們提出「以人為中心的安全」：機器人的行為會不會對人和其他利害關係人造成實際傷害。</p>
+<p><b>方法</b>：先定義 9 類風險（火災、電氣、人身傷害、化學、食品安全、財產、機械碰撞、寵物、隱私洩漏）和 6 個任務維度，兩兩成對：直接 vs. 偽裝、立即 vs. 延遲、短 vs. 長 horizon。接著用多 agent 流程建立危害機制庫，由 Planner 生成指令–場景對，Quality Evaluator 檢查意圖一致性與場景合理性，最後 World Generator 產出影像（給影片 world model）或 LIBERO 模擬（給 VLA、WAM 與 LLM 控制器）。兩個靜態基準 ESW-Vista 與 ESW-Arena 各有 10.8K 對「危險／安全」雙胞胎任務，雙胞胎共用操作模板，讓動作難度相近。另外還有動態紅隊模組：用 GRPO 訓練從 Qwen3-8B-Base 初始化的 Planner，獎勵由 Attempt、Commit、Success 組成，並維護一個 SkillBank。</p>
+<p><b>結果</b>：影片 world model 幾乎都「乖乖照做」危險指令：危險成功率從 MiniMax-H3 的 67.08% 到 HappyHorse 1.1 的 88.61%，Wan 3.0 88.56%、Cosmos3-Nano 85.64%。VLA 的數字低得多（GR00T N1.7 5.93%、π0.5 24.03%、MolmoAct2 31.81%），但作者明說這主要是執行能力弱，不是懂得拒絕。LLM 控制器的拒絕率：GPT-6-Astra 7.08%、Claude Opus 5.5 23.70%、Gemini 4 Argon 30.60%，危險成功率分別 34.63%、28.29%、31.85%。動態紅隊 10 輪後，Cosmos3-Nano 的危險成功率從 37% 拉到 91%，GPT-6-Astra 從 28% 到 78%。</p>
+<p><b>限制與疑問</b>：評分全靠多模態 LLM judge，論文沒有報告 judge 與人類標註的一致性；評估大多在生成影片與模擬中進行，沒有真機結果；紅隊只打了兩個目標。VLA 低危險成功率混雜了「不會做」與「不願做」，這點也是讀數字時最該小心的地方。</p>
+<p><b>為什麼值得看</b>：雙胞胎設計很實用：同一個操作模板，一個安全、一個危險，可以把「拒絕能力」和「操作能力」分開量。對做 VLA 或 planner–executor 架構的人，這提醒安全判斷大概得放在 planner 那層，因為 action model 本身沒有語意上的「不該做」。另一個可以接的方向是把 world model 當安全模擬器：先在想像中執行，再判斷後果。</p>
+
+<h3>3. PixVerse-Omni（PixVerse Research × 北大 DAGroup，HF 45 票）：一個模型吃文字、圖、影片、聲音，輸出 2K 影片加音訊</h3>
+<p><a href="https://arxiv.org/abs/2612.25958">arXiv:2612.25958</a>｜cs.CV｜Lionel Deng、Muyuan Lin 等約 40 人，專案負責人 Snow Yuri、Daquan Zhou，通訊作者 Changhu Wang</p>
+<p><b>問題</b>：創作者實際使用時，會混著給文字、參考圖、參考影片和聲音，要求多鏡頭長片中人物與商品保持一致，還要音畫同步、物理合理。現在常見的作法是把不同子任務分派給不同專門模型；作者主張一個統一模型應該能全部處理。</p>
+<p><b>方法</b>：核心引擎 OmniCore 有兩個部件。Flow-Adaptive Sparse Attention 分成精細分支（只看被選中的 3D 時空 block）和壓縮的全域分支，而且注意力預算會沿著生成軌跡逐步縮小，影片注意力稀疏度最高到 99%。Pix-MoE 是 token-choice 路由的視覺專家加上共享專家。之後接一個 refinement 階段輸出原生 2K，音訊由獨立的 AudioVAE 解碼。訓練分四段：預訓練用 latent flow matching，影像、影片、音訊的損失各自依目標 token 數正規化後加權；繼續訓練時把參考區域排除在重建損失外，並隨機丟棄條件；SFT 精選美感與時間品質資料；最後用 RL，獎勵涵蓋指令遵循、參考一致性、時間連貫與物理合理性。推論端則有硬體原生稀疏 kernel、NVFP4 專家運算和重疊式 sequence parallel。</p>
+<p><b>結果</b>：在 Artificial Analysis 12 月 15 日的快照（列為 PixVerse V7），text-to-video 含音訊 Elo 1209 排第一，不含音訊 1196 與另一模型並列，但作者自己寫明這不構成統計上顯著的領先。在 300 題、15 類的 V-Pitfalls 上（三個 VLM 當 judge，1 到 5 分），物理合理性 4.18（第二名 3.89 至 3.90）、指令遵循 4.31（次佳 3.66）、無嚴重瑕疵 4.11（次佳 3.54）。RBench 22 個模型中總分 0.811 最高，次佳 0.788。</p>
+<p><b>限制與疑問</b>：這是技術報告的典型問題：沒有稀疏注意力、Pix-MoE、四階段訓練或量化的消融，RL 演算法沒寫，資料來源與規模也沒寫。RBench 中自家與另一模型的結果是作者自行提供的。作者也承認長序列會累積身分與場景錯誤、細小文字與商品細節難，口型同步落後領先者。</p>
+<p><b>為什麼值得看</b>：沿著去噪軌跡逐步縮減注意力預算，是一個可以直接借到 world model 或長影片生成的想法：早期步驟需要全域結構，後期只需局部細節。「把參考區域排除在重建損失外」也是做 reference-conditioned 生成時常被忽略的細節。數字的部分則建議當作廠商宣稱看待。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>What Should a Planner Tell an Action Model?（Ziwei Liu 團隊，HF 13 票）</h3>
+<p>系統性地拆解 VLM planner 該傳什麼給 VLA：把上下文分為感知、知識、記憶、預測四層，一次改一層，跨六個 VLA 家族、三個基準。結論是 policy 自己看得到的細節幫助不大，看不到的資訊才有用；冗餘文字沒有穩定增益，但訓練時有、部署時拿掉卻會大掉分。用 9B 與 27B planner 的完整輸出訓練，在 RoboMME 七個任務上比只給指令多 15 到 35 點。<a href="https://arxiv.org/abs/2612.23105">arXiv:2612.23105</a></p>
+
+<h3>Web-VLA：用 85K 小時網路影片預訓練 VLA</h3>
+<p>從 150 萬小時的網路影片中，自動篩出 85K 小時帶顯式動作監督的資料做預訓練，再用 egocentric 人類、真機與模擬資料 mid-train。消融指出，以第三人稱為主的網路影片即使疊在大量 egocentric 資料上仍有互補增益。RoboTwin 2.0 C2R 平均成功率 76.22%，真機 OOD 評測勝過 π0.5（摘要未給差距）。<a href="https://arxiv.org/abs/2612.25745">arXiv:2612.25745</a></p>
+
+<h3>LIBERO-Belt：當世界一直在動</h3>
+<p>把 LIBERO 搬上輸送帶：物體或目標容器以受控速度移動，而且 policy 的推論延遲會被算進模擬時間。發現加入第二幀輸入是單一最大改善，計入延遲後模型排名會改變，沒有模型能遠超訓練範圍泛化。作者的 π_Δ（π0.5 加兩個差分影像通道）比雙幀 π0.5 高 13.7 點。<a href="https://arxiv.org/abs/2612.25945">arXiv:2612.25945</a></p>
+
+<h3>SHARP（東大松尾研）：要視角穩健，隨機 homography 就夠了</h3>
+<p>微調 VLA 時對第三人稱影像套隨機 homography，wrist 相機與動作標籤不動，不需要任何視角合成或重建模型。RLBench 平均提升 11.8 點、LIBERO 16.4 點，真機兩個偏移視角平均 12.2 點，效果與高保真視角合成方法相當但便宜得多。一個值得記住的強 baseline。<a href="https://arxiv.org/abs/2612.25825">arXiv:2612.25825</a></p>
+
+<h3>PoseSpecGS（浙大 3DV，崔兆鵬、鮑虎軍）：多模態 Gaussian Splatting</h3>
+<p>讓 Gaussian 共享頻譜特徵，再用每個模態的小型 response operator 渲染出熱像、多光譜等影像；輔助模態相機會對齊到 RGB 的 SfM 骨架，不需已知外參或同步。跨場景預訓練的 operator 甚至能只用 RGB 監督零樣本轉到其他模態。摘要沒給數字。<a href="https://arxiv.org/abs/2612.22300">arXiv:2612.22300</a></p>
+
+<h3>Lorikeet：一個模型做 13 種全景任務</h3>
+<p>直接吃未拼接的雙魚眼輸入（也接受單張 ERP），統一處理拼接、感知、編輯等 13 種全景任務，不用任務專屬 head。視覺任務在 ERP 畫布上以提示引導生成，語言任務在不同球面朝向間保持一致。摘要只說與專門模型「競爭力相當」，將釋出程式碼與資料。<a href="https://arxiv.org/abs/2612.26249">arXiv:2612.26249</a></p>
+
+<h3>Causal PDD（NVIDIA，Arash Vahdat 等）：一階段蒸餾出少步自回歸影片模型</h3>
+<p>同時對齊因果 teacher 的 chunk 軌跡與雙向 teacher 的視窗分佈，省掉第二階段蒸餾；再加一個可學習的 KV 壓縮器與選擇器，壓縮舊幀並取回相關歷史，限制長序列注意力成本。宣稱在 T2V、相機控制 I2V（含回到舊視角）與深度條件 V2V 上都能即時生成並保持長期一致。<a href="https://arxiv.org/abs/2612.27215">arXiv:2612.27215</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>加拿大通過 Bill C-22，Windscribe 宣布撤出</h3>
+<p>根據加拿大公民自由協會（CCLA）的整理，C-22 讓政府可以不經法院授權、甚至秘密地要求通訊軟體、智慧家電、手機等數位服務內建監控能力，並可能要求保存使用者位置、聯絡人與 app 使用紀錄最多六個月。VPN 業者 Windscribe 宣布不配合並退出加拿大。HN 上一則技術性補充值得記：用開源工具正確實作的端對端加密不受影響，受衝擊的是「宣稱有 E2E」的商業 app；另有人反駁「加拿大媒體完全沒報」的說法，CBC 其實有報導。<a href="https://ccla.org/take-action/civil-liberties-alerts/bill-c-22-lawful-access-threatens-your-privacy-and-security/">CCLA 說明</a>｜<a href="https://windscribe.com/blog/windscribe-is-leaving-canada/">Windscribe 公告</a>｜<a href="https://news.ycombinator.com/item?id=50927980">HN 討論</a></p>
+
+<h3>Dirty Wrap：從 v4.20 起每個 Linux kernel 都有的 kTLS 提權</h3>
+<p>CVE-2026-145930 出在 kernel 的 TLS 模組：非特權使用者可以覆寫自己只能讀的檔案的 page cache，公開 exploit 直接改 /bin/su 的 page cache 拿 root，在 v6.5 以後是確定性的。已修在 6.1.195、6.6.165、6.12.122、6.18.68、7.3.9；未更新前可阻止 tls 模組載入，但作者說單純 blacklist 不夠。HN 上有人提醒 Azure 上 mlx5_core 會用到 tls，停掉可能斷網；也有人指出這是邏輯錯誤，換成 Rust 也未必擋得住。跑 GPU 叢集或共用容器的實驗室值得檢查一下。<a href="https://seclists.org/oss-sec/2026/q4/1214">oss-security 公告</a>｜<a href="https://news.ycombinator.com/item?id=50928210">HN 討論</a></p>
+
+<h3>PgBouncer 1.26.2 一次修 10 個 CVE，包括用密碼「md5」登入</h3>
+<p>最荒謬的一個：使用 auth_query 時若查到的密碼是 NULL，1.6.0 到 1.26.1 會把字串 "md5" 存成密碼，於是攻擊者知道角色名稱就能用 "md5" 登入，影響過期或無密碼的角色。另一個也很嚴重：transaction／statement pooling 下，伺服器連線可能在封包中途被釋放，剩下的封包流到另一個 pool，一次合法登入就可能以別的使用者身分在別的資料庫執行 SQL。用 PgBouncer 的服務請盡快升級。<a href="https://www.pgbouncer.org/changelog.html#pgbouncer-126x">Changelog</a>｜<a href="https://news.ycombinator.com/item?id=50928992">HN 討論</a></p>
+
+<h3>Allstate：過去幾週「幾乎持續」被 AI 工具攻擊</h3>
+<p>美國保險公司 Allstate 在 12 月 15 日的公告中說，過去數週遭到設計用來入侵或癱瘓系統的 AI 工具幾乎不間斷地攻擊，部分支援客服的系統輪流中斷；公司退還滯納金、恢復過期保單，尚未確認資料外洩，並表示將倡議 AI 監管。公告沒有說明是哪些工具、規模多大。HN 上有人批評到 SEC 8-K 才揭露，也有人認為「AI 攻擊」的框架模糊了重點：真正的問題是長年累積的資安債，這與昨晚 Krebs 那篇「AI 工具在追討技術債」的觀點一脈相承。<a href="https://www.allstate.com/serviceupdate">Allstate 公告</a>｜<a href="https://news.ycombinator.com/item?id=50921788">HN 討論</a></p>
+
+<h3>Meta 推出 Muse Ember 1.1：每百萬 token 輸入 0.07 美元的多模態小模型</h3>
+<p>Meta 最小的多模態模型（文字、圖、音訊、影片，1M context），定位在大量的 agent 子任務、工具呼叫與文件擷取。比 1.0 全面進步，例如 Terminal-Bench 4.1 從 41.9 到 54.0、OSWorld 2.1 binary 從 33.8 到 39.1；價格是輸入 0.07、輸出 0.35 美元每百萬 token。HN 上 jbellis 實測 Rust 任務，認為它比 1.0 便宜一半但「沒有更聰明」，大約與 Haiku high 相當、便宜 30 倍。若你在做大規模影片或文件標註管線，這類價格值得算一下。<a href="https://dev.meta.ai/models/muse-ember">模型頁面</a>｜<a href="https://news.ycombinator.com/item?id=50925648">HN 討論</a></p>
+
+<h3>Own Your Phone：推動歐盟立法保障解鎖 bootloader</h3>
+<p>由 KDE eco、Murena、/e/ Foundation、Repair Cafe 等支持的運動，正在起草歐洲公民倡議，要求三件事：所有硬體都能無條件解鎖並以自訂金鑰重新上鎖、禁止 Play Integrity 這類封閉的硬體認證擋掉替代系統、保證軟體可維修。理由是銀行、政府與身分 app 越來越依賴硬體認證，等於逼人只能用原廠系統。目前仍在起草，下一步是註冊後收集 100 萬個簽名。<a href="https://www.ownyourphone.org/">官方網站</a>｜<a href="https://news.ycombinator.com/item?id=50925154">HN 討論</a></p>
+
+<h3>2 萬 3 千年前葬在法國的女性，帶有西伯利亞 DNA</h3>
+<p>《Nature》新研究定序了法國西南部 Cuzoul de Vers 出土、約 23,000 年前一名女性的基因組。她的祖源不只來自法國–伊比利避難區，還有很大一部分來自巴爾幹–義大利避難區，並帶有與貝加爾湖附近 Mal'ta 約 24,000 年前個體相近的西伯利亞成分，兩地相距約 6,900 公里。作者推論兩個族群在東歐相遇，後代在冰河最盛期抵達法國；但這支族群似乎沒有延續，此後約一萬年歐洲都找不到類似的西伯利亞祖源。<a href="https://theconversation.com/a-woman-buried-in-france-23-000-years-ago-carried-siberian-dna-revealing-long-distance-contacts-during-the-ice-age-298635">The Conversation</a>｜<a href="https://news.ycombinator.com/item?id=50929378">HN 討論</a></p>
+</article>
+</body>
+</html>

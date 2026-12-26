@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-05（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-05（週六）</h1>
+<p><b>今日導讀</b>：週末 arXiv 不出新列表，今天改從 HF 熱門和前一天的長尾裡挑。三篇深度閱讀剛好都在處理同一件事：怎麼讓大模型「便宜地」跑起來，分別是 few-step 影片擴散蒸餾、world action model 的單次呼叫推論，以及用 test-time training 記憶取代長序列 attention 的駕駛場景重建。新聞這邊，後量子密碼的討論延燒到「NSA 是否早在 2015 年就知道 ECC 的弱點」，另外有 Anthropic 回應 OpenAI 的「以 loss 為節奏限制」提案。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. AnyFlow 2.0（NVIDIA）：讓 trajectory 監督和 distribution matching 作用在同一批 student 狀態上</h3>
+<p><a href="https://arxiv.org/abs/2612.05524">arXiv 2612.05524</a>｜cs.CV｜NVIDIA（Yuchao Gu、Song Han、Han Cai 等）｜HF 38 票</p>
+<p><b>問題</b>：few-step 擴散蒸餾有兩派。trajectory 派（consistency model、MeanFlow、AnyFlow、π-Flow、PDD）模仿 teacher 的速度場，但 4 步的 student 往往擬合不了；distribution 派（DMD、DMD2）畫質好卻容易 mode collapse、多樣性下降。把兩者混在一起的做法（包括前作 AnyFlow）仍然會掉多樣性，作者認為原因是 trajectory 監督只約束「轉移的端點」，而 distribution matching 作用在 student rollout 上，兩個 loss 根本看的是不同狀態。</p>
+<p><b>方法</b>：核心叫 Distributional Trajectory Regression（DTR）。第一，一個 continuous curvature head：每一步 backbone 只算一次，輸出 K 個速度基底，用固定的三角形基函數加權，就能得到區間 [r, t] 內任一查詢時間 q 的速度，積分後也能得到中間狀態；推論時 output projection 可以融合，所以每步成本跟原模型一樣。第二，loss = velocity regression（在 detach 掉的 student 狀態上對齊 frozen teacher 速度）+ λ·DMD 式的 score 差梯度（作用在重新加噪的同一批 query 狀態上）。第三，參數化的 fake score：只在所屬 student 步的噪聲區間 (r, t) 內重新加噪，並以評估時間和來源外插區間為條件，避免不同步驟的外插被混在一起估計。整個蒸餾不需要真實資料，只用 prompt；LoRA rank 256、128 個速度基底、16 張 GB200。</p>
+<p><b>結果</b>：全部都是 4 NFE。Wan2.1-T2V-14B 上 VBench Overall 85.02（AnyFlow 85.06、rCM 84.81、PDD 84.73、50×2 NFE teacher 83.58），V-JEPA 2 L2 多樣性 25.41，高於 rCM 的 22.65 與 AnyFlow 的 22.55；不過 V-JEPA 2 cosine 指標反而比 teacher 低，多樣性結論在不同指標上並不一致。FLUX.1-Dev 上 GenEval 71.06，高於 π-Flow 69.18 與 SMD 70.93。自迴歸 video world model 上 Orbia Overall 在 causal 階段 65.77，比 Causal Forcing 的 62.75 高，經過 bidirectional refinement 後 76.37 對 74.30。fake score 的消融最直觀：全範圍加噪 84.13 → 局部加噪 84.63 → 再加條件 85.02。</p>
+<p><b>限制與疑問</b>：作者自己承認 fake score 要線上訓練，成本比純 velocity regression 高；1 到 2 步的情況沒有系統性研究。另外 VBench 的差距多半在 0.1 到 0.3 之間，在有些設定（H3-T2VA 對 PDMD）甚至輸掉 Overall，真正的賣點是多樣性與 audio-video 對齊。論文也沒有報 wall-clock 加速。</p>
+<p><b>為什麼值得看</b>：「兩個 loss 要看同一批狀態」是一個很乾淨的診斷，對做 world model 蒸餾的人尤其有用：論文直接在 SANA-WM 位姿誤差和 streaming rendering 的 Elo 上都有提升，說明 few-step 化不一定要犧牲可控性。可以延伸的方向是把 curvature head 用在 action expert 的 flow matching 上。</p>
+
+<h3>2. SpecWAM（浙大 × 智元）：用一個 3.3M 參數的草稿頭，讓 world action model 每次只呼叫 teacher 一次</h3>
+<p><a href="https://arxiv.org/abs/2612.05210">arXiv 2612.05210</a>｜cs.RO｜浙江大學、AgiBot、中山大學｜HF 12 票</p>
+<p><b>問題</b>：WAM 是在預訓練 video diffusion backbone 上接一個 flow-matching action expert。在 FastWAM / FasterWAM 這類「先 cache 影片 token 的 KV、再生成動作」的模型裡，action expert 的 10 步去噪佔了大約四分之三的推論時間（FasterWAM 每次請求 306 ms 中的 231 ms）。直接砍到 1 步，FastWAM 在 RoboTwin 2.0 從 91.3% 掉到 69.4%。現有 speculative decoding 把草稿和 teacher 當成二選一：草稿通過就直接執行、沒通過就從純噪聲重來，FLASH 式做法只拿到 72.40%、平均 2.70 次呼叫。</p>
+<p><b>方法</b>：draft-and-correct。草稿是一個 transformer block，從 teacher 最後一個條件層複製初始化，讀 cached KV 一次輸出整段 32 步的動作 chunk；只訓練 3.3M 個 LoRA 參數，訓練不需要跑 teacher（標籤是事先離線生成的），每個 teacher 每個 benchmark 最多 0.53 GPU-hour。推論時把草稿各加噪到 σ=0.2（check）和 σ=0.8（redraw），用一個 batch size 2 的 teacher 呼叫各走一步 Euler 到 σ=0。修正量的 RMS 小於門檻（校準 rollout 的第 75 百分位）就執行輕修正版，否則執行 redraw 版，每次請求固定一次 teacher 呼叫。另外寫了一個 bit-invariant 的執行引擎：把 element-wise 運算融合成 Triton kernel、整個請求錄成 CUDA graph，不改矩陣乘法和精度，輸出和原版逐位元相同。</p>
+<p><b>結果</b>：RoboTwin 2.0（50 個雙臂任務、10,000 集）上，SpecWAM+FasterWAM 平均 93.18%，比 10 步 teacher 的 92.93% 還高一點，對照 RealtimeWAM 的 92.64%；SpecWAM+FastWAM 91.24%，對 teacher 91.30%、1Step-WAM 90.89%、Flash-WAM 90.12%、DMD2 82.94%。H100 延遲從 315.55 ms 降到 16.39 ms，演算法本身 3.02×、執行引擎 6.37×，合計 19.2×。消融裡「通過就直接執行草稿」只有 71.40%，說明那一步輕修正是關鍵。機制分析指出，被拒絕草稿約 99% 的誤差是每個關節的固定偏移和緩慢漂移。</p>
+<p><b>限制與疑問</b>：全部是模擬（RoboTwin、LIBERO、LIBERO-Plus），沒有真機。σ 和門檻是離線掃出來的，換 teacher 或任務是否要重新校準沒有證明。部分 baseline 數字是抄原論文，不是同條件重跑。加速倚賴「batch 2 的呼叫和 batch 1 一樣快」，在大一點的模型或邊緣裝置上不一定成立。</p>
+<p><b>為什麼值得看</b>：「草稿不丟掉，而是當成 teacher 的起點」這個想法很通用，跟 SDEdit 式的部分去噪是同一個直覺，可以直接搬到任何 diffusion policy 上。另外「加速的一半來自工程」也提醒我們，比較 few-step 方法時應該把 kernel fusion 和 CUDA graph 分開報。</p>
+
+<h3>3. TTT-Drive（浙大 × Monash × NTU）：用 test-time training 的快權重當場景記憶，16 秒駕駛片段也能前饋重建</h3>
+<p><a href="https://arxiv.org/abs/2612.04347">arXiv 2612.04347</a>｜cs.CV｜浙江大學（沈春華團隊）、Monash University、Nanyang Technological University｜HF 17 票</p>
+<p><b>問題</b>：feed-forward 的駕駛場景重建要同時吃多相機、長時間的輸入，還要處理車和行人在動。多數方法用全域或大窗口的 cross-view attention，成本隨 token 數平方成長，長片段直接 OOM；逐場景最佳化的方法沒有這個問題，但要花幾分鐘到幾小時。</p>
+<p><b>方法</b>：「local-to-global」。同一時間點的三台前相機先做一次 self-attention，attention 不跨時間，所以時間軸上的成本是線性的。每個時間點的特徵再依序「寫入」一組 TTT 快權重（三個矩陣），寫入是一次可微的前向更新，不是迭代最佳化，並用 5 步 Newton–Schulz 正規化。要渲染的 query ray 只讀記憶不寫入。backbone 是 24 層、寬 768，從 tttLRM 初始化。動態物體的處理很樸素：每個物體一個追蹤 ID、影像上的 box 和世界座標的平移速度（不估旋轉），box 內像素產生的 Gaussian 標成動態，渲染時刻 t 時依 v·(t−τ) 平移。速度可以來自資料集標註，或用 YOLO11x + RAFT 自己估。loss 包含對動態區域加權 6 倍的 photometric、VGG 感知、Depth Anything V2 的相對深度監督、跨幀 warp 等。</p>
+<p><b>結果</b>：nuScenes 全畫面 PSNR，2 秒 12 張輸入時 26.22（估計的物體資訊）/ 26.44（標註），對照 STORM 21.22、DGGT 20.24；拉到 16 秒 96 張時仍有 24.13 / 24.63，DGGT 18.98，tttLRM 只剩 9.11，STORM 和 AnySplat 直接 OOM。只在 nuScenes 訓練、zero-shot 到 Waymo 有 25.87，比用 Waymo 訓練的 STORM 23.16 還高；Argoverse 2 上 23.26 對 17.58。8 秒片段每張輸出 20.6 ms、峰值 25.0 GB，DGGT 是 120.7 ms、38.7 GB。消融中拿掉 scene memory 掉最多（24.63 → 21.13）。</p>
+<p><b>限制與疑問</b>：作者承認很小或被遮擋的動態物體仍然難，定位錯了幾何就會糊進背景。運動模型只有平移，轉彎車或行人四肢都不在模型內。另外 baseline 幾乎都是為短片段或靜態場景設計的，16 秒的大幅領先有一部分是「別人根本沒打算處理這麼長」；論文也沒有報深度或幾何精度。</p>
+<p><b>為什麼值得看</b>：TTT 層在 LRM 系列已經出現過，但這篇示範了它在「長時間、多相機、有動態」的設定下真的能取代 attention，而且 zero-shot 跨資料集很穩。對做 4D 重建或 driving simulator 的人，可以試著把簡單的平移速度換成 SE(3) 或 tracking 軌跡，或把同一個記憶結構接到 world model 當場景狀態。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>USDCraft v2：會自己累積修 bug 經驗的物理資產生成 agent</h3>
+<p><a href="https://arxiv.org/abs/2612.03411">arXiv 2612.03411</a>（HF 頁面標註 NVIDIA，37 票）用 coding agent 寫出可執行的物件程式，每個部件標成剛體、桿、殼或體積，再用 coupling 連起來。每次模擬失敗的修法都會沉澱成規則（解算器參數穩定性、物理編輯的靜態檢查、模擬內驗證），讓之後的物件受惠。作者另外提出 DailyAct benchmark，並宣稱用生成的可變形物體訓練出的 policy 能轉移到真機。</p>
+
+<h3>EviPilot：不跑模擬器，只用固定影像加程式工具做 post-training，就能轉移到具身任務</h3>
+<p><a href="https://arxiv.org/abs/2612.05163">arXiv 2612.05163</a>（HF 標註 xpeng-robotics，38 票）給 VLM 一個持續存在的 Python 工作區，可以呼叫感知工具、對結果做計算、重複使用中間值，再用 SFT 加上可驗證答案的 RL 訓練。訓練期間沒有任何模擬器 rollout，但策略能轉移到 VIGIL 和 EmbodiedBench，並在 12 個視覺 benchmark 上勝過基礎 VLM。</p>
+
+<h3>Rethinking Active Perception with Passive VLMs（POSTECH）：凍結的 VLM 自己就會決定往哪看</h3>
+<p><a href="https://arxiv.org/abs/2612.03306">arXiv 2612.03306</a> 不做任何訓練，讓 VLM 說出需要什麼證據、預測某個動作會看到什麼、看完再檢討。在 ESI-Bench 的 2,420 題上，Qwen3.8-27B 離「給它完整視角」的準確率只差 0.7 分，在新場景比五個探索 baseline 中最強的高 11.2 分；在真實行動機械臂上 160 題答對 66.9%，只看初始視角是 24.4%，人工拍的最佳視角是 71.9%。</p>
+
+<h3>InSync（UC Berkeley，Trevor Darrell 團隊）：讓 VLM planner 記得 controller 實際做了什麼</h3>
+<p><a href="https://arxiv.org/abs/2612.04415">arXiv 2612.04415</a> 把 GRPO 延伸成在每個動作前後都由 world-state verifier 給回饋，檢查計畫有沒有考慮預期變化、有沒有根據實際結果調整。verifier 只在訓練時使用，推論不需要特權狀態。在 EB-ALFRED、RoboLab-120、EB-Habitat 上提升成功率，也能換不同的低階 policy。</p>
+
+<h3>WorldPrism：用雙向的幾何—光流驗證當 RL 獎勵，提升 video world model 的 3D 一致性</h3>
+<p><a href="https://arxiv.org/abs/2612.04777">arXiv 2612.04777</a> 不改架構，只做 RL post-training。獎勵從兩個方向檢查：把 2D 光流抬到 3D，以及把重建的 3D 幾何投影回 2D 對應點；作者認為單向的 2D 評估有盲點，並加上局部與長程兩種時間尺度的評估。</p>
+
+<h3>AnySpaceTime：一個 feed-forward 模型處理單眼、同步多視角、非同步多視角的時空新視角合成</h3>
+<p><a href="https://arxiv.org/abs/2612.04781">arXiv 2612.04781</a> 保留預訓練的靜態 latent NVS backbone，只加一個輕量 motion branch，把 latent 殘差分解成共享的運動基底和各來源的係數，再用 LoRA 解碼。只用 RGB 監督，不需要固定相機配置或同步幀，作者宣稱一個模型在三種擷取設定上都勝過動態 NVS baseline，而且靜態品質不掉。</p>
+
+<h3>BLIP-3D（Silvio Savarese、Georgia Gkioxari、Ranjay Krishna 等）：完全開放的 text/image-to-3D 配方與資料</h3>
+<p><a href="https://arxiv.org/abs/2612.04855">arXiv 2612.04855</a> 釋出約 64.6 萬個過濾並標註的 Sketchfab / Software Heritage 資產和約 48.2 萬個合成資產，以及權重和程式碼。分析發現 dense 視覺特徵主要改善幾何，vision-language 特徵主要改善材質和組合理解；cascade 和 fused 架構表現差不多。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>後量子密碼後續：「NSA 是不是 2015 年就知道 ECC 有弱點？」</h3>
+<p>一篇<a href="https://an.dywa.ng/ecc.html">部落格文章</a>主張，NSA 近日說的「最新發現」其實是 2015 年就掌握的 ECC 攻擊，證據全是間接的：2015 年 CNSA 1.0 要求橢圓曲線用 P-384（192-bit），RSA 卻只要 3072-bit（128-bit）；P-256 從清單上消失；NSA 當年建議廠商不要大舉投資轉向 ECC；以及 NSA、GCHQ 反對 hybrid 方案。作者自己反覆強調這是猜測，並提到 Menezes 也有類似懷疑。<a href="https://news.ycombinator.com/item?id=50762585">HN 討論</a>（545 分）大多不買單：有人估算 Bernstein–Lange 式攻擊的預計算要約 2^170 次運算、查找表約 2^90 bits，也有人指出 P-256 本來就是 128-bit 安全等級，「從 256 掉到 85」的說法本身就混淆了。</p>
+
+<h3>Anthropic 回應 OpenAI：只用 pretraining loss 當「節奏限制」不夠</h3>
+<p>OpenAI 首席科學家 Jakub Pachocki 提議各家實驗室以 pretraining loss 設共同上限，監控能力達標前不越線。Jared Kaplan 在 <a href="https://www.anthropic.com/research/measuring-capabilities-pacing-frontier">Anthropic 的回應</a>中公開了自家 loss 曲線，並舉例 loss 會漏掉 RL 的進步：Claude 3.5、3.6、3.7 Sonnet 的 loss 幾乎相同，內部能力指數 AECI 卻是 130、133、140；OpenAI 的 GPT-4o 和 o1 loss 都約 0.904，AECI 卻從 127 跳到 142.5。他主張改用多指標（整體能力指數、逃避監控的評估、AI 加速 AI 研究的程度）並配獨立評估者，也支持「新模型先部署一段時間才能拿來做下一代研發」的延遲機制。文中還提到只卡 pretraining 可能把大家推向更多 RL，而他認為 pretraining 相對安全。<a href="https://news.ycombinator.com/item?id=50765700">HN 討論</a></p>
+
+<h3>OpenVolCap：用 Raspberry Pi 自組的開源 volumetric capture</h3>
+<p>RIT 動態影像科學學程的 <a href="https://ritmps.github.io/chumps/">畢業專題</a>：每台相機是 Raspberry Pi 5 加 PoE hat 裝在 3D 列印外殼裡，可設成單眼、立體或 RGB-D，示範是 8 台，以 24 或 30 fps 經 PoE 同步。校正用 AprilTag 而不是 COLMAP，所以稀疏相機陣列也能逐幀校正；初始點雲來自立體投影加 voxel carving，之後可以接 Gaussian splatting 或 NeRF，一鍵輸出 Postshot 和 Instant NGP 資料集，還附 Blender 預覽場景，MIT 授權。對想自己蒐 4D 人體資料的實驗室是很實際的起點。<a href="https://news.ycombinator.com/item?id=50764457">HN 討論</a></p>
+
+<h3>Intellectual Debt：生成式 AI 時代的「知識債」</h3>
+<p>University College Cork 的 James O'Sullivan 在 <a href="https://www.noemamag.com/intellectual-debt-after-generative-ai/">Noema</a> 把 technical debt 的概念延伸成：大家接受並採用自己並不理解的模型輸出，這筆債最後會由依賴這些成果的人來還。他引用 METR 的研究（資深工程師以為 AI 讓自己更快，實際更慢）、土耳其高中生用 ChatGPT 練習分數高但正式考試較差、以及 Lancet 上醫師用過 AI 偵測後自己找腺瘤的能力下降。結論是署名的人要能解釋和辯護內容，機構也要保留讓新人培養專業的機會。<a href="https://news.ycombinator.com/item?id=50757517">HN 討論</a>（359 分、285 則留言）</p>
+
+<h3>LEST：在原生 Commodore 64 上跑的第一人稱 3D 遊戲，用 Claude Code 寫的組合語言</h3>
+<p><a href="https://github.com/needlestack/lest-c64">LEST</a> 有十關，作者 Jonathan Field 註明是和 Claude Code 一起寫的。技術上很有意思：用字元模式而不是 bitmap 當 framebuffer，字元集從取樣的渲染畫面建出來；場景上下對稱所以只算上半；ray casting 重用上一幀的提示、只對角落做二分搜尋；實體用硬體 sprite 並以預算好的區域做剔除。連 6502 組譯器和磁碟映像寫入器都是自己用 JavaScript 寫的，會在建置時檢查記憶體重疊和不可達的程式碼。<a href="https://news.ycombinator.com/item?id=50765708">HN 討論</a></p>
+
+<h3>Weavon：用 Rust 重寫的 Pandoc 相容轉換器，內建不需要 TeX 的 PDF 引擎</h3>
+<p><a href="https://github.com/weavon/weavon">Weavon</a> 宣稱在自己的 65,937 個相容性測試中通過 99.93%，Pandoc 3.13 官方測試 2,231 個中通過 2,228 個；二進位約 9.26 MB，1 MB 輸入比 Pandoc 快 15.3 到 49.7 倍。--pdf-engine=embedded 直接從文件樹寫出 PDF 1.7，TikZ 之類仍要外部引擎。作者坦白大量使用 AI coding 工具，因此不宣稱是嚴格的 clean-room 實作，只說 repo 裡沒有 Pandoc 原始碼，開發時把 Pandoc 當黑盒子 oracle。對常用 Pandoc 轉論文筆記的人值得試試。<a href="https://news.ycombinator.com/item?id=50762625">HN 討論</a></p>
+</article>
+</body>
+</html>

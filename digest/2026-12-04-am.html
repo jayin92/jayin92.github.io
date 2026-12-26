@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-04（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-04（週五）</h1>
+<p><b>今日導讀</b>：今天的主軸是「記憶與表示法」。一篇把人類第一人稱影片直接變成跨機器人 world model 的 action–contact 介面，一篇把影像 codec 的「只存預測不到的部分」搬進 video model 的長期記憶，還有一篇證明 feed-forward 3D 重建其實沒用好輸入裡現成的像素細節。新聞面則是開放權重模型連發（歐洲的 Prelude 9B、MiniMax M4），以及後量子密碼這週的後續：Cloudflare 把全面 PQ 的期限提前到 2027。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. RobotZero（UMD）：只用人類第一人稱影片 post-train，就能預測五種機器人的未來畫面和接觸</h3>
+<p><a href="https://arxiv.org/abs/2612.03019">arXiv:2612.03019</a> · cs.RO · University of Maryland, College Park（Jia-Bin Huang、Yiannis Aloimonos 等）</p>
+<p><b>問題</b>：robot world model 通常綁在特定機器人的 action space（關節角、末端位姿）和該機器人的資料上，換一台就得重收資料。人類 egocentric 影片的場景、抓法、失誤與修正都比實驗室 teleop 資料豐富，但人手和夾爪的「動作」長得完全不一樣。作者的出發點是：人類只是眾多 embodiment 中的一種，只要觀測、動作和接觸都用同一種表示，人類資料就能直接教會機器人的 world model。</p>
+<p><b>方法</b>：動作用 <b>Visual Geometry Action（VGA）</b> 表示：把執行者身體表面的 surface normal 在觀測相機座標系下渲染成三通道影像，背景為黑。人手用追蹤到的 hand mesh 產生，機器人則用 URDF 加 forward kinematics 產生，兩者是同一種 pixel-aligned 條件。另外輸入相機的 6DoF 軌跡，處理第一人稱視角的移動。接觸用 <b>Visual Contact Field（VCF）</b> 表示，是投影到影像上的物體表面接觸區域，不依賴手指編號或感測器配置。模型以 Cosmos3-Nano（DiT 影片擴散模型）為底，RGB 與 VGA 共用凍結的 VAE encoder，和相機 token 串成同一個序列；loss 是未來 RGB latent 的 rectified-flow loss 加上 VCF 的加權 BCE。VCF 只是從 video token 特徵做一個線性 readout，不另外加 contact token，也不吃歷史接觸。訓練資料只有 HOT3D 人類互動資料，在兩張 H200 上訓練 20,000 步，約 1.5 天；機器人資料完全只用於評測。</p>
+<p><b>結果</b>：評測涵蓋五種 embodiment、500 條軌跡：DROID（Franka+Robotiq）、HRDexDB（xArm6+Robotiq）、自錄的 Franka 三指夾爪、Xp-Teleop（G1+Inspire 手）、T-Rex（Vega-1+Sharpa Wave 手）。和 DreamDojo-14B、Ctrl-World、MVA、OSCAR、Cosmos3-Nano 等十個 baseline 比，20 個資料集×指標組合中拿下 18 個第一，例外是真機資料的 FVD（321，DreamDojo-14B 是 251）和 Xp-Teleop 的控制 IoU。以 DROID 為例，PSNR 24.3、LPIPS 0.078、FVD 126，Ctrl-World 是 22.1／0.252／230。接觸預測上，人手資料的 contact IoU 0.406，EgoHOS 和 Hands23 都在 0.15 左右；三種機器人上的接觸時機也都贏過 RoboInter-VLM，即使後者看的是真實未來影片。Ablation 中把 VGA 換成手部骨架或 3D tracks，夾爪組的 PSNR 從 22.6 掉到 20.6／21.1，控制 IoU 從 0.86 掉到 0.74／0.78。</p>
+<p><b>限制與疑問</b>：VGA 只描述相機視野內的身體，視野外的動作無法作為條件。surface normal 也不含質量、摩擦、柔順度與接觸力，所以模型學到的是「視覺後果的分布」，不是物理求解。評測使用的是實際量到的未來身體運動；如果改用 nominal command，碰撞或控制器介入後兩者會分歧。policy ranking 與 best-of-N 選擇用的是 GPT-6 當 judge，結果多少受 judge 品質影響，作者也承認候選越多不一定越好。</p>
+<p><b>為什麼值得看</b>：「用渲染出的身體幾何當 action」這個介面很乾淨，換機器人只要有 URDF 就行，跟 Masked Visual Actions 是同一條路線，但只用人類資料就做到。對做 cross-embodiment 或 human-to-robot 的人，值得試試把 VGA 接到自己的 WAM 上，或者把 VCF readout 當成接觸感知的便宜替代品。另一個方向是把視野外動作的問題，用多相機或 proprioception token 補上。</p>
+
+<h3>2. CodecMem（NVIDIA × Stanford）：把 H.264 的思路搬進 video model，只記住「預測不到的部分」</h3>
+<p><a href="https://arxiv.org/abs/2612.04174">arXiv:2612.04174</a> · cs.CV · NVIDIA、Stanford University（Gordon Wetzstein 等）</p>
+<p><b>問題</b>：長影片生成、world model 和 WAM 都需要很長的視覺記憶，但 dense attention 的成本隨幀數線性成長。作者舉例，33B 的影片模型要對一分鐘的歷史做 dense attention，需要 334 GiB 的 KV cache。現有做法大多截斷或壓成固定大小（不完整、不自適應），檢索法則只看被挑中的少數幀。作者要求記憶同時做到三件事：fast、adaptive、complete。</p>
+<p><b>方法</b>：一個線上、motion-compensated 的 <b>tubelet codec</b>。每個時間窗先用現成的 optical flow，把 codec 自己對前一幀的重建 warp 過來當預測，再用貪婪法挑出最能修正預測誤差的 tubelet，最多 K 個。tubelet 的空間大小有 32、64、128、256 像素四種尺度，但都縮成 32×32，所以每個成本一樣：大塊用來記錄整片一起變化的背景，小塊保留局部細節。預測 PSNR 已經超過門檻 γ 的區域直接跳過，靜止畫面幾乎不花 token。挑完之後 closed-loop 重建，作為下一窗的參考。關鍵的設計決定是不存 motion vector 和 residual，只存 RGB tubelet，因為 tubelet 本身就對應 VAE latent 的一塊區域，video model 可以直接吃。模型的 context 是 attention sink、所有過去 chunk 的 codec memory，再加上最近一個完整的 chunk；每個 token 有 scale embedding 和 mixed-resolution RoPE，告訴模型它的大小與位置。codec 用 CUDA 實作，速度超過 100 fps。</p>
+<p><b>結果</b>：作者建了一個長達 60 秒 context 的 benchmark，三個任務分別測 retrieval（60 秒中找回帶浮水印的 4 秒片段）、tracking（杯子猜球）和 spatial memory（Isekai3D 場景的重訪 novel view synthesis）。他們把 12 個記憶方法全部移植到同一個 Wan2.1-1.3B backbone，用相同的資料和記憶預算訓練。CodecMem 平均排名第一，是唯一在每個指標都進前三的方法；推論 FLOPs 比 dense attention 少 18 倍，而且在超出訓練長度的 tracking 上贏過 dense attention。在 RoboMME 上，把 codec memory 加到 Cosmos 3 Nano policy，平均成功率 71.3%，對比 RTP 48.6%、LingBot-VA 40.4%、同一 policy 改用 32 張 keyframe 的 28.8%；Counting 子項是 88.5%。in-context 推箱任務中與 dense memory 打平，推論 FLOPs 少 4.7 倍。few-step 蒸餾後的 VBench Total 84.43，略高於 Causal Forcing 的 84.04，但 Semantic 分數排第三。</p>
+<p><b>限制與疑問</b>：codec 只對前一窗做預測，所以離開畫面又回來的內容會被重複儲存，來回掃同一個場景是明顯的失敗案例。tubelet 選擇是貪婪的、由像素誤差驅動，與任務無關。長影片實驗中，文字對齊分數是三種變體中最低的。benchmark 是作者自建的，任務也偏向合成資料。</p>
+<p><b>為什麼值得看</b>：這是少數把「記憶要自適應」講清楚又做出來的工作，而且 tubelet 直接落在 VAE latent 空間，幾乎可以接到任何 DiT 影片模型上。對 world model 與 WAM 的研究者，可以思考把 codec 的參考幀從「前一窗」換成 3D 場景表示（例如 Gaussian 或 point cloud），解決重訪重複儲存的問題，這正好和 3D-aware memory 的路線接起來。</p>
+
+<h3>3. PVGT：feed-forward 3D 重建沒用好輸入裡現成的像素細節，不加 token 也能補回來</h3>
+<p><a href="https://arxiv.org/abs/2612.03790">arXiv:2612.03790</a> · cs.CV · ShanghaiTech University、JD Joy Future Academy、Nankai University、Beihang University</p>
+<p><b>問題</b>：VGGT 系列把每個 16×16 patch 壓成一個 token 做跨視角 attention，結果是細部幾何不準，例如十個視角看同一面牆，重建出好幾層錯開的牆面。作者先做兩個診斷實驗，對象是官方的 VGGT-Ω。第一，把 224 的輸入用 bicubic 放大到 512，邊界深度誤差（AbsRel）在 MVS-Synth、BlendedMVS、TartanAir 分別降 36.2%、27.6%、23.4%；插值並沒有新增任何資訊，代表 patch 層級的計算沒用好已有的像素線索。第二，仿照 LoFTR／RoMa 的 coarse-to-fine 方式在中間層精修對應點再注入回去，並沒有穩定的幫助；即使用 GT 監督讓 2D 匹配誤差降 33.8%，仍有 68.5% 的驗證對深度反而變差。結論是：中間層的對應點準確度不等於最終幾何準確度。</p>
+<p><b>方法</b>：加一條全解析度的 pixel stream。三層 3×3 卷積產生 32 維像素特徵，加上 patch 內的 sinusoidal 位置編碼，在 encoder 的第 5、12、18、24 層與 DINOv3 patch token 做小型的 local attention 交換。關鍵在 aggregator：把每個 patch 的像素切成 4×4 個 sub-patch cell，正好對上 16 個 attention head，每個 cell 綁定一個 head。cell 透過 zero-init 的殘差去調變該 head 的 Q、K、V，影響這個 head 在其他視角要看哪裡、要聚合什麼；head 的輸出再寫回 cell，讓它在後續層持續累積跨視角資訊。這個雙向交換只放在最後 11 個 global 層。另外加一個權重 0.025 的局部 window matching 輔助 loss。整體只多 9.52M 參數，佔原模型 1.14B 的 0.8%，global token 數不變。</p>
+<p><b>結果</b>：在 VGGT-Ω 的六資料集套件（7 Scenes、NRGBD、ETH3D、DyCheck、Sintel、TUM-Dyn）上全部進步，mean pose AUC@3° 從 46.5 升到 51.5，ETH3D 單項多 10.8 點；mean depth AbsRel 從 0.063 降到 0.037。作者也拿相同資料和排程 fine-tune 出 VGGT-Ω-FT 當對照組，它其實比原版還差，排除了「只是多訓練」的解釋。DA3 benchmark 上，HiRoom 的 AUC@3° 從 76.4 升到 91.3，但 7 Scenes 略降、ETH3D 的 F1 也較低（74.5 對 76.5）。同樣設計移植到 DA3-Giant，mean AUC@3° 從 45.9 升到 48.8。和「把輸入放大到 480」比，兩者延遲相近，PVGT 的 AUC@3° 是 48.0，放大版是 43.2 到 44.3。</p>
+<p><b>限制與疑問</b>：四視角時延遲增加 25%，十視角時增加 42%，主要來自 encoder 的 pixel stream。作者自己的資料清理比 VGGT-Ω 原作者簡單，所以單純 fine-tune 反而退步；跨領域泛化是否也會變好仍是未知數。</p>
+<p><b>為什麼值得看</b>：「每個 attention head 綁一個 sub-patch 區域」是很便宜、可以直接移植的 trick，對所有 ViT 式的 dense prediction（深度、flow、pointmap，甚至 feed-forward 3DGS）都值得一試。診斷實驗本身也很有價值：它說明在這類模型裡顯式注入 matching 沒什麼用，不如讓細節全程參與 attention。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Neso：用 RL 把 LLM 訓練成直接下末端指令的 robot-use agent</h3>
+<p>4B 與 27B 兩個開放權重模型，從指令、影像和機器人狀態直接輸出 end-effector 指令，完全不用專家示範，只在 LIBERO-Spatial 模擬中用 RL 訓練（樹狀 curriculum、可驗證的任務進度、分階段 context annealing）。27B 的成功率從 0.2% 拉到 70.6%，蒸餾後的 4B 還有 71.6%；只在單臂 Franka 上訓練，零樣本到 RoboDojo 雙臂取物有 60%，四個沒看過的真機任務成功 12/40。<a href="https://arxiv.org/abs/2612.02557">arXiv:2612.02557</a></p>
+
+<h3>DiffusionPOND：只靠 distribution matching 做 few-step 擴散模型的線上 RL</h3>
+<p>不需要 teacher、reward 梯度或 policy likelihood：用黑盒 reward 把 rollout 分成正負兩群，讓「線上分布與負分布的混合」去匹配正分布。在 Wan2.1 1.3B、NFE=4 的 text-to-video RL 中 VBench 達 84.25，勝過多步與少步 baseline；擴展到 14B 時，Gemini 評分比 50 步原模型高 10.9%，也能直接強化 autoregressive 影片模型。HF 今日 61 票。<a href="https://arxiv.org/abs/2612.03900">arXiv:2612.03900</a></p>
+
+<h3>Vistral：用第三人稱影片的 3D 點雲，把第一人稱影片生成「釘」在真實場景上</h3>
+<p>把 exocentric 影片抬升成快取的點雲，每個 chunk 重新渲染到目標 egocentric 視角，注入凍結的 autoregressive 影片擴散模型的 history 路徑，因此 grounding 訊號不依賴已生成的歷史。Ego-Exo4D 上 30 秒 rollout 的 FID 從 102.3（EgoX）降到 69.2；在單張 H100 上 1.7 分鐘生成 30 秒。<a href="https://arxiv.org/abs/2612.03175">arXiv:2612.03175</a></p>
+
+<h3>Complete3D：同時做重建與補全，而且不改動有觀測到的幾何</h3>
+<p>從掃描或影像預測的點雲出發，明確區分「看到的表面、看到的空間、未知區域」，用 decoded-space preservation loss 鎖住有觀測的部分，再用 privileged teacher-student 在稀疏的真實掃描上訓練。相較 GenRecon，觀測區的 Chamfer 距離在 ScanNet++ 降 22.6%、Replica 降 44.4%，補全出的場景可直接拿來做 point-goal navigation。作者包含 James Rehg。<a href="https://arxiv.org/abs/2612.03578">arXiv:2612.03578</a></p>
+
+<h3>PhysVideo：會自己量測物理量的影片生成 agent</h3>
+<p>先模擬，再讓生成器渲染，接著從生成的影片量出加速度、週期與反彈比，和自己的模擬比對；程式錯了就重新模擬，畫面跑掉就多呼叫一次生成器，每支影片附上一張「物理帳單」。在 600 題剛體任務的 PhysSpec 封存集上通過率 86.3%（嚴格驗證 55.7%），純 text-to-video 加 VLM 挑八選一只有 1.6%。<a href="https://arxiv.org/abs/2612.03471">arXiv:2612.03471</a></p>
+
+<h3>AnyH：一個 action-chunking policy，執行長度可以在執行期隨意指定</h3>
+<p>把 execution horizon 變成 runtime 指令，範圍是 2 到 H_max 的任意整數，連訓練沒見過的長度也行，搭配單步 flow-map 生成。套在 A2A、Consistency Policy 和 π0.5 上都追平或超越逐長度分別訓練的 specialist，比十步 flow 取樣快 11 到 12 倍，Franka 真機在注入推論延遲下 60 次成功 59 次。<a href="https://arxiv.org/abs/2612.04360">arXiv:2612.04360</a></p>
+
+<h3>SnapAct：讓 VLA 記得「看過什麼」也記得「做過什麼」</h3>
+<p>每次 policy 呼叫存一張 snapshot 當視覺錨點，並用自監督重建把兩次呼叫之間執行的動作壓成一個 action token，每個 token 都能解碼回動作。在兩個長時序記憶 benchmark 上表現強，計算量比 SOTA 記憶方法少最多 12.8 倍、儲存少 49 倍。作者包含王鈺強（Yu-Chiang Frank Wang）團隊。<a href="https://arxiv.org/abs/2612.03522">arXiv:2612.03522</a></p>
+
+<h3>Behavioral Hijacking：只改初始觀測一點點，就能讓 world model 演出攻擊者指定的行為</h3>
+<p>SPiCA 是兩階段攻擊：先對齊語意回應與 denoiser 預測，再合成對抗輸入，模型權重與指令都不動。在 ViDAR 上的 targeted success 為 76.9%，比最強 baseline 高 41 個百分點；接上逆動力學模型在模擬中執行仍有 71.8%。不過攻擊對再訓練過的衍生模型轉移性弱，縮放輸入也能壓制。提醒大家初始觀測是 world model 的安全邊界。<a href="https://arxiv.org/abs/2612.04135">arXiv:2612.04135</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Prelude 9B：OpenEuroLLM 第一個「從頭到尾都開放」的模型</h3>
+<p>歐盟資助的 OpenEuroLLM 聯盟釋出 Prelude 9B base model，以 Apache 2.0 公開權重、pre/post-anneal 與中間 checkpoint、訓練資料、程式碼、W&amp;B log 和評測。架構基本照抄 Qwen 3（36 層 dense），在 CINECA 的 Leonardo 超級電腦上用 1,024 張 GPU 訓練約 10T token，自訓 256k tokenizer，資料涵蓋 35 種語言，其中 80% 是英文、數學與程式。它沒有 instruction tuning，instruct 版要再等幾週。<a href="https://openeurollm.eu/blog/prelude-announcement">公告</a> · <a href="https://news.ycombinator.com/item?id=50749376">HN 討論</a>。HN 上普遍稱讚這才配叫「open」，但也有人吐槽 2.5 年後還拿 Llama 3.1 8B 來比，是個奇怪的選擇。</p>
+
+<h3>MiniMax M4：2.74T 參數、66B active，宣稱在 Ascend 上比 GB300 跑得更有效率</h3>
+<p>MiniMax 公布 M4 技術報告（權重「即將釋出」）：原生多模態 MoE，總參數 2.74T、每 token 啟用 66B，context 1M。重點在系統協同設計：MiniMax Sparse Attention 2 搭配 MFlashKV，讓 KV cache 可以直接 offload 到 SSD；RL 階段先在多個叢集平行訓練各領域的專家模型，再用 multi-teacher on-policy distillation 合併成單一模型。他們宣稱在華為 Ascend 950DT 上的吞吐和延遲優於許多在 GB300 上跑的較小開放模型。<a href="https://github.com/MiniMax-AI/MiniMax-M4">GitHub</a> · <a href="https://news.ycombinator.com/item?id=50747624">HN 討論</a>。HN 有人認為多數廠商都卡在同一檔次，真正下一級只有三家美國實驗室；也有人對國產晶片上的服務效率感到驚訝。</p>
+
+<h3>後量子密碼後續：Cloudflare 把「全面 PQ」從 2029 提前到 2027，Tailscale 上線 hybrid 握手</h3>
+<p>延續本週 NSA 的警告，Cloudflare 宣布全部產品與內部基礎設施在 2027 年完成後量子化。他們說明加密（防 harvest-now-decrypt-later）早就先做了，目前 73% 的瀏覽器連線已是 PQ 加密；但「AI 加速的研究」讓身分驗證也不能再等，所以加速推動 Merkle Tree Certificates，預計 2027 Q1 能簽發 PQ MTC 憑證，Q2 讓 TLS、SSH 和 JWT 全面支援。Tailscale 的 v1.106 則在 WireGuard 握手中加入 ephemeral ML-KEM-768，兩端都是新版才會啟用，要同時破解兩者才能還原金鑰。<a href="https://blog.cloudflare.com/project-quantum-leap/">Cloudflare</a> · <a href="https://tailscale.com/blog/pqc-key-exchange">Tailscale</a> · <a href="https://news.ycombinator.com/item?id=50744609">HN：Cloudflare</a> · <a href="https://news.ycombinator.com/item?id=50750276">HN：Tailscale</a>。HN 最高票的擔憂是集中化：當同一家公司同時管你的憑證、DNS 和流量時，它本身就是最大的風險。</p>
+
+<h3>把「腦內默念的句子」接進 Qwen 的第 18 層</h3>
+<p>RuxyTrace 用一篇 2025 年 Cell 研究的公開資料（植入語言區電極的癱瘓受試者默念由 50 個常用字組成的句子），訓練一個不到 Qwen 1% 大小的 adapter（RNN encoder 加 cross-attention projector），把腦訊號轉成 40 個向量注入 Qwen2.5-7B 的第 18 層，Qwen 本身不改。100 筆測試中有 21 筆逐字還原，另有 23 筆只差一個字；換成別人的錄音則是 0 筆。有趣的發現是：要讓模型做四選一的語意判斷，必須先用 CoT 把句子寫出來才有 62%，否則只有 25%，跟亂猜一樣。作者在不用腦資料的實驗中也看到同樣現象：把狀態注入深層之後，模型只剩幾層可用，要把文字寫出來再從第 0 層讀一次才答得出來。<a href="https://ruxytrace.com/research/thought-transfer/">文章</a> · <a href="https://news.ycombinator.com/item?id=50745210">HN 討論</a>。HN 對標題「transferring thoughts」頗不買帳，也有人質疑 adapter 本來就是被訓練來產生目標輸出所需的 latent，新意有限。</p>
+
+<h3>Mistral Crashtral：預測整車正面碰撞的物理 foundation model</h3>
+<p>Mistral 的第一個物理模型，用 8 款車、超過 40,000 次有限元碰撞模擬預訓練。架構把百萬節點的網格依 patch、零件與焊點／接頭組成幾千個 token，再由多層 decoder 輸出零件運動、元素應力應變和節點位移。1.5B 版本的單一模型比八個同算力的單車 specialist 更準（位移好 2.7%、塑性應變好 4.8%），也觀察到類似 LLM 的 scaling law。遷移到沒看過的卡車只需 44 次模擬（單車預訓練要 108 次），換到更細的網格則少 18 倍資料。權重預計 2027 年 1 月釋出。<a href="https://mistral.ai/news/mistral-crash-dynamics/">公告</a> · <a href="https://news.ycombinator.com/item?id=50745806">HN 討論</a>。這篇論文今天也出現在 HF Daily Papers（arXiv:2612.04257）。</p>
+
+<h3>FLUX 3.1 Image：3 秒生成或編輯一張圖</h3>
+<p>Black Forest Labs 推出 FLUX 3.1：1MP 約 3 秒、16MP 不到 15 秒，第三方 Elo 排名比 FLUX 3 上升 14 名，並宣稱勝過 Nano Banana 2.1。新增 mask 編輯、hex 色碼指定、bounding box 擺放和多參考圖一致性。fast 模式每張 1MP 圖 0.015 美元，quality 模式 0.030 美元，企業可以授權權重自行 fine-tune。<a href="https://bfl.ai/blog/flux-3-1">公告</a> · <a href="https://news.ycombinator.com/item?id=50750293">HN 討論</a></p>
+
+<h3>輕鬆一下：只看下棋的時間，就能認出是哪位棋士</h3>
+<p>Andrew Healey 用小型 transformer 做棋手的「指紋」：從 Chess.com 的 1,490 名頭銜棋手中，用 20 盤 3 分鐘快棋辨識身分，只看思考時間就有 34.1%，只看棋步 51.5%，兩者合併 75.5%。打亂時間順序後準確率從 23.4% 掉到 9.9%，代表「順序」本身就是訊號；開局後棋步的訊號急速消失，時鐘訊號卻衰減得很慢。另一個發現是 tilt：輸棋後，下一盤的時鐘特徵比較不像本人，但棋步本身沒變。作者也詳細說明了自己如何避免 data leakage，例如隨機切分會把同一晚的對局放到兩邊，讓準確率虛高（90% 對 73%），值得做 re-ID 的人參考。<a href="https://healeycodes.com/fingerprinting-chess-players-by-their-move-timings">文章</a> · <a href="https://news.ycombinator.com/item?id=50747426">HN 討論</a></p>
+</article>
+</body>
+</html>

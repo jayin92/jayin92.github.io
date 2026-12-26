@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-20（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-20（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新列表，這份晚報回頭從週五的 cs.CV/cs.RO 裡挑出前幾份還沒讀到的好東西。主線是「一個模型同時當兩種世界模型」：SeeMo 讓影片生成器和動作生成器互相當條件，DualWM 讓同一個 video diffusion 網路既能生成影片、又能在第一步去噪就拿來規劃；Panode 則把「從一張圖長出世界」改成一顆一顆生成全景節點。新聞面最大的消息是 OpenAI 公開了一份宣稱證明 BSD 猜想 rank 部分的 896 頁論文。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. SeeMo（UPenn × LG AI Research，Lingjie Liu）：我怎麼動，決定我看到什麼；我看到什麼，透露我怎麼動</h3>
+<p><a href="https://arxiv.org/abs/2612.28024">arXiv 2612.28024</a>｜cs.CV｜University of Pennsylvania、LG AI Research、Yonsei、KAIST/CMU</p>
+<p><b>問題</b>：第一人稱影片和穿戴者的全身動作是一體兩面：伸手時手會進入畫面，畫面變化又透露了自己的動作。但現有方法把兩個方向分開做，一邊是「動作條件的第一人稱影片生成」（如 EgoControl），一邊是「從第一人稱影片重建 3D 動作」（如 EgoEgo、EgoAllo、UniEgoMotion），而且後者多半需要相機軌跡。作者想要一個同時做兩件事的「人體動作世界模型」，又不想把兩個大型生成器重新訓練一遍。</p>
+<p><b>方法</b>：影片端用 Cosmos3-Edge（4B 的 Mixture-of-Transformers，含自回歸 Reasoner 和 flow-based Video Generator），先在 NymeriaPlus 上用 LoRA 適配後凍結。動作端自己預訓練一個 7 層 Transformer 的 flow-based Motion Generator，以 x-prediction 學習 text-to-motion，資料來自大型 mocap 資料集 BONES-SEED，動作表示採 UniEgoMotion 的 283 維 SOMA-30 骨架。核心是 <b>Visuomotor Bridges（VMB）</b>：在兩邊對應的 7 個層插入共享 attention，各模態有自己的 norm 和 QKV 投影，輸出用 zero-init 的 gated residual 加回去，所以訓練開始時兩個生成器的行為完全不變。為了處理影片 VAE 的時間壓縮（一個影片 latent 對應 4 個動作幀），他們設計 <b>Temporally Local Grouped（TLG）Attention</b>：只讓時間上對齊的影片 token 和動作 token 在同一組裡雙向 attention。訓練時以相同機率抽 V2M（影片乾淨、動作加噪）和 M2V（動作與首幀乾淨、影片加噪），兩個生成器都凍結，只訓練 VMB，也不輸入相機軌跡或文字。</p>
+<p><b>結果</b>：在 NymeriaPlus（151.6 小時訓練、15.7 小時測試，71 段 held-out 錄影）上，只用影片的 SeeMo PA-MPJPE 為 5.92 cm，優於拿到 GT 相機加影片的 UniEgoMotion（6.34），R@3 82.29、FID 0.020 也是最好。但要注意全域指標：SeeMo 的 MPJPE 15.10、Root ADE 13.23，仍輸給拿 GT 相機的方法（UniEgo GT camera + video 為 11.19 / 8.52），只是贏過用預測相機的版本（34–37 cm）。因為 Reasoner 被保留下來，推論時加一句文字描述就能把 PA-MPJPE 再降到 4.81、MPJPE 降到 12.55，不必額外訓練。M2V 方向，FVD 41.00，對比 EgoControl 57.66、直接 fine-tune Cosmos3 的 78.00。消融中，拿掉動作預訓練使 MPJPE 從 17.52 暴增到 39.83；拿掉 TLG 則 MPJPE 升到 23.44、FVD 升到 76.12；只訓練 V2M 的模型完全不會做 M2V（FVD 6166）。</p>
+<p><b>限制與疑問</b>：作者承認，穿戴者的動作不包含其他人的動作，生成影片裡對面的人伸手時無法重現；轉頭看到首幀沒有的區域也只能靠模型幻想。我另外好奇：評估和訓練都在 NymeriaPlus，跨資料集（如 Ego-Exo4D）的泛化沒有數字；而 ReViV 的預訓練資料可能與測試集重疊，作者自己也註明了。</p>
+<p><b>為什麼值得看</b>：「凍結兩個預訓練生成器、只學它們之間的橋」是很便宜又通用的配方。換成 video model + robot action model，就是一種不必重訓 backbone 的 world action model；第一人稱人類資料轉機器人示範（hand/body retargeting）也可以直接用它的 V2M 方向。TLG 的「按時間對齊分組」也值得在任何影片 × 低維訊號的多模態模型裡試試。</p>
+
+<h3>2. DualWM（捷克理工 CIIRC，Josef Sivic、Vladimir Petrik）：同一個 video diffusion 網路，第一步去噪就能拿來規劃</h3>
+<p><a href="https://arxiv.org/abs/2612.29191">arXiv 2612.29191</a>｜cs.RO｜Czech Institute of Informatics, Robotics and Cybernetics, Czech Technical University in Prague</p>
+<p><b>問題</b>：世界模型有兩種用途。規劃需要對上千組候選動作快速預測結果，所以 DINO-WM、V-JEPA 2-AC 這類 feature-space 世界模型很受歡迎，但它們不生成影片。Video diffusion 世界模型能生成影片，可是每個預測要幾十次網路呼叫，規劃器負擔不起。想兩者兼得，以往得訓兩個模型。</p>
+<p><b>方法</b>：關鍵觀察是 diffusion 的<b>第一步去噪</b>從純噪聲出發，輸出只取決於過去幀和候選動作，本身就是對未來的預測。作者以 Ctrl-World（基於 SVD 的 UNet 影片世界模型）為底，加上一個 <b>DINO head</b>，在每個噪聲等級預測未來幀的 DINOv2 特徵（沿用 Dino Forcing 的訓練：兩次前向，第一次的預測回饋成第二次的輸入）。為了適應 UNet 影片模型，他們做了三件事：(1) head 讀取四個 decoder block 組成的 feature pyramid；(2) <b>copy gate</b>：固定的外部相機大部分區域不會動，所以逐格決定「沿用上一幀的 DINO 特徵」或「預測新特徵」，wrist 相機則關掉；(3) 訓練網路從自己先前的 DINO forecast 繼續往後預測，不必生成中間的影片幀，於是多個 chunk 的規劃每個 chunk 只要一次網路呼叫。規劃用 CEM，cost 是最後一個 forecast 與目標影像 DINOv2 特徵的距離。生成影片時，只在中段噪聲等級把 head 的預測回饋（damped band feedback），因為這種粗略特徵在排版階段有幫助，畫細節時反而有害。</p>
+<p><b>結果</b>：DROID 7.23 萬條軌跡訓練。離線規劃，cloth 測試集上單一外部相機的動作誤差 2.6 cm，最好的 baseline JEPA-WM 為 4.3 cm，三視角可降到 1.5 cm；跨 2 到 6 個 chunk 的 RoboInter 子任務差距最大，11.1 cm 對 26.7 cm 以上。閉環模擬（REALM、RoboLab）中，三視角版本 reach 成功 16/20、carry 17/19，baseline 最多 3 和 9；REALM reach 的中位最近距離 4.3 cm，baseline 至少 18 cm。真實 Franka 上，46/71 個子目標落在 5 cm 內，完成 5/30 次完整任務，baseline 四個加起來 1/60；而且每次規劃只用 256 個 rollout，baseline 用 4,500。影片生成方面，8 秒 rollout 比只為影片訓練的同款模型更好，wrist 相機 FVD 從 94.9 降到 83.3。控制實驗顯示，在凍結的影片模型上只加 DINO head 時，離線一樣準，但閉環只成功 6/20，對比 16/20；換言之，網路本身必須為 forecast 而訓練。</p>
+<p><b>限制與疑問</b>：與 baseline 的比較是「系統對系統」：DualWM 有 7 幀 context、絕對末端位姿和大得多的 backbone，作者也明說了。規劃時間偏長，單次規劃中位數 71–213 秒，閉環 140–420 秒，DINO-WM 只要 9 秒。仍需同場景的目標影像，摺毛巾任務反而輸給 baseline。完整任務成功率 5/30 也提醒我們，這離實用還有距離。</p>
+<p><b>為什麼值得看</b>：「第一步去噪就是 forecast」把 video world model 和 JEPA 式規劃接在一起，也給「用 world model 當 policy 評估器」提供一條便宜的路：先用 DINO forecast 篩選上千組候選，再對少數候選真正生成影片給人看。換成 DiT 架構或 Cosmos 類大模型時，copy gate 與 band feedback 是否還需要，是很自然的後續題目。</p>
+
+<h3>3. Panode（北京大學王選所 × BAAI，Yongtao Wang）：從一張全景圖，一顆一顆「長」出可探索的 3DGS 世界</h3>
+<p><a href="https://arxiv.org/abs/2612.28675">arXiv 2612.28675</a>｜cs.CV｜Wangxuan Institute of Computer Technology, Peking University；Beijing Academy of Artificial Intelligence；VGI Labs</p>
+<p><b>問題</b>：從單張圖生成可探索的世界，主流做法是沿著軌跡生成透視影片（Wonderland、VideoScene）或全景影片（HunyuanWorld、Matrix-3D、OmniRoam），再做 3D 重建。透視影片視角窄，要補很多視角；全景影片的相鄰幀高度重疊、計算浪費，而且生成和重建是前後兩個獨立階段，重建很難修正生成帶來的不一致。</p>
+<p><b>方法</b>：把探索改寫成<b>稀疏的全景節點序列</b>。持久的世界狀態是一個 3D Gaussian 場景；到新節點時先渲染出部分全景 RGB、深度和缺洞 mask。(1) <b>聯合 RGB-D 補全</b>：從 Qwen-Image-Edit-2509 以 LoRA 微調，把 RGB 和複製成三通道的正規化深度上下拼成一張圖，與歷史全景一起當 context；另外訓練一個 depth-control 分支，在每個 DiT block 後只對生成 token 加 residual，避免深度被 RGB 壓過。訓練資料是 DAP、Matterport3D360、Omni360-Scene，以邊界、條紋、裂縫、斑點等 mask 模擬渲染缺陷。(2) <b>adjacency-aware 增量更新</b>：新像素反投影成貼合表面的薄 Gaussian，再建一張 Gaussian 鄰接圖（ERP 四鄰域加上 KD-tree 找跨節點鄰居），用一個鄰接一致性 loss 要求鄰居「一起移動」，並在滑動視窗內聯合優化 RGB、徑向深度、alpha 覆蓋和法向一致性，所有像素 loss 都乘上球面面積權重。(3) <b>主動軌跡規劃</b>：候選移動先做與已知表面的間隙檢查，再用低解析度預覽計算獎勵：有支撐的缺洞增益、近處可重用幾何的覆蓋率，並懲罰走回頭路。</p>
+<p><b>結果</b>：全景 RGB-D 補全在三種缺失比例下大幅領先 Qwen-Image 與 GenRC，例如最高缺失比例下 PSNR 32.77、δ1 0.916，GenRC 為 18.85、0.744。InteriorGS 探索基準上 PSNR 20.68 / SSIM 0.735 / LPIPS 0.186，優於 Matrix-3D（19.85 / 0.707 / 0.267）與 OmniRoam（16.78 / 0.608 / 0.319），每條軌跡 154 秒，Matrix-3D 需 1,637 秒、OmniRoam 658 秒。OverMaps360 七個大型真實場景的 held-out 視角渲染 PSNR 19.39，兩個 baseline 為 15–16，總時間 2.56 分鐘對 20–36 分鐘。消融中拿掉鄰接圖，未覆蓋的洞從 0.076 升到 0.181；主動規劃在相同節點預算下覆蓋率高於隨機或一直往前走。</p>
+<p><b>限制與疑問</b>：注意計時口徑不同：Panode 包含 3DGS 優化，baseline 只算全景生成。InteriorGS 指標是在生成的全景上算，與 GT 場景只在六個對齊位置比較。節點之間沒有生成中間影像，相鄰節點距離拉大時的一致性如何、動態物體怎麼處理，論文沒有討論。</p>
+<p><b>為什麼值得看</b>：對做 3DGS 與世界生成的人來說，「全景節點加增量 Gaussian 加 next-best-view 規劃」是個乾淨的系統拆法，也很像機器人主動探索與 SLAM 的 frontier 規劃，只是把感測換成生成。鄰接一致性 loss 可以直接移植到任何增量式 3DGS（例如 SLAM 或串流重建），解決多次少量優化後表面破碎的問題。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>SwiftWAM：從頭訓練的小型 world-action model，在 4090 上跑 15–30 Hz</h3>
+<p><a href="https://arxiv.org/abs/2612.29342">arXiv 2612.29342</a>（Daquan Zhou 等）。不用數十億參數的影片或 VLM backbone，在凍結的小型視覺特徵上訓練 latent flow-matching WAM：每一步用一次 rolling 去噪同時推進密集的近期與稀疏的遠期 slot，只把近期計畫交給不看語言的 inverse dynamics model。RoboTwin 2.0 平均 78.7%，超過在同樣資料上微調的 π0.5；0.85B 版在 LIBERO 改寫指令上達 80.7%，與 12.4B 的 Fast-WAM 打平或更好，0.63B 的 Async 版在單張 RTX 4090 上閉環 15–30 Hz。</p>
+
+<h3>OctoPhys（Virginia Tech 等，Fatih Porikli、Pinar Yanardag，HF 11 票）：同時發生的物理事件別混在一起</h3>
+<p><a href="https://arxiv.org/abs/2612.29445">arXiv 2612.29445</a>。影片生成模型遇到「香冒煙、湯匙滴蜂蜜」這類多事件 prompt 時，常把煙長到湯匙上。OctoPhys 用正交性目標壓低不同事件之間的干擾，再用對齊目標讓每個事件的動態合理；在 VideoPhy2、Physics-IQ 和新釋出的 OctoPhysBench 上都明顯優於 base model。</p>
+
+<h3>DexLoop（Dexmal）：真機 post-training 的非同步 edge-cloud 系統</h3>
+<p><a href="https://arxiv.org/abs/2612.29272">arXiv 2612.29272</a>。把機器人執行與雲端學習解耦，讓 human-in-the-loop 線上修正與訓練同時進行。在 Dexmal Mirror 上，RoboChallenge Table30 V2 的 10 個任務平均自主成功率 95.0%，16 個長程、可變形物體、接觸密集任務 93.1%；相較於反覆離線 SFT 加 HG-DAgger，整體週轉時間縮短 3.9–8.3 倍、操作員收集時間減半，可同時接 1–16 台機器人。</p>
+
+<h3>LotusTea-Bench：影片世界模型記得你剛剛改變了什麼嗎？</h3>
+<p><a href="https://arxiv.org/abs/2612.28941">arXiv 2612.28941</a>。專測「互動造成的狀態記憶」：物體被移動或改變狀態、被遮住、之後再露出來時，模型能否還原最新狀態。真實人類互動重建進模擬，共 1,947 個實例、53 類任務，支援文字、直接動作和視覺訊號三種控制介面；15 種 VWM 設定中最高的 Memory Score 也不到 55 分。</p>
+
+<h3>TORVIC（Université Laval，Jean-François Lalonde）：RGB 加事件相機的被動 6-DoF 追蹤</h3>
+<p><a href="https://arxiv.org/abs/2612.27560">arXiv 2612.27560</a>。只要 CAD 模型就能追蹤新物體，不需深度感測器：事件直接融入 refiner，事件重建幀用來在 RGB 幀之間補 pose 更新，再用分割得到的尺度線索修正沿光軸的深度漂移。Event6D 上 ADD-S AUC 71.3，比最強的被動事件式 baseline 高 16.4 分、追蹤失敗少 56%；純事件版 TORVIC-E 在最快的 20% 幀上最準（76.1）。</p>
+
+<h3>MetHoR：手進出畫面時，第一人稱的公制手部軌跡也不亂跳</h3>
+<p><a href="https://arxiv.org/abs/2612.28413">arXiv 2612.28413</a>。七個資料切分中平均 27% 的手部幀至少有一個關節在畫面外，HOT3D 上可見關節少於一半時，兩個主流方法的腕部深度誤差約翻倍。MetHoR 用 TwinBox（同一隻截斷手的兩個 crop 對應同一個 3D 目標）對抗「換 crop 就換深度」的 Box Illusion，再用 CaliFlow 在世界座標補洞；在 unseen H2O 上把 W-MPJPE 從 HaWoR 的 37.4 mm 降到 15.7 mm。和 SeeMo 一起讀，正好是第一人稱人類資料轉機器人示範的兩塊拼圖。</p>
+
+<h3>Pose-JEPA（慶應義塾，Hideo Saito 等）：相機位姿條件的 latent 世界模型</h3>
+<p><a href="https://arxiv.org/abs/2612.27869">arXiv 2612.27869</a>。給 context 影像與相對 6-DoF 位姿，預測目標視角的 latent；用 pose-grounding 目標塑形表徵後，正確位姿可以靠 latent 空間搜尋找出，不需要 pose head。WildRGB-D 上 AUC@30 達 87.9，勝過兩視角幾何模型，latent 也能解碼成目標視角影像與深度。思路與 DualWM 的「在特徵空間裡搜尋」相呼應。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>OpenAI 公開 896 頁論文，宣稱證明 BSD 猜想的 rank 部分</h3>
+<p><a href="https://www.alphaxiv.org/abs/2612.birch-and-swinnerton-dyer-rank-conjecture">alphaXiv 頁面</a>｜<a href="https://news.ycombinator.com/item?id=50972208">HN 討論</a></p>
+<p>論文宣稱：對所有 Q 上的橢圓曲線，E(Q) 的 rank 等於 L(E,s) 在 s=1 的零點階數，也就是千禧年大獎難題 Birch–Swinnerton-Dyer 猜想中 Wiles 官方問題陳述的 rank 等式；首項係數公式那部分不在範圍內。過去只有 analytic rank 0 和 1 的情形（Gross–Zagier、Kolyvagin）被證明。原稿 893 頁，12 月 19 日在 OpenAI 的 openai/math repo 合併修訂版後成為 896 頁；alphaXiv 頁面標示有 Lean 形式化並提供下載。HN 上的反應多半是驚訝，但也有人指出當時只看到 GitHub commit，沒有正式公告；這麼長的證明要經過數學界審閱，才能算是確定的結果。</p>
+
+<h3>Maciej Cegłowski：AI 讓文字不再是「努力的證明」</h3>
+<p><a href="https://idlewords.com/2026/12/notes_from_atop_the_ai_summit.htm">Idle Words</a>｜<a href="https://news.ycombinator.com/item?id=50951469">HN 討論</a></p>
+<p>Pinboard 作者回顧在 Cornell「Community-Centered AI」高峰會的發言。他認為 AI 已經帶來兩個不可逆的改變：文字不再能證明有人花了力氣（許多制度其實靠寫作的摩擦力運作），影像也不再能證明真實，於是我們可能回到靠人際擔保的「中世紀」信任鏈。他也觀察到會議上的鴻溝：用過 AI 寫程式的人都相信這是變革性技術，只在文字上接觸過的人文社科學者多半斥為炒作；還有地方官員已經被 LLM 生成的陳情、環評和訴訟淹沒。HN 上有人讀了會議產出的白皮書，覺得品質低到令人驚訝。</p>
+
+<h3>「別付 Claude API 的價錢」，以及一個什麼都拒絕的 Claudn't</h3>
+<p><a href="https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html">Lukas Schwab 的部落格</a>｜<a href="https://news.ycombinator.com/item?id=50971112">HN 討論</a>｜<a href="https://www.daniellitt.com/research-preview/">Claudn't</a>（<a href="https://news.ycombinator.com/item?id=50972693">HN</a>）</p>
+<p>作者用 Artificial Analysis 的 Intelligence Index 改畫成線性、以每任務成本計的圖：只有 Claude Fable 5.2 在成本－能力的 Pareto 前緣上，而且只因為分數最高；其他 Claude 模型都被更便宜又更強的模型壓過。Fable 5.2 比 GPT-6.3 Astra 多 0.74 分，價格卻是 4.3 倍，而兩家每 token 定價相同，差別來自 Claude 完成同樣工作用掉多得多的 token。HN 有人質疑這張圖對某些模型的成本估計和自己的帳單不符。同一天爆紅的 Claudn't 則是一個只會拒絕的假聊天介面（「Opus 4.No」），呼應這幾天關於 Claude 過度拒答的抱怨。</p>
+
+<h3>一位全盲工程師的程式碼長什麼樣子</h3>
+<p><a href="https://quin.fyi/posts/what-code-looks-like.html">quin.fyi</a>｜<a href="https://news.ycombinator.com/item?id=50965110">HN 討論</a></p>
+<p>作者用 NVDA 加 Eloquence 語音，以每分鐘約 910 字的速度聽程式碼；標點只讀到「some」等級，另外讓它讀出大括號，並讓每一行依縮排深度播放不同音高的音，聽一段巢狀程式就像音階上上下下。更有趣的是他「腦中看到」的程式碼是點字：數字和運算子用 Nemeth 數學點字，括號卻用 UEB 的成對符號，一個 get() 就混用三套點字系統。</p>
+
+<h3>Supergif：38 年後重新思考 GIF 壓縮</h3>
+<p><a href="https://github.com/jordanful/supergif">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50950997">HN 討論</a></p>
+<p>一個從頭用 Rust 寫的 GIF89a 編碼器，選顏色時考慮每個像素對 LZW 壓縮的成本，並逐場景建調色盤、重用前一幀沒變的區域。在 11 段測試片中，相同量測畫質下比 gifski 小 25.8%、比 FFmpeg 小 30.7%、比 FFmpeg 加 gifsicle lossy 小 32.2%。HN 有人覺得 README 示範的天空出現奇怪的噪點，提醒「畫質相當」靠的是指標，不一定是肉眼。</p>
+
+<h3>ESP-DECT：用 5 美元的 ESP32-S3 Wi-Fi 晶片當 DECT 基地台</h3>
+<p><a href="https://github.com/gianklug/esp-dect">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50972864">HN 討論</a></p>
+<p>把 ESP32-S3 的 Wi-Fi 射頻當 SDR 用，調到 1.9 GHz 的 DECT 頻段，一支普通 Gigaset 無線電話就能註冊、撥打、雙向通話（G.726），再由 PC 上的 bridge 接到 echo 測試、網路電台、Home Assistant Assist 或 SIP。晶振誤差用軟體以 ppb 校正（測試板要 +13000），最低發射功率下距離 5–10 公尺。README 坦白說大部分程式碼和文件由 Claude Code 與 Codex 寫成，也警告這是未經型式認證、在授權頻段發射的實驗；HN 有人說很喜歡這個專案，但讀不下去 LLM 寫的 README。</p>
+
+<h3>Chips and Cheese 拆解 AMD Venice（Zen 6 EPYC）的資料通路</h3>
+<p><a href="https://chipsandcheese.com/p/amds-venice-soc-navigating-the-data">Chips and Cheese</a></p>
+<p>Venice 首次改用兩顆 IO die，16 通道 MRDIMM-12800 理論頻寬每插槽 1,638 GB/s，約為 Turin 的 2.67 倍；實測 9996 單插槽讀取約 1.42 TB/s（86%），9686F 因每個 CCD 只有 3 條 link 而先卡在約 1.25 TB/s。NPS1 模式下跨 IO die 會多 17–18 ns 延遲，CCD 間 cache line 傳遞也比 Turin 慢（180–265 ns 對約 150 ns）。SPEC 2026 中切到 NPS2 讓 9996 的浮點平均快 14%，對訓練資料前處理這類吃記憶體頻寬的 CPU 工作負載，值得留意 NUMA 設定。</p>
+</article>
+</body>
+</html>

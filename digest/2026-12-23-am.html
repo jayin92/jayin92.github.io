@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-23（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-23（週三）</h1>
+<p><b>今日導讀</b>：今天的主題是「小而快」。SwiftWAM 證明 world-action model 不需要十億級 video backbone，0.63B 從頭訓練就能在一張 4090 上跑 30 Hz；SyncStream 不做任何 3D 重建，就把兩個視角的影片一起串流出來；Datum 則讓 4B VLM 只靠模擬器腳本產生的示範，追平花了 880 倍算力的 27B RL 模型。新聞區有 Starship 首次完整回收、Mistral 的科學團隊，以及 W3C 被入侵的事後報告。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. SwiftWAM（北京大學 DAGroup，Daquan Zhou）：從頭訓練的 0.63B world-action model，單張 4090 跑 30 Hz</h3>
+<p><a href="https://arxiv.org/abs/2612.29342">arXiv:2612.29342</a>｜cs.RO｜北京大學</p>
+<p><b>問題</b>：近來的 world-action model（WAM）幾乎都建在數十億參數的預訓練 video diffusion 或 VLM 上，12.4B 的 Fast-WAM 光 BF16 權重就要 25 GB，放不進 24 GB 的 4090。推論慢只好執行很長的 action chunk，對擾動反應遲鈍、錯誤一路累積。作者問：如果從頭訓練，WAM 最小可以多小？</p>
+<p><b>方法</b>：視覺用凍結的 DINOv2-S 或 DINOv3-S（22M），語言用凍結的 Flan-T5-Large，只在特徵空間裡訓練一個 DiT 式的 flow-matching 世界模型。預測目標分成密集的近期 slot 和稀疏的遠期 slot。依據是一個不需訓練的資訊量分析：用 MLP probe 估計未來影格與任務條件之間的條件互資訊，發現任務資訊集中在遠期，近期 slot 幾乎讀不出指令（10 選 1 準確率 7–18%，遠期 48–69%）。訓練時每個樣本採「近乾淨、遠吵雜」的單調 rolling noise；推論時每步只做一次 Euler（1-NFE），近期 slot 從快取的部分去噪狀態接著改，遠期 slot 每步從接近純噪音重新生成。動作端是不看語言的 wrist Flow-IDM，只讀近期 8 幀視覺計畫、腕部相機與本體感測，輸出 16 步動作。Async 版先用上一輪快取的計畫解出動作，再在背景更新世界模型，把 WM 從關鍵路徑上拿掉。換成整集壓縮歷史就是記憶版 SwiftWAM-Hist。</p>
+<p><b>結果</b>：RoboTwin 2.0 官方 C2R（50 任務）加 3D 重渲染資料時平均 78.73%，同條件 LiLa-WAM 72.28%、GAWM-S 72.48%，把它們放大到同參數量也只到 72.64% 和 73.61%；用同一份 3D 資料微調的 3B π0.5 是 63.83%。只用乾淨示範時 47.94%，高於 StarVLA 34.4% 和 Fast-WAM 39.84%。LIBERO-Para 不做改寫增強就有 80.7%，高於所有一般訓練的預訓練模型（ResWAM 78.7%）；加合成資料後 Async 版 97.1%。MIKASA-Robo-VLA 的隱藏線索任務 66.4%，MME-VLA 21.0%。真機（COBOT MAGIC 雙臂）用 TensorRT FP8 讓端到端延遲 7.5 ms、原生 30 Hz，三個多階段任務共 69 次試驗，成功率 60.0–93.3%。</p>
+<p><b>限制與疑問</b>：RoboTwin Hard 仍明顯低於 Easy（72.10% 對 85.36%），也還輸 GE-Act 2.0 的 85.01%。在大量合成的 relayout 上，PRO-Pos 只有 36.5%，同資料的 π0.5 是 68.3%，作者自己承認 VLM 預訓練在那裡占優。真機每個設定只有 7–32 次。</p>
+<p><b>為什麼值得看</b>：「先量資訊在哪個時距，再決定預測哪些 slot」是很實用的設計流程，可以搬到任何 latent world model 上。語言只透過視覺計畫流到動作，就自然換來改寫指令的穩健性，這個 bottleneck 也值得在 VLA 裡試。世界模型不需要動作標註，下一步接大量無動作影片預訓練是很直接的方向。</p>
+
+<h3>2. SyncStream（UCL × Imperial × KAIST，Iasonas Kokkinos、Jong Chul Ye）：不重建 3D，也能串流同步的雙視角影片</h3>
+<p><a href="https://arxiv.org/abs/2612.35477">arXiv:2612.35477</a>｜cs.CV｜University College London、Imperial College London、KAIST</p>
+<p><b>問題</b>：多機位拍攝、機器人與 VR 的相機組都需要同一場景、多個校正過的同步視角。顯式方法先估深度或 4D 點雲再 reproject，會繼承重建誤差與成本；隱式方法（ReCamMaster、SynCamMaster）一次去噪整段 clip，無法串流。MV-Forcing 雖然做到 autoregressive，但每個 chunk 都要跑 CUT3R 重建，並且一個視角接著一個視角生成。</p>
+<p><b>方法</b>：四階段。(1) 從 Wan 版 ReCamMaster 微調出雙向 teacher，80% 步數做 text-to-multi-view、20% 做 re-angling，並支援起始時就分開的相機；兩個視角在 RoPE 時間位置上相隔 21，模型由此學到「相隔 21 的兩幀是同一時刻」。(2) 用 DMD 蒸餾成 chunkwise AR 學生（沿用 SGF+ 的 denoiser 加 context writer），每個 chunk 兩視角各 3 個 latent frame，共用一份 KV cache，4 步去噪。(3) 蒸餾與 flow matching 都不直接量測實際的相對位姿，teacher 和學生都轉得不夠，所以用 Flash-GRPO 後訓練，reward 是 VGGT 在兩個視角第一幀估出的相對旋轉與平移誤差。(4) 再接一段 DMD 拉回畫質。訓練與初始化都用 1–3 個 chunk 的短 clip，這一點對降低相機誤差很關鍵。</p>
+<p><b>結果</b>：依 MV-Forcing 的協定（100 個提示、三種固定相對相機），RotErr / TransErr 為 6.02 / 7.62，MV-Forcing 7.43 / 15.39，自己的 50 步 teacher 9.17 / 17.39。首幀延遲 0.90 秒，MV-Forcing 1.95 秒；長片穩態 7.6 對 3.0 組雙視角畫面每秒。161 幀（訓練長度兩倍）時仍是 5.43 / 7.82 對 7.83 / 17.88，總時間 20.2 對 56.8 秒。32 段真實靜態影片的 re-angling：RotErr 6.05、TransErr 12.55，ReCamMaster 9.26 / 22.95，FlashRender 9.45 / 18.74；每段 8.8 秒，雙向模型要 231–255 秒。</p>
+<p><b>限制與疑問</b>：沒有一個 checkpoint 能同時兼顧相機準度、畫質與動態，最終版的 VBench Dynamic 只有 11.00，MV-Forcing 是 26.17。目標相機若持續移動，只跟上約一半的要求（slope 0.50，teacher 0.83）。來源相機必須靜止，只支援兩個視角。單張 B200 的速度是即時的 47%。</p>
+<p><b>為什麼值得看</b>：這是「3D 只在訓練時當 reward，推論完全隱式」的清楚示範，而且 reward 只看第一幀，效果卻延續到整段影片。對做 3D 的人，VGGT 類模型當 GRPO 判官是一條便宜的幾何監督來源；對機器人，雙視角同步串流正好對應外部加腕部相機的資料合成需求。</p>
+
+<h3>3. Datum（港大 × NTU × 北大 × A*STAR，Lingkai Kong）：用模擬器腳本自產示範，4B VLM 追平 27B 的 RL 機器人 agent</h3>
+<p><a href="https://arxiv.org/abs/2612.35146">arXiv:2612.35146</a>｜cs.RO｜The University of Hong Kong、Nanyang Technological University、Peking University、A*STAR、Sun Yat-sen University</p>
+<p><b>問題</b>：native robot-use agent 讓 VLM 直接從影像與機器人狀態輸出文字指令，不靠感知或規劃工具。PEAR 用純 online RL 把 27B VLM 練到能零樣本上真機，但整個流程約 5 萬 H100 GPU-hour。作者把同樣做法套到 Qwen3.5-4B，1,952 次只成功 4 次，連第一次 policy 更新都湊不出來。</p>
+<p><b>方法</b>：用模擬器狀態同時產生「推理」與「動作」的監督。每個任務一支腳本，從物體位姿與接觸算出下一步（例如夾爪到抓取點的位移，停在上方 12 cm），把數值填進該階段的推理模板，再編成文字指令。兩種增強：一是改變動作表示（原點、軸向、角度單位、欄位名稱、絕對或相對），推理裡加上換算說明，避免模型背下「影像到指令」的固定對應；二是故意擾動動作，例如提早閉合夾爪、中斷抬升，再讓腳本根據擾動後的狀態寫出「哪裡錯了、怎麼修正」，而且只保留腳本能從該狀態完成任務的修正樣本。另外混入 replay 資料（一般問題配上原模型自己的回答）保住通用能力。訓練用 40 個 LIBERO 任務、2,543 個排除評測近似佈局的場景，SFT 13,383 步，再接 40 次 GRPO 更新。</p>
+<p><b>結果</b>：LIBERO 四個 suite 平均，Datum-4B-SFT 74.3%，PEAR-27B 74.4%；訓練成本 37.5 GPU-hour（PEAR 的 1/880），每個 episode 推論 86 對 948 GPU 秒。加 RL 後 80.6%，與最高推理強度的 GPT-6 Astra 相同，增幅最大的是多階段的 LIBERO-10（+13 個百分點）。LIBERO-Plus 與 LIBERO-Pro 都勝過 PEAR；在 LIBERO-Pro 換目標與交換物體位置時只掉 9.1 和 6.4 個百分點，π0.5 掉 96.2 和 76.1。真機零樣本 pick-and-place 15/20，原模型 0/20。消融：固定動作表示的模型在原點平移後只成功 11/100，Datum 86/100。通用 benchmark 平均 69.5%，原模型 70.4%。</p>
+<p><b>限制與疑問</b>：每個技能都要手寫腳本，擴展到新任務的人力成本沒有量化。RL 只能精煉已示範過的技能：SFT 拿掉轉旋鈕的示範後，RL 前後的成功率都是 0%。真機只測了單臂的兩種 pick-and-place，Neither 條件只有 2/10 和 4/10。</p>
+<p><b>為什麼值得看</b>：它把「模擬器就是免費老師」說得很清楚，也直接回答了 RL 在 robot agent 裡學到什麼：讓熟悉的技能更可靠，而不是發明新技能。動作表示的隨機化像 VLA 的 data augmentation 新維度，值得在 action tokenizer 研究裡驗證。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>Hy World 3（騰訊混元）</b>：Hy-World 2 的後續技術報告，拆成三個模組：generator 產生全景與高解析新視角，reconstructor 把它變成幾何準確的 3D 表示，composer 用 coding agent 編輯、拆解場景並嵌入 mesh 資產，準備給下游模擬使用。摘要偏能力展示，沒有給數字。<a href="https://arxiv.org/abs/2612.34622">arXiv:2612.34622</a></li>
+<li><b>Flash4DGS</b>：4D Gaussian 不再一律配完整的 4D 球諧係數，而是先以零係數探測候選頻帶，只有在兩組互斥取樣觀測上都確實降低渲染損失時才啟用。Neural 3D Video 上，同樣 7k iteration 比 uniform 4DSH 高 0.86 dB，只啟用 6.4% 的非 DC 係數，模型小 4.8 倍，渲染 1841 FPS。<a href="https://arxiv.org/abs/2612.30011">arXiv:2612.30011</a></li>
+<li><b>Embodied Studio（Adobe 等）</b>：讓 agent 把文字、圖片與計分規則寫成可執行的模擬任務（場景、物理與計分程式），由獨立的 critic 回饋修正，還能改成更難的變體。用它做出 40 個任務的 RoboCha-40，含動態操作與異質多機器人合作；10 種 MLLM 設定中最強的整體只有 55.0%，合作任務 30.0%。<a href="https://arxiv.org/abs/2612.33569">arXiv:2612.33569</a></li>
+<li><b>Sys0.5（華中科大）</b>：在遠端大模型（System 1）和馬達控制（System 0）之間加一個 319k 參數的執行器，把 action chunk 當作運動導引，再用即時本體感測修正執行。模擬的 16-DoF LEAP Hand 翻轉任務，250 ms 延遲下成功率比兩個基線高 17.6 個百分點，上游請求少 45%；1000 ms 延遲下從 2.6% 升到 36.3%。<a href="https://arxiv.org/abs/2612.19876">arXiv:2612.19876</a></li>
+<li><b>Waifu2D（Georgia Tech）</b>：把一張插畫變成可互動的 2D 角色。以生成影片當動作參考，VLM 與影像模型 agent 反覆建立、修補分層貼圖、rig 與物理參數，直到檢查通過，再即時模擬，可以接臉部捕捉。比既有分層方法更能保住細線稿並補齊被遮住的部分。<a href="https://arxiv.org/abs/2612.20310">arXiv:2612.20310</a></li>
+<li><b>DragAV</b>：在聯合音訊與影片生成中，給兩個模態各自對齊的運動訊號：影片用 motion memory token 和軌跡對應損失，音訊用以音訊幀率編碼的 kinematics token。同時釋出 50 萬段附點軌跡的 DragAV-500K，以及 1,000 段、200 類發聲物體的 DragAV-Bench。<a href="https://arxiv.org/abs/2612.34078">arXiv:2612.34078</a></li>
+<li><b>Self-Managing Agent Teams（Microsoft Research，HF 173 讚）</b>：每個 agent 都有同等權力決定成員加入、暫停、離開，也能整理共享 context，不靠固定角色或單一 orchestrator。在 ProgramBench 上以少 43% 的成本贏 32-agent 團隊 8.9 分；三小時內從零寫出 SMT solver，最多 147 個 agent 同時運作，分數超過 SMT-COMP 2026 五個 track 的冠軍。<a href="https://arxiv.org/abs/2612.34628">arXiv:2612.34628</a></li>
+<li><b>INTELLECT-4（Prime Intellect）</b>：從 DeepSeek-V4-Flash-Base 後訓練的 284B MoE，非同步 RL 1,130 步，用 456 張 B200 跑了 9.5 天。原生以 recursive LM 方式運作：在持久 kernel 裡寫 Python、從程式呼叫工具、壓縮 context、委派子 agent。14 個 agentic benchmark 中 13 個勝過同底座的 DeepSeek-V4-Flash-0731，權重與 prime-rl 等訓練堆疊全部開源。<a href="https://arxiv.org/abs/2612.35428">arXiv:2612.35428</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>Starship Flight 16：第一次完整回收軌道火箭</b>：Super Heavy 在升空約 6.5 分鐘後被發射塔的「筷子」夾住；Ship 43 繞地球 14 圈、任務 22.5 小時、部署 24 顆 Starlink V3，以 10 秒的單具 Raptor 離軌點火返航，最後也被塔架接住。SpaceX 說近 19,000 片隔熱磚只掉了 2 片。HN 討論集中在近乎免費的入軌成本對 Artemis 軌道加油、軍事用途和太空資料中心的意義，後者被質疑散熱與維修。<a href="https://www.space.com/news/live/spacex-starship-flight-16-live-updates-december-22-2026-starship-launch-double-landing-attempt">Space.com</a>｜<a href="https://news.ycombinator.com/item?id=51012156">HN 討論</a></li>
+<li><b>Mistral Discovery：Mistral 的「Bell Labs」科學團隊</b>：約十幾位科學家，做量子物質、分子與材料的新模擬方法，同時用硬科學問題反過來塑造開放模型。官方數字：Mistral 5 Nano 在學生筆電上以不到 3 美元解出四個 Erdős 問題；IMO 2026 上 Mistral 5 Flash（422B）與 Claude Fable 5 都拿 42/42，成本約 1 美元對 51 美元；Putnam 兩個模型都解 11/12。合作方包括 CNRS、INRIA、CERN、ASML。HN 上有人提醒「主權 AI」仍依賴美國晶片，另有人認為開放權重與資料才是真正差異。<a href="https://mistral.ai/news/mistral-discovery/">官方公告</a>｜<a href="https://news.ycombinator.com/item?id=51008586">HN 討論</a></li>
+<li><b>Claude 5.6 的兩個後續：資安驗證與資料保留</b>：昨晚提過拒答爭議，新的是兩件事。一位開發者想用 Claude 審自己網站的 XSS 卻被拒，最後要申請驗證、做臉部掃描並出示證件才通過；HN 指出這是 Anthropic 的 Cyber Verification Program，OpenAI 有對應的 Daybreak，也有人說取得資格後拒答並沒有少多少，因為判斷來自獨立的分類器。另外 changelog 說明 Opus 5.6 預設要求資料保留，原本走 zero data retention 又不符資格的帳號，API 會直接回錯誤，頁面沒有說保留什麼、保留多久。<a href="https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27">原文</a>｜<a href="https://news.ycombinator.com/item?id=51002442">HN 討論</a>｜<a href="https://claude.com/changelog/claude-opus-5-6-data-retention">changelog</a>｜<a href="https://news.ycombinator.com/item?id=51009951">HN 討論</a></li>
+<li><b>W3C 被入侵的事後報告</b>：攻擊者 12 月 19 日從 Nu HTML Checker（HTML validator 背後的服務）的漏洞進入，接下來約 32 小時用偷到的 SSH key 與密碼橫向移動，讀到設定管理系統、程式碼庫、雜湊過的帳號密碼、會員資料與部分董事會信件，還在信件裡搜尋付款與銀行字眼。W3C 說沒看到規格文件被改，已重設所有帳號密碼並暫停 validator。根本原因是一個對外服務能碰到太多內網，加上權限過大的長期憑證。<a href="https://www.w3.org/blog/2026/security-incident-of-19-20-december-2026/">W3C 公告</a>｜<a href="https://news.ycombinator.com/item?id=51009012">HN 討論</a></li>
+<li><b>Aurora Silicon：Apple Silicon M1 到 M6 都能跑 Linux</b>：建立在 Asahi Linux 之上，提供 Fedora、Arch Linux ARM、Debian、NixOS 等安裝器，MacBook Neo（A18 Pro）列出 31 項功能可用，包括 GPU 與 Vulkan 1.4；Windows 驅動「即將推出」。HN 指出它允許 LLM 輔助開發，這正是 Asahi 禁止的，有貢獻者說專案「100% vibe coded」；實際支援也不均，M3 因為沒有開發者手上有機器而最弱。<a href="https://aurorasilicon.org/">官網</a>｜<a href="https://news.ycombinator.com/item?id=51006486">HN 討論</a></li>
+<li><b>紐約州長否決 Stealth Crawler Protection Act</b>：這個法案會讓自動化工具在抓取公開網頁時必須揭露背後的人與目的。EFF 與 17 個公民團體反對，認為研究、新聞與資安工作都依賴匿名爬蟲，而法案對 AI 爬蟲的實際傷害幫助不大。對做資料集的研究者來說，這是值得追蹤的立法方向。<a href="https://www.eff.org/deeplinks/2026/12/victory-ny-gov-hochul-vetoes-threat-open-web">EFF</a>｜<a href="https://news.ycombinator.com/item?id=50998293">HN 討論</a></li>
+<li><b>Bosch 開放熱泵 API</b>：開發者入口提供雲端 Open Web API（可讀寫，每天 1,000 次呼叫）與免連網的 Open Local API（目前唯讀），另有 EEBus、Matter，商用夥伴還有 KNX、Modbus RTU。家電廠商主動開放本地 API 不多見，HN 上 400 多分。<a href="https://developer.bosch-homecomfortgroup.com/">Bosch 開發者入口</a>｜<a href="https://news.ycombinator.com/item?id=51005157">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

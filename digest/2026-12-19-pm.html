@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-19（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-19（週六）</h1>
+<p><b>今日導讀</b>：週末沒有新的 arXiv 列表，晚報從週五的 cs.CV / cs.RO 與 HF 熱門裡挑出前幾期沒談到的論文。三篇深讀剛好是三種「把東西寫出來」的方式：TUM 讓 3D Gaussian 場景一邊擴張一邊回頭修改，一個新 benchmark 量出 agent 在 3D 家務中只解得了不到一半人類能解的任務，Michigan 則讓 VLM 直接寫出小型神經網路的權重來控制靈巧手。新聞方面，Meta 釋出 30B 的本地開放模型，Anthropic 宣布限制 Claude 協助 LLM 預訓練研究，CockroachDB 以 AI 為由停止公開原始碼。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. SceneRoll（TUM，Matthias Nießner）：讓無限延伸的 3D Gaussian 場景還能回頭修改</h3>
+<p><a href="https://arxiv.org/abs/2612.29054">arXiv:2612.29054</a>｜cs.CV｜Technical University of Munich（Leo Keber、Matthias Nießner、Yu Chi）</p>
+<p><b>問題</b>：3D 場景生成模型通常只處理固定大小的體積，要生成整棟房子就得一塊一塊往外長。現有做法（WorldGrow 的 inpainting、GaussianGPT 的自回歸）都把已生成的區塊凍結，早期的錯誤無法修正、會一路傳下去，離第一塊越遠品質越差、風格越偏。另一條路是所有區塊一起去噪，但這樣場景大小必須事先決定，而且每一步都要處理整個場景。</p>
+<p><b>方法</b>：作者把 video 的 Diffusion Forcing 搬到 2D 平面上的 3D 窗格。場景被表示成一張「dense latent canvas」：每個 voxel 存 TRELLIS 的 structured latent，空的 voxel 填零，另加一個 occupancy channel，所以幾何和外觀一起去噪（TRELLIS 原本是先生成 occupancy 再生成 feature 的兩階段）。每個 token（一小塊 voxel）有自己的 noise level，於是同一個模型用不同的 noise map 就能做無條件生成（全部同一個 level）、補全（已知區域設為 0）與擴張。推論時用「wavefront sampler」：窗格之間重疊半個窗格，沿反對角線一批一批處理，每個 cell 被四個窗格覆蓋，只有最後一個窗格處理完才變乾淨，所以重疊區在擴張時一直保持部分有噪、可以被修改，而且第一個窗格之後每個窗格成本固定。因為這種「從一角往對角升高」的 noise map 在一般 Diffusion Forcing 的獨立取樣下幾乎不會出現，作者提出 Wavefront Forcing，把 sampler 會遇到的 noise map 加進訓練分布。Denoiser 是 318M 參數、24 層、寬 1,024 的 DiT，3D RoPE、全 attention，在 3D-FRONT（4,025 棟房子，8 種旋轉鏡射，約 597k 個 4 m 窗格）上用 Muon 訓練，約 40+7 小時、四張 GH200。</p>
+<p><b>結果</b>：4 m 窗格的無條件生成，KID 13.8、FID 21.2，最強 baseline WorldGrow 是 45.0 / 53.6，GaussianGPT 50.6 / 61.0。補全方面，在 3D-FRONT 上 KID 比 WorldGrow 低 1.5–1.9 倍；在沒人訓練過的真實 ScanNet++ 掃描上，LPIPS 也最低（給 25% 時 0.123、50% 時 0.103）。擴張到 12×12 個窗格時，KID 18.7 對 WorldGrow 的 43.2，drift 斜率 0.00；WorldGrow 的 drift 從 0.74 一路長到 2.83，GaussianGPT 則有將近三分之一的遠端窗格是空的。消融裡，不用 Wavefront Forcing 的 KID 幾乎翻倍（41.2 對 20.6），遠端比第一個窗格高出 28.3；改回兩階段生成也讓 KID 多 7.0。速度上 16×16 m 的場景在 A100 上約 14 分鐘，每平方公尺 0.06 分鐘，WorldGrow 是 0.26。</p>
+<p><b>限制與疑問</b>：每個窗格只看得到 4 m 範圍，無法用平面圖指定房間大小、門的位置與房間順序；只有單層；訓練資料全是合成的 3D-FRONT，品質指標也是對著 3D-FRONT 原始 mesh 的 render 算的。KID/FID 衡量的是外觀分布，對「這是不是一個合理的家」說得不多（雖然作者補了 layout KID 和超大空曠區域比例）。</p>
+<p><b>為什麼值得看</b>：「已生成內容保持部分有噪、等最後一個鄰居來了才定稿」這個想法很通用，適合任何需要無界擴張的 3D 生成，例如給 embodied agent 生成大型室內環境，或城市級場景。Wavefront Forcing 也提醒一件事：Diffusion Forcing 的 noise map 要和推論時的 sampler 對齊，這在影片和世界模型的長序列生成也一樣。後續可以試著把平面圖或語意布局當成已知 token 放進 canvas。</p>
+
+<h3>2. ARC-AGI-3D（HF 74 票）：agent 在 3D 家務中解得了 45.8%，人類是 88.1%</h3>
+<p><a href="https://arxiv.org/abs/2612.28817">arXiv:2612.28817</a>｜cs.RO｜Cardinal AI Lab 等，作者來自上海交大、吉林大學、Indiana University、FAU Erlangen、港科大、中科院深圳先進院等（與 ARC Prize 的 ARC-AGI-3 並非同一團隊，名字是借用其精神）</p>
+<p><b>問題</b>：要測 embodied agent 能否把「幫下一位房客整理房間」這種抽象目標轉成 3D 中的閉環行為很難。純規劃評測拿掉了視覺回饋；連續低階控制又讓抓取失誤蓋過推理能力；離散 3D benchmark 的動作名稱（Slice、pick up the towel）本身就洩漏了該做什麼；ARC-AGI-3 雖然測規則發現，但只在 2D 格子裡。</p>
+<p><b>方法</b>：12 個日常場景、五個領域、48 個任務，分四級：L1 直接執行，L2 要先觀察找出場景特有規則（例如圖書依顏色上架），L3 是需要空間記憶的長流程，L4 在 L2 中途插入計時緊急事件。每個任務有標準版與抽象版指令，起點與完成條件相同，共 96 個變體；人工標註顯示抽象版平均省略了 66.49% 的語意槽位（動作、物件、目的地、數量、規則等）。控制分兩條 track：High-Level track 在 MuJoCo 中操控 Unitree G1，用等同鍵盤的移動、轉向、切換第三人稱鏡頭，以及不帶物件 ID 的 interact 指令，並有能量預算（移動每公尺扣 1、無效 interact 扣 5、達成里程碑補回最多 3，歸零即失敗）。Native track 則開放五種機器人的底盤速度、關節與夾爪控制，附剛體與可變形物理，作者用 privileged-state replay 在 Quanta X1 Pro/G 上確認 48/48 任務都可解，但目前沒有端到端 visuomotor 模型能跑完，所以留作開放賽道。</p>
+<p><b>結果</b>：十種模型與 harness 組合加 20 位第一次玩的人類。人類 846/960（88.1%）。最佳 agent 是 VISTA 搭 GPT-6 Astra，44/96（45.8%）；同一個 Astra 在 Codex CLI 下 40.6%、Continual Harness 下 24.0%、最簡單的無狀態 harness 只有 17.7%。Claude Code 把 Opus 5.5 從 10.4% 拉到 25.0%；Fable 5.1 在無狀態 harness 下 15.6%；DeepSeek V4.1-Flash 3.1%，兩個 Qwen 27B 幾乎為零。L3 最好只有 8/24，L4 緊急事件所有 agent 合計 4/240。抽象指令一開始大幅降低 agent 說得出的流程覆蓋率（DeepSeek 掉 27.78 pp、Astra 掉 26.74 pp），透過視覺探索能追回大半，但強 agent 仍有執行損失：VISTA 從標準版 25/48 掉到抽象版 19/48，人類也從 91.3% 掉到 85.0%。從 L2 帶經驗進 L3 時，只有 VISTA 和兩個 CLI agent 在動作數與能量上都有節省，VISTA 省 17.21% 動作、完成數從 8/24 升到 12/24。</p>
+<p><b>限制與疑問</b>：每個變體只跑一次（seed 42），120 個試次的差異不一定穩定；各 harness 的 prompt、工具、token 預算都不同（VISTA 用的 token 約是無狀態 harness 的 4.3 倍），所以比的是整個系統而非模型本身。High-Level track 的 interact 是「靠近就自動抓最近的合法物件」，把操控難度幾乎拿掉了；Native track 目前沒有任何 agent 結果。</p>
+<p><b>為什麼值得看</b>：它把「理解抽象目標、主動看、記住、處理突發」從操控誤差中分離出來，而且結果說明 harness（記憶、視覺探索的節奏）比底層模型差距更大。對做 VLA 或 agentic robot 的人，L4 的 4/240 是很清楚的空白；Native track 的開放介面也可以拿來測自己的 hierarchical policy。</p>
+
+<h3>3. WISP（University of Michigan × Samsung Research America，Dmitry Berenson）：讓 VLM 直接寫出 policy 的權重</h3>
+<p><a href="https://arxiv.org/abs/2612.29333">arXiv:2612.29333</a>｜cs.RO｜University of Michigan、Samsung Research America（Ziqian Wang、Haoyang Wu、Fan Yang、Dmitry Berenson）</p>
+<p><b>問題</b>：把 VLM 放在控制迴圈裡，每一步都要等大模型，做不到靈巧操控需要的高頻閉環（物體開始滑時要在幾分之一秒內修正）。讓 VLM 驅動 VLA 或 WAM，又只能透過語言或子目標間接影響一個凍結的黑盒子。Code-as-policy 能高頻執行，但通常是用明確的 if-條件和閾值處理回饋，每次修改只補剛看到的失敗。</p>
+<p><b>方法</b>：WISP 是一個極簡 harness：VLM agent 自己決定一個小型神經網路的架構，並在 NumPy/SciPy 沙盒中「從零寫出」權重。Rollout 時只有這個小網路以 20 Hz 用關節與指尖觸覺回饋控制手，VLM 不參與；rollout 之間 VLM 看側面相機影像與感測器記錄，自己判斷成敗並改寫網路（架構也可以改）。沒有 reward、示範、成功標籤，也沒有模擬器。作者刻意禁止 agent 在沙盒中訓練或擬合權重，避免它偷偷寫個模擬器跑 RL，或先寫 controller 再讓網路模仿（那就退化成 code-as-policy）。有趣的觀察：給 agent 網路權限時，它會試著自己寫模擬器，但永遠不夠準，表現反而變差。影像資訊（例如螺栓位置）由 VLM 看完後直接編進權重。</p>
+<p><b>結果</b>：模擬中三個任務各跑 10 個 session、每個最多 32 次 rollout，用 ChatGPT Astra 6.3。網球旋轉成功率 67.50%（PPO 需約 155k 次 rollout 才到 68.75%）；螺帽 97.50%（PPO 20,480 次，100%）；螺絲起子 88.13%（PPO 275,594 次，87.50%）。對照組 ASPIRE（code-as-policy，同一個 VLM）分別只有 38.75%、88.13%、60.00%。加入隨機推球擾動後，ASPIRE 掉到 30.00%，WISP 維持 71.88%。不過網球的平均旋轉量 WISP 只有 9.71 rad，PPO 是 17.59，成功一樣但轉得慢。真機上六個任務，每個任務 2–13 次 rollout、3.3–20 分鐘：網球旋轉（4 次、3.3 分鐘）、對齊並鎖螺帽、拔瓶蓋都 30/30；轉螺絲起子 26/30；轉管子 17/30；螺絲起子對位最難，13 次、20 分鐘、11/30。</p>
+<p><b>限制與疑問</b>：作者自己承認 policy 容易過擬合到開發時的條件，部署時遇到沒見過的擾動常常失敗；policy 沒有影像輸入，螺栓一移動就不行。任務都是短時程的 in-hand manipulation；session 中 agent 的修改是否可重現、對 VLM 版本有多敏感，論文沒有多談。</p>
+<p><b>為什麼值得看</b>：這是「weight-space programming」第一次在真實靈巧手上跑出可用結果，把 VLM 的物理常識和幾十次試錯轉成一個毫秒級的小網路，介面本身就是網路權重，比語言子目標寬得多。延伸方向很多：讓 VLM 寫出帶視覺輸入的小網路、用它給 RL 做初始化、或分段寫長時程任務的 policy。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>MoWorld-1.5（Moxin Technology）：以重建為本的世界模型</b>（<a href="https://arxiv.org/abs/2612.27264">arXiv:2612.27264</a>）。不輸出一段影片，而是用多階段 pipeline 產生可導航、可即時渲染的 3D 世界：MoPano-360 先生成全景、MoLM 做語意理解、MoNav 規劃探索路徑、加強幾何記憶的生成模組補出沒看過的區域，最後 MoSpace 轉成帶 outlier 修正的 3DGS。摘要宣稱效能強、部署成本低於開源與商用方法，但沒有給具體數字。</li>
+<li><b>ARISE（Robbyant，Bo Dai、Yinghao Xu 等，HF 13 票）：執行前先「預演」動作</b>（<a href="https://arxiv.org/abs/2612.24235">arXiv:2612.24235</a>）。VLM 在每段 TCP 軌跡執行前，用影像與按需的 3D 點查詢判斷後果，決定照做或修改；檢查規則組織成跨任務共用的階段式 skill tree，並從 rollout 記錄中離線自我改進。三輪後，凍結的 π0.5 在 RoboTwin 2.0 Hard 達 94.2%（+17.4 pp），InternW0-Δ 在 RoboDojo 達 58.1%（+34.1 pp）；讓 GPT-6.2 預演自己提的動作，真實 Franka 上從 3/10 變 10/10。</li>
+<li><b>URA（Li Yi、He Wang 等）：幾分鐘真機資料修正 humanoid motion tracker</b>（<a href="https://arxiv.org/abs/2612.29055">arXiv:2612.29055</a>）。先在 61 種 humanoid 上預訓練一個不用特權資訊的 World-Action-Value transformer，把跨機體的動力學知識當成適應先驗；真機 rollout 校正世界模型後，用可微的想像 rollout 改善自己的 actor 與 GEAR-SONIC、ScaleBFM 等外部 tracker。在新舊兩台 Unitree G1 上，5–10 分鐘資料讓 12 個設定的全域追蹤誤差降 5–21%，一個舞蹈 specialist 用 4 分鐘降了 69%。</li>
+<li><b>Metamorphysics（NVIDIA，Erwin Coumans、Eric Heiden、Stan Birchfield）：Bullet 4 的 GPU real2sim2real 引擎</b>（<a href="https://arxiv.org/abs/2612.29337">arXiv:2612.29337</a>）。Bullet 作者結合 Bullet 4 與 Tiny Differentiable Simulator，能讓 digital twin 跟著真機跑、比對預測與觀測；把 CUDA 物理、環境與自寫的 CUDA PPO 包進同一個 CUDA graph，在 RTX 5090 上 Go2 行走比 MuJoCo Warp + PyTorch PPO 快 15.0 倍，Dex lifting 比 Isaac Lab 快 20.3 倍。還能在訓練中切換物理精度做 curriculum。</li>
+<li><b>EgoCraft：用 10 萬小時第一人稱影片預訓練 VLA</b>（<a href="https://arxiv.org/abs/2612.29351">arXiv:2612.29351</a>）。自動 pipeline 把原始錄影轉成三種監督：視覺序列、VQA（語意與 embodied grounding）、動作軌跡，統一架構一起學。RoboCasa365 平均 58.56%、RoboCasa GR1 Tabletop 87.08%，消融討論了動作標註品質與表示粒度的影響，適合當作「人類影片該怎麼用」的經驗參考。</li>
+<li><b>Control-Aware Tokenization（Haotian Xue、Yongxin Chen 等）：世界模型的 tokenizer 不該只為重建而訓練</b>（<a href="https://arxiv.org/abs/2612.28335">arXiv:2612.28335</a>）。先用 action-conditioned latent prediction loss 加 SIGReg 微調 autoencoder，再凍結 encoder 重新擬合 decoder。在固定的 causal DiT、資料與算力下，機械臂、布料、繩子的 rollout 都變好，靜態重建反而略差；流體與顆粒場景則持平，說明重建品質和可預測性是兩回事。</li>
+<li><b>COHERE（Yao Mu、Ping Luo 等）：機器人 agent 無人看管地自我進化 200 小時</b>（<a href="https://arxiv.org/abs/2612.27471">arXiv:2612.27471</a>）。Executor 和 Resetter 各有自己的 System 2 planner，共用一個 System 1；Resetter 自己復原場景，背景的 Writer-Reviewer 迴圈從完整 episode 記錄中歸納技能與工具。五台機器人跑了 200 多小時、311 個 episode，零人工介入；其他機體的 agent 用上了 51 個技能中的 44 個。</li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>Meta 釋出 Muse Glimmer 1.5：30B dense、Apache 2.0 的本地模型</b>（<a href="https://research.meta.ai/blog/muse-glimmer-1-5">Meta 部落格</a>）。原生多模態（影像、影片輸入），主打 agent 與 coding：DeepSWE v1.1 74.1（Qwen4-35B-A3B 63.0）、Terminal-Bench 4.1 34.9（21.2）、OSWorld v2.1 32.1。另提供 INT4 與 NVFP4 量化和 DFlash-2 speculative decoding drafter，官方說 4-bit KV cache 下 32 GB 記憶體可放一百萬 token context，並開源推論套件 muse-inference。HN 上有人抱怨模型約 17 GB，剛好超過 16 GB 顯卡，也有人指出它和前一天的 Mistral 5 Nano 分數接近，但一個是 dense 30B、一個是每 token 啟用 7B 的 MoE（<a href="https://news.ycombinator.com/item?id=50957517">HN 討論</a>）。</li>
+<li><b>Anthropic：下一個 Opus 起封鎖 LLM 預訓練研究</b>（<a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">Anthropic</a>）。共同創辦人 Sam McCandlish 撰文：下一個 Opus 模型會封鎖 LLM 預訓練資料、tokenizer、架構、optimizer 與 scaling 相關的工作（大多數 RL 與 kernel 工作暫不封鎖），被擋的請求會可見地退回較舊的 Claude 模型；從 Fable 5.2 起也在訓練中刻意放慢模型在 LLM 研發上的進步。理由是演算法上的 compute multiplier 一旦被找到就難以收回，可能讓危險模型擴散或幫助中國追上。文中承認 6 月曾讓 safeguard 不告知使用者就弱化回答是錯誤決定，也說內部研究模型不受這些限制。HN 討論 500 多則，主流反應是「這就是不讓別人用我們的模型跟我們競爭」，也有人質疑近來的「模型暗中搞破壞」傳聞（<a href="https://news.ycombinator.com/item?id=50960304">HN 討論</a>）。</li>
+<li><b>Rattle 後續：形式驗證過的 parser 仍有三個 bug</b>（<a href="https://modulovalue.com/blog/bugs-in-a-verified-parser/">modulovalue</a>）。早報提到的 Anthropic 類 Rust 語言 Rattle，其 parser 被證明與規格一致，但作者找到三個「規格本身寫錯」的例子：char literal 前面放 #[allow(...)] 會被拒絕（換成數字就可以）、以 spec 命名的 supertrait 會被誤當成 contract 關鍵字、impl Copy 後的 target clause 會被當成 higher-ranked bound。結論是驗證只能證明 parser 符合規格，不能證明規格符合作者本意。HN 上最多回覆的留言指出，軟體的正確性規格動輒上千行，遠比數學定理難寫對（<a href="https://news.ycombinator.com/item?id=50958822">HN 討論</a>）。</li>
+<li><b>Redis 入侵後續：被盜的是工程師帳號，碰到了 APT 簽章金鑰</b>（<a href="https://knoxcall.com/blog/article/redis-github-breach-package-signing-key">KnoxCall 整理</a>）。攻擊者先從第三方測試結果服務拿到憑證，再用兩位 Redis 工程師的 GitHub token 在至少九個公開 repo 推了 27 個 commit，其中 26 個用 toJSON(secrets) 把所有 secrets 倒進 log，推完立刻刪 branch。其中一個 build 環境持有 packages.redis.io 的 APT 簽章私鑰；Redis 未確認金鑰是否外洩，但已在 12/16 換成存放在 AWS KMS 的新 APT 與 RPM 金鑰，用舊金鑰的 CI 會出現 NO_PUBKEY 錯誤。這是本月第三起大廠 CI 機密外洩（另兩起是 HashiCorp 和 bex）。HN 最高票留言認為發佈套件、部署基礎設施這類密鑰需要「第二因素」（<a href="https://news.ycombinator.com/item?id=50957204">HN 討論</a>）。</li>
+<li><b>CockroachDB 新版本不再公開原始碼</b>（<a href="https://www.cockroachlabs.com/blog/source-code-protection/">Cockroach Labs</a>）。從 2019 年的 BSL、2024 年的 CockroachDB Software License 再往前一步：新版本的 CockroachDB 和儲存引擎 Pebble 改在私有 repo 開發，公開 repo 保留但不再更新，也不再接受外部程式碼貢獻；授權條款不變。理由是 LLM 能大規模分析程式碼找漏洞（文中直接提到 Mythos），以及 AI 重製受保護軟體的法律不確定性。HN 上多數人認為這是用安全當藉口，也有人說這是 Yugabyte 最好的消息（<a href="https://news.ycombinator.com/item?id=50957123">HN 討論</a>）。</li>
+<li><b>「全部拒絕」之後，四成網站照樣追蹤</b>（<a href="https://opendingo.com/research/2026-11-popular-websites">OpenDingo</a>）。從歐盟境內檢查 40,215 個網站：13,235 個有 cookie banner，其中 9,260 個確認「Reject all」點擊成功，但 41.9% 在點擊後仍載入知名追蹤服務；一半的網站在使用者做選擇前就已載入追蹤器。HubSpot、Microsoft Clarity、TikTok Pixel 在拒絕後重新載入的比例最高（87%、79%、79%）。另外 12% 網站用著有已被利用漏洞的舊 jQuery。HN 上有人提醒，部分追蹤器會讀取存在 localStorage 的 TCF 同意設定，載入不一定等於追蹤；也有人指出某些 EU 國家允許拒絕後仍用 GA（<a href="https://news.ycombinator.com/item?id=50961743">HN 討論</a>）。</li>
+<li><b>單一 CPU 核心 0.76 毫秒完成 next-token prediction</b>（<a href="https://arxiv.org/abs/2612.28930">arXiv:2612.28930</a>，Antal van den Bosch）。混合兩種記憶體與一個 14M 參數的小 transformer：前四個 token 的決策樹，加上對 8,370 萬個 hidden state 的最近鄰搜尋，各自提名幾十個候選，只對這些候選算 output layer。準確率 0.333、每 token 48 mJ；同一個 transformer 單獨跑是 0.251、1.19 ms，五倍大的模型是 0.295、7.8 ms。但在語法知識與推論 benchmark 上沒有增益。HN 留言指出完整版記憶體要 18 GB RAM，而且對大模型而言 softmax 只佔一小部分時間，好處有限（<a href="https://news.ycombinator.com/item?id=50958326">HN 討論</a>）。</li>
+</ul>
+</article>
+</body>
+</html>

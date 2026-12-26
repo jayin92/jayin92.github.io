@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-09（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-09（週三）</h1>
+<p><b>今日導讀</b>：今晚的主題是「把世界寫成可以重複使用的形式」。World Labs 的 Atlas 主張重建與生成只是同一條光譜的兩端，用一個逐幀自回歸的 view synthesis 模型同時做這兩件事；JHU 的 Code-Any-Shape 從單張圖直接寫出可編輯的 3D 程式；生數科技的 DexWAM 則把 5 萬小時第一人稱人類影片變成靈巧手的 world action model。新聞方面，密碼學研究限制的爭議延燒到學界，Google 開源了用 Lean 4 驗證 unsafe Rust 的工具。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Atlas（World Labs，Ben Mildenhall、Justin Johnson、Keunhong Park 等）：重建與生成是同一件事</h3>
+<p><a href="https://arxiv.org/abs/2612.12474">arXiv:2612.12474</a>｜cs.CV｜World Labs</p>
+<p><b>問題</b>：重建（從很多視角還原場景）和生成（從文字或一張圖想像世界）長期是兩個社群、兩套方法。作者認為兩者都是「產生彼此一致的視角」，差別只在輸入把輸出約束得多緊：128 張圖幾乎沒有自由度，一句話則有無數種答案。現有的「重建+生成」統一模型通常在稀疏輸入時強、密集輸入時反而退步。</p>
+<p><b>方法</b>：Atlas 是 14B 的逐幀自回歸 diffusion 模型（rectified flow，像 JiT 那樣直接預測乾淨 latent），序列裡可以混放文字、影像、深度圖與時間戳，前綴是輸入、後續是輸出，任務完全由序列組成決定。幾個關鍵設計：<b>block-causal attention</b> 讓每個視角只看前面的區塊，可以用 KV cache；訓練用 <b>teacher forcing</b>（每個區塊同時放乾淨和加噪兩份，加噪的只看前面乾淨的），在相同 FLOPs 下勝過 diffusion forcing；相機條件用新的 <b>RICE</b>（Rigid Invariant Camera Encoding），每個 patch 有自己沿光線方向的位姿，attention 分數只取決於相對位姿，因此對全域座標選擇不變、也能處理非針孔相機；沒有相機的視角用一個鏡射變換表示，不會和「靜止相機」混淆。單張圖的尺度不確定性用 <b>scale anchor</b>（標註少數像素 log-depth 的 token）解決；時間用 RoPE 編碼，所以空間和時間可以分開控制。推論時可以用 bit-reversal 或階層式順序（先生關鍵幀再並行補段落），原生 context 128 幀，卻能生成上千張一致的視角。訓練資料是內部影像與影片，用自家 SfM 以 Kannala–Brandt / Brown–Conrady 相機模型標位姿，不先去畸變；VAE 用 FLUX.2，文字編碼器 Qwen3-4B。後訓練加上深度與 per-pixel Gaussian 頭，得到 Atlas-3D。</p>
+<p><b>結果</b>：在 Mip-NeRF 360 與 DL3DV 從 2 到 128 張輸入的 novel view synthesis，Atlas 幾乎在每個設定都勝過或追平所有方法：少量視角時贏過最好的 diffusion 方法，128 張時追平最好的單場景最佳化方法；RoGe、GenRec 在 4 到 32 張之後就不再進步甚至變差。Orbia 生成基準上總分大幅領先，相機控制 93.3，而最強的純文字影片模型最多 43.2（它們的影片幾乎不怎麼動，所以視覺品質和 3D 一致性反而較高）。Atlas-3D 在給定位姿時七個深度基準（DTU、ETH3D、KITTI 等）全數第一，splat 重建在 4 到 16 張輸入下勝過 InfiniSplat v2、WorldMirror 2.0 等；先生成額外視角再預測 splat（view densification）還能再提升。消融顯示 T2I+NVS 預訓練比只做 T2I 或從頭訓練的深度估計更好。</p>
+<p><b>限制與疑問</b>：作者承認長時間 rollout 仍有自回歸漂移；高 FPS 影片會閃爍，可能因為用的是 image VAE；Atlas 吃相機位姿但不預測位姿（不像 VGGT）。另外，直接生成的視角明顯優於從 splat 渲染的結果，代表「顯式 3D」仍是品質瓶頸。訓練資料與 SfM 管線都是內部的，難以重現。</p>
+<p><b>為什麼值得看</b>：這是目前「views are all you need」路線最完整的一次規模化驗證，RICE 和 teacher forcing 的設計都可以直接借到自己的 multi-view diffusion 或 4D 生成工作。對做 Gaussian splatting 的人，view densification 是一個很實際的想法：先用生成模型補視角，再做 feed-forward 重建。值得追的問題是：不預測位姿的限制能不能用同一個序列框架補上（把位姿也當成一種 view）？</p>
+
+<h3>2. Code-Any-Shape（JHU × UIUC × Stanford，Alan Yuille）：從一張圖直接寫出 3D 程式</h3>
+<p><a href="https://arxiv.org/abs/2612.11712">arXiv:2612.11712</a>｜cs.CV｜Johns Hopkins、UIUC、Lambda、Stanford｜HF 40 票</p>
+<p><b>問題</b>：TRELLIS 這類方法能從單張圖生出細緻的 mesh，但 mesh 沒有結構、難以編輯。程式（CAD、Blender script）緊湊又可編輯，可是既有的 image-to-program 方法不是只能做機械 CAD，就是靠 VLM agent 反覆渲染、比對、修改，成本很高。作者的觀點是：把 render-and-compare 的迴圈從推論搬進訓練，讓模型直接學會影像與程式之間的對應。</p>
+<p><b>方法</b>：三個成分。<b>GeoFunc</b>：建在 Blender 上的函數式幾何語言，11 個家族共 86 個詞，涵蓋 CAD、mesh 與程序式建模，執行是確定性的，並統一數值精度與語法。<b>CAS-600K</b>：61.7 萬組影像–3D–程式三元組，其中 52.1 萬由 24 個公開資料集、12 種格式翻譯而來，9.6 萬由 agent 依文字、依圖片或寫程序式生成器產生；每個程式都要執行後與原幾何的 Chamfer distance 小於 0.02 才保留，共 38.6 萬種程式骨架、1.98 萬個類別。<b>訓練</b>：以 Qwen3.5-4B 為底，先 SFT，再用 GSPO 做 RL，獎勵分三層閘門：能否解析、能否執行、幾何距離（對數線性、低於門檻有加分，缺零件會被懲罰），另有超出 ground-truth 程式長度的長度懲罰。兩階段都只用 8 張 A100。</p>
+<p><b>結果</b>：CAS-Bench（2,000 題）上單次推論 80.7% 的形狀在 Chamfer 0.02 以內，最強的專有模型 GPT-6 Astra 只有 47.5%（但它的程式 98.9% 能執行，代表會寫程式卻抓不到幾何）；起點 Qwen3.5-4B 是 0%。CAD-Coder 17.6%；吃 4 或 8 張真實渲染圖的 cadrille、CADEvolve 仍落後 8.0 與 10.3 個百分點，只在機械零件上領先。TRELLIS.2 是 48.6%，但若用 oracle 把預測轉到 24 個軸向中最好的方向，會升到 78.7%（Code-Any-Shape 81.2%），差距多半來自朝向。成本方面，F@0.02 80.5，每個物件 0.0027 美元、9 秒；GPT-6 Astra 當 coding agent 是 73.4（0.52 美元），Ultra 模式 78.5（4.58 美元）。外部基準 3DCodeBench、CADBench、BenchCAD 的幾何指標也都第一。消融：資料從 10% 到 100% 成功率由 48.6% 升到 75.1%，RL 再加 5.6 點，增益集中在沒見過的程式結構，且把程式平均長度從 844 縮到 532 tokens。</p>
+<p><b>限制與疑問</b>：訓練與評測都是無貼圖的單物件渲染圖，程式只描述幾何；真實照片、隨機相機、多視角與整個場景都留到未來。程式越長準確率越低（128 tokens 以內 96.3%，超過 2,048 降到 62.9%），有機形狀也仍困難。評測先把 mesh 置中縮放，但不對齊朝向，這對 mesh 生成器並不公平，作者也用 oracle 實驗說明了這點。</p>
+<p><b>為什麼值得看</b>：「把 agent 的測試時搜尋攤銷進訓練」這個配方，在 3D 以外（例如 robot 程式、場景佈局）都適用。對機器人研究，可編輯、帶零件結構的程式化物件很適合拿來產生 articulated 模擬資產。最直接的延伸是接上真實照片與場景級輸入，或與 Atlas 這類 view 模型結合，用生成的多視角當額外的監督。</p>
+
+<h3>3. DexWAM（生數科技 × 清華，朱軍）：用 5 萬小時第一人稱影片預訓練靈巧手 world action model</h3>
+<p><a href="https://arxiv.org/abs/2612.09718">arXiv:2612.09718</a>｜cs.RO｜ShengShu（生數科技）、清華大學｜HF 19 票</p>
+<p><b>問題</b>：靈巧手需要大量多樣的資料，但遙操作收集很貴；第一人稱人類影片可以擴展，卻充滿雜訊、缺可靠的動作與語言標註，而且畫面變化同時來自手的操作和頭的移動。現有 WAM（world action model，同時預測未來影像與動作）多半是夾爪手臂，靈巧手較少被研究。</p>
+<p><b>方法</b>：先建資料管線：檢查手部姿態、相機標定與時間對齊，濾掉手腕位姿跳動（幀間平移超過 0.1 m 或 MAD 分數高於 8）、相機偏離起點超過 3 m 的片段；把 21 個人手關鍵點最佳化 retarget 到 Wuji2 靈巧手的 20 自由度關節空間；用 Qwen3.7-plus 切分技能並產生粗到細三層語言標註，最後約 5 萬小時。模型是 Mixture-of-Transformers：Wan2.2-5B 影片骨幹加一個同層數、hidden size 1024 的 action DiT，67 維動作空間包含雙手腕在相機座標系下的 delta pose、手指絕對關節角，以及頭部相機的外參增量（讓模型把頭動和手動分開）。attention 是不對稱的：動作 token 可以看未來影片 latent。訓練三階段：只用影片做 flow matching、影片與動作聯合預訓練、再用少量機器人資料全模型微調。後訓練技巧包括頭部與手腕視角分開編碼加 view embedding、50% 機率丟掉手腕視角，以及訓練時的 real-time chunking。</p>
+<p><b>結果</b>：在雙臂平台加兩隻 Wuji2 手上，五個任務各用 150 條遙操作軌跡微調、每任務 20 次 rollout。疊杯子成功率 100%（π0.5 10%、OpenWAM-α 15%）；噴花 90%（10%、15%）；翻盒子 45%（5%、5%）；夾試管 70%（20%、40%）；長時序分類物品 65%（0%、40%）。沒有人類預訓練的版本只有 50%、15%、5%、10%、0%，用一半預訓練資料則介於中間。資料效率方面，只用 50 條示範加人類預訓練，在疊杯（80% 對 50%）、噴花（50% 對 15%）、夾試管（30% 對 10%）都勝過沒預訓練但用 150 條的版本。驗證集動作 loss 隨 100、1k、10k、50k 小時穩定下降，小資料會早早 overfit。加入相機外參 token 的消融也有正面效果。</p>
+<p><b>限制與疑問</b>：作者承認模型與資料規模仍有限，且沒有觸覺，限制了接觸密集任務（翻盒子只有 45%）。人類資料是內部收集，無法重現；每個任務 20 次 rollout 的統計誤差不小。π0.5 是夾爪預訓練的模型，用在 20 自由度靈巧手上本來就吃虧，這個比較的公平性值得打折。</p>
+<p><b>為什麼值得看</b>：這是目前把「第一人稱人類影片 → 靈巧手」做到 5 萬小時規模、並給出清楚 scaling 曲線的工作之一。把頭部運動顯式放進動作空間是一個簡單但容易被忽略的設計，對任何用 Ego4D 類資料做 policy 預訓練的人都值得借鏡。延伸方向：加上觸覺（今天同批的 Touch in the Loop 正好在做這件事），或檢查 retarget 誤差對不同手型的遷移影響。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>MetroMesh（NAVER AI Lab × KAIST，Seungryong Kim，HF 35 票）：稀疏空拍圖生成城市 mesh</h3>
+<p>把城市切成固定公制大小的重疊區塊，先從輸入視角生成體素佔據，再在佔據體素內生成帶貼圖的 mesh，最後拼起來。核心是 Masked Voxel Completion，讓生成模型從看得到的體素補出高樓後方看不到的部分。在三個訓練沒見過的城市、極稀疏設定下，Chamfer distance 比每個城市最好的 baseline 降低 26% 到 66%，蒸餾版比 2DGS 快 1.2 到 2.0 倍。<a href="https://arxiv.org/abs/2612.13005">arXiv:2612.13005</a></p>
+
+<h3>SAM 4D（Adam Kortylewski 等）：把 SAM 3D 變成線上影片重建模型</h3>
+<p>逐幀跑 SAM 3D 會得到每一幀都完整、但彼此不連貫的物件。作者發現 SAM 3D 內部表徵已經線性可解碼出「哪些表面是看到的、哪些是補出來的」，而且比監督它的幾何管線更準；又因為 pose token 會看 shape token，穩住形狀就能穩住姿態。SAM4D 因此用前一幀 latent 暖啟動並累積可見性，原則是看過的保留、沒看過的才自由生成，不需要額外的深度或 VGGT。<a href="https://arxiv.org/abs/2612.12129">arXiv:2612.12129</a></p>
+
+<h3>WildTrack3D（Ranjay Krishna、Bharath Hariharan、Bowen Wen 等）：野外的公制 3D 物件追蹤</h3>
+<p>把可提示的影片追蹤器、以深度為錨的 3D 預測頭和以物件為中心的 3D 記憶結合，讓 3D box 隨時間保持一致。另建 WildTrack3D-2M：23.8 萬支影片、229 萬條軌跡、14 個來源。相對「2D 追蹤遮罩逐幀用深度抬到 3D」的最強 baseline，3D AUC 在訓練領域內是 37.4 對 26.6，在未見資料集上是 49.0 對 30.5。<a href="https://arxiv.org/abs/2612.12963">arXiv:2612.12963</a></p>
+
+<h3>VGGT-Δ（Centre Borelli，Gabriele Facciolo 等）：兩張未定位照片的 3D 變化偵測</h3>
+<p>凍結 VGGT，只訓練輕量 adapter 和 DPT decoder，再加入幾何對齊的特徵差與一致性線索，只用合成資料（KC-3D 與新的 KC-3D-Hard，含物件移除、移動、替換和開門）訓練。RC-3D 上 AP50 86.4，比之前最好的 SceneDiff 高 21.1 點。對機器人「場景哪裡被動過」這類問題是很便宜的工具。<a href="https://arxiv.org/abs/2612.12912">arXiv:2612.12912</a></p>
+
+<h3>JanusWorld：world generator 自己就是記憶體</h3>
+<p>影片 world model 要在鏡頭回訪時記得場景，現有做法是挑歷史幀或另外訓練記憶編碼器。JanusWorld 讓同一個預訓練 video DiT 既寫記憶也讀記憶，最後一次 denoising 同時產出影片和壓縮記憶，不需額外編碼。MBench 上比最強 baseline 高 7.56 點，MIND 上 LPIPS 降低 16.7%。可以和同日 NUS 的 <a href="https://arxiv.org/abs/2612.13504">What Memory Do World Models Need?</a>（每個 attention head 自選摘要或原始 KV）對照閱讀。<a href="https://arxiv.org/abs/2612.13205">arXiv:2612.13205</a></p>
+
+<h3>Touch in the Loop（Shuicheng Yan、Si Liu、Wenchao Ding 等）：分層視觸覺 world action model</h3>
+<p>先釋出 TouchAtlas：32,081 條視覺–觸覺–語言–動作軌跡，105 個任務、26 種接觸行為，連失敗與恢復也收。TouchCompass 在三個時間尺度用觸覺：慢的 WAM 同時預測未來影像、觸覺和動作，快的模組用即時觸覺修正動作，中間層把修正彙整成 Interaction State 去調整下一個 chunk 的 denoising。真機平均分數 73.75，比最強 baseline 高 23 分，加上 TouchAtlas 預訓練升到 79.75。<a href="https://arxiv.org/abs/2612.13532">arXiv:2612.13532</a></p>
+
+<h3>WorldTruth（WorldMind Team）：world model 會不會把失敗演成成功？</h3>
+<p>用 world model 做 policy 評估時，如果失敗的動作被模擬成成功（success hallucination），評估就會過度樂觀。這個基準定義了接近定位、接觸抓取、運動與雙手協調、放置四類失敗，用 agent 迭代修正任務程式產生 506 個失敗模板，並從視覺、時間穩定、動作一致、物理一致和失敗事件一致性評估文字與動作條件的 world model。對拿影片模型當 policy evaluator 的人是必要的反向檢查。<a href="https://arxiv.org/abs/2612.11851">arXiv:2612.11851</a></p>
+
+<h3>Scaling Quadruped World Models：Unitree Go2 的 1.2 億參數預測模型</h3>
+<p>單一作者的乾淨 scaling 研究：五種大小（每步 8M 到 120M 參數）乘四種資料量（3.6 億到 28.8 億筆轉移），擬合出三秒誤差的冪律，並用拿掉最後一次資料加倍的方式驗證外推（平均誤差 2.9%）。在真機回放上，8M 與 120M 模型的關節角誤差 0.057 與 0.064 rad，與用實測增益的 MuJoCo（0.059）相當，說明模型變大不一定在真機上更好。<a href="https://arxiv.org/abs/2612.11790">arXiv:2612.11790</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>密碼學家的公開信：限制 LLM 做密碼學研究是一場災難</h3>
+<p>密碼學家 Paul Grubbs 的長文，延續前幾天 NSA 與 Anthropic 用量政策的新聞。他整理了時間線：12/2 NSA 呼籲立即遷移到後量子密碼，12/4 FT 報導 NSA 要求前沿實驗室暫停密碼學研究，12/8 微軟總裁 Brad Smith 提議把破解加密這類能力保留給政府機構。他的論點是：在業界，限制會妨礙修補那些促成限制的漏洞，大公司談得到例外，小公司和獨立研究者不行；在學界，長期會讓拿不到工具的密碼學家產出變少、經費和學生變少，一個世代後美國公開的密碼學研究可能萎縮。他建議和密碼學家共同設計範圍明確的防護，並提供不需公民身份或安全許可的研究存取管道；最壞情況下，他建議有經費的人買一台 512 GB 的 Mac Studio 跑開放權重模型。<a href="https://web.eecs.umich.edu/~paulgrub/essay.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50813672">HN 討論</a></p>
+<p>HN 上意見分裂：有人認為短期內只開放給認證研究者是合理的，等開放模型追上時容易找到的漏洞也已經被找完；也有人認為這在實務上做不到，任何人都能租 GPU 跑去除限制的開放模型。</p>
+
+<h3>Google 開源 Anneal：用 Lean 4 形式化驗證 unsafe Rust</h3>
+<p>Rust 保證 safe code 記憶體安全，但 unsafe 函式的前置條件（例如 <b>unchecked_div_exact</b> 要求除數非零且整除）無法寫進型別。Anneal 讓你提供程式、規格和證明，執行 <b>cargo anneal verify</b>，產出一份可讀的「收據」，列出哪些已證明、哪些是假設、哪些不對。所有證明義務都在 Lean 4 小核心裡檢查；可信計算基只有四塊：MIR 擷取、邊界與規格稽核、收據完整性，以及機械化的 MIR 語意，後者在 CI 中對 lean-miri 和 MiniRust 證明 refinement，並與 rustc、Miri 做差分測試。目前是 alpha，規格要寫在獨立的 Lean 模組。<a href="https://github.com/google/anneal">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50818064">HN 討論</a></p>
+<p>開發者本人在留言說這比預定的公開時間早；也有人問為何不用專為程式設計的 SMT 求解器，以及同樣方法能否用在 C 上。</p>
+
+<h3>John Carmack：我很好奇反 AI 的動機是什麼</h3>
+<p>Carmack 在 X 上的長文。他說自己現在做 RL 研究，和生成式 AI 關係不大，更多時間是內容創作者。他認為經濟受威脅的人會有動機性推理，但多數反 AI 情緒更像是群體認同在放大；從蘇格拉底批評文字到畫家批評攝影，新工具總會讓某些技能貶值，這是進步的代價，而且整體划算。他也反駁「太容易創作會被垃圾淹沒」：人人有相機之後，攝影並沒有被摧毀。<a href="https://twitter.com/ID_AA_Carmack/status/2130364067005251907">原文</a>｜<a href="https://news.ycombinator.com/item?id=50812260">HN 討論</a></p>
+<p>熱門留言多半反對：有人以 CGI 取代實景特效為例，指出便宜的東西常常先贏、品質要很久才追上；也有人提醒反感的一大來源是 AI 用人類作品訓練，再被科技公司重新販售。</p>
+
+<h3>本地 LLM 開發可行了嗎？Qwen4 35B A3B 與 GPT Terra 6.1 實測</h3>
+<p>一位瑞典開發者用一個前後端都要改、原本估計 1 到 2 小時的實際工作任務做比較。規劃階段 Qwen4 用 4 分 30 秒、GPT Terra 6.1 用 5 分鐘，品質接近，但 Qwen4 漏了安全相關的部分；實作階段 Qwen4 花 89 分鐘、要修正 10 次，GPT 是 58 分鐘、4 次。他的結論是 Qwen4 不是程式寫得差，而是比較不會「補齊沒寫清楚的需求」，建議用前沿模型規劃、本地模型實作。GPT 那次大約花 2 美元，而 Qwen4「免費」，前提是不算那台 6,000 美元的筆電。<a href="https://blog.klabbet.com/2026/12/07/local-llm-development-is-here/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50806994">HN 討論</a></p>
+
+<h3>EU 想讓 Chat Control 永久化</h3>
+<p>Thomas Fazi 的文章指出，2021 年以「暫時」名義通過、允許業者自願掃描未端對端加密訊息的規則，可能被永久化，而且更具侵入性：洩漏的草案讓一個「獨立行政機關」不需法院命令就能發出偵測令，掃描整個服務所有使用者的訊息。端對端加密仍被排除，但草案沒有排除 client-side scanning。議會 2023 年的立場是只有在法院命令下才能針對特定對象。<a href="https://www.thomasfazi.com/p/the-eu-is-sneaking-mass-surveillance">原文</a>｜<a href="https://news.ycombinator.com/item?id=50810882">HN 討論</a></p>
+<p>有留言貼出最新進度：第七次三方會談剛結束，沒有達成協議，議會各黨團都守住紅線。</p>
+
+<h3>拆開 Intel 8087：對數微碼裡的 1617 年演算法</h3>
+<p>Ken Shirriff 用鑿子打開 8087 的金屬蓋，在顯微鏡下追蹤 1,648 條微指令中負責對數的部分。8087 的對數是混合演算法：類 CORDIC 的步驟把數字分解成 1+2^-k 形式的因子相乘，再用有理多項式近似大幅提高精度。這個「分解成因子再加總對數」的想法可以追溯到 Henry Briggs 1624 年的 radix 方法。文章也反駁了「費曼在曼哈頓計畫發明這個演算法」的說法：當時的 IBM 會計機是十進位、超越函數用查表，費曼自己的回憶裡也從沒提過。<a href="http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50819142">HN 討論</a></p>
+
+<h3>輕鬆一下：96 小時獨自做一顆網路交換器 ASIC</h3>
+<p>一位正在打造開源網路設備（最終目標是路由器）的工程師，在 Tiny Tapeout 送出三埠交換器後，意外拿到 wafer.space 免費 tapeout 一整顆晶片的機會，但只有四天。wafer.space 由曾在 Google 推動 SkyWater 130nm、GF 180nm 開源 PDK 的 Tim Ansell 創立，讓個人能以負擔得起的價格在 GlobalFoundries 180nm 下單。成品是 100 Mbps cut-through 乙太網路交換器，全部開源。文章開頭寫著：「AI 揭露：所有 bug 100% 人工製造。」<a href="https://essenceia.github.io/projects/expresso/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50818230">HN 討論</a></p>
+</article>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-11-29（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-11-29（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新的列表，所以今天從本週還沒讀過的論文裡挑。主題是「該把哪些事交給模型、哪些事交給結構」：Entangle 用一段人類影片當 prompt 讓 world-action model 做沒學過的任務，Google Research 的大規模研究告訴你 VLM 和 VLA 之間的 harness 該怎麼接，DynMF2 則證明動態場景重建時把每個點硬綁在一個剛體運動上，反而比柔性混合更準。新聞方面，HF 上出現藏木馬的 GGUF 模型，Claude Code「破壞研究」的爭議有了第一份量化實驗。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Entangle：給機器人看一段人類影片，它就照著做沒學過的任務</h3>
+<p><a href="https://arxiv.org/abs/2611.28732">arXiv:2611.28732</a>｜cs.RO｜MotuBrain 團隊，HF 本週 34 票</p>
+<p><b>問題</b>：用一段人類示範影片當 context，讓 world-action model（WAM）在不更新參數的情況下做新任務，聽起來很自然，但實際訓練有兩個坑。第一，現有的人機配對資料只在「任務」層級對齊，人和機器人的路徑、接觸時機、速度都不同，模型無法知道示範裡的哪一段對應現在要輸出的 action chunk，影片最後退化成一個粗糙的任務標籤。第二，就算對齊了，標準的 action loss 也允許模型偷懶：同一個任務有多種合法做法時，模型只要認出「這是哪個任務」或看初始場景就能把 loss 壓低，不必真的跟著示範走。</p>
+<p><b>方法</b>：資料面，他們建了 21.3k 組嚴格配對的 Ent-Dataset：5.3k 組是真人看著機器人影片同步重演（Ent-Real），16.0k 組是合成的（Ent-Syn）。合成流程是先用 gpt-image-2 把關鍵幀裡的機械手臂換成人手，再用 Seedance 2.5 或 Wan 3.0 以整段機器人影片為 motion reference 生成人類影片，最後由 VLM 檢查畫質和動作是否與原軌跡一致。因為是 video-to-video，視角、物體互動和時間軸都跟原本的機器人動作對齊。模型面，從 MotuBrain 初始化，用 Mixture-of-Transformers 的 World–Action DiT，action query 可以看 video key，反之不行。人類影片和機器人影片沿時間軸串接，3D RoPE 採「temporal offset」：時間座標錯開、空間座標共用，保留兩段畫面的空間對應。訓練時加上 intra-task InfoNCE：把預測的 action 拉向配對的那條軌跡，推開同一任務的其他軌跡，直接拆掉「認任務」這條捷徑。另外隨機取 13、25 或 37 幀的視窗，推論時用 Adaptive Horizon，在 action 對示範的注意力變弱時提早截斷、重新規劃。</p>
+<p><b>結果</b>：RoboTwin 上七個沒見過的任務平均成功率 69.5%，比 Zero-WAM 高 22.6 個百分點，比 agent 式的 RoboICL（32.38%）高 37.14 點；差距最大的是三塊積木堆疊，Zero-WAM 9.00%，Entangle 70.33%。真機 Astribot S1 上六個沒訓練過的任務（擰毛巾、用滑鼠畫字、繞障礙等）平均 83.5/100。消融很清楚：拿掉嚴格配對掉到 41.3，拿掉 InfoNCE 掉到 64.7（繞障礙從 62 掉到 20，模型走「平均路徑」撞上障礙），拿掉 AH 是 61.3。資料量從 10% 增到 100%，平均分數從 40.8 單調升到 83.5；沒有對齊資料時預訓練骨幹全部 0 分。</p>
+<p><b>限制與疑問</b>：真機只有一種機器人；Context-OOD（換物件、換佈局，例如看人用刷子掃積木，機器人改用香蕉掃）只有定性展示，作者自己也承認需要更多量化評估。合成資料依賴商用影片模型的品質，VLM 驗證器的誤判率沒有細談。每輪 50 步去噪，推論延遲也是實際部署的問題。</p>
+<p><b>為什麼值得看</b>：這篇把「影片 prompt 為什麼常常沒用」講得很具體：不是模型容量不夠，而是資料對齊和 loss 設計給了捷徑。InfoNCE 對同任務負樣本這招很便宜，任何有多模態解的 imitation learning 都可以試。反向用 V2V 把機器人影片「人類化」來造配對資料，也可以延伸到別的方向，例如把模擬器影片轉成真實風格。</p>
+
+<h3>2. Toward Agentic Robotics：47 萬次 rollout 告訴你 VLM 和 VLA 之間的 harness 該怎麼設計</h3>
+<p><a href="https://arxiv.org/abs/2611.34778">arXiv:2611.34778</a>｜cs.RO｜程式碼與 rollout 紀錄放在 google-research/x-as-policies</p>
+<p><b>問題</b>：VLM 懂場景、會推理，但直接預測 3D 夾爪姿態很差；VLA／WAM 控制快又順，但遇到分布偏移或需要記憶的長任務就倒。把兩者接起來的「policy harness」有上千種設計：VLM 看什麼 context、是在迴圈裡即時下指令還是事先寫好 policy code、什麼時候呼叫。同樣的模型換個 harness，成功率能差幾十個百分點，但每試一種設計都要幾千次 rollout，所以過去的工作大多只挑一種。</p>
+<p><b>方法</b>：純實證研究。八個模擬 benchmark（RoboMME、LIBERO 及 LIBERO-PRO 四種偏移、ManiSkill3、RoboTwin 2.0、RoboCasa365、RoboDojo、SimplerEnv、VLABench，共 267 個任務），六個 VLM（主力是 Gemini 3.8 Flash、Claude Sonnet 5.5、Claude Opus 5.5），15 個凍結的 VLA／WAM checkpoint，超過 4,000 種設定、470,000 次 rollout。感知全部用 Grounding DINO、SAM 2、CoTracker3，不用模擬器的真值。七個一次只改一個因素的研究，用配對 bootstrap 加 Holm 校正判斷顯著性，最後組成參考配方 X-Harness，全程不更新任何權重。</p>
+<p><b>結果</b>：幾個最實用的結論。一、VLM 直接給 3D 姿態幾乎都失敗，Opus 開高推理也一樣；改成給 VLA 語言子目標，並在影像上標一個 2D 目標點，效果最好。二、很多「控制失敗」其實是感知問題：給完整影片歷史、簡短的任務備註（例如「機器人的右邊在畫面左邊」），以及在寫程式之前就先跑偵測器，比在執行時才呼叫有用得多。三、別讓 VLM 在迴圈裡一步步下指令：事先寫好的閉迴路程式能以原生控制頻率執行，RoboMME 一集 31 到 35 秒，線上設計要 43 到 327 秒。四、弱模型適合 behavior tree、PDDL 這類模板，強模型用自由形式 Python 更好。五、程式在訓練集上演化約 4 輪就拿到大部分增益，8 輪飽和，而且一定要有「回歸檢查」才接受修改。六、失敗時才叫 VLM 做多輪救援，效果追平每個子目標都叫 VLM，token 用量少很多；一次性接管反而會破壞演化好的程式。X-Harness 用 Opus 寫程式時，RoboMME 從 50.0% 升到 89.7%，LIBERO-PRO 從 58.6% 到 95.4%，VLABench 從 25.5% 到 68.3%，標準 LIBERO 則維持在 96% 到 97%，不會把本來就強的部分弄壞。</p>
+<p><b>限制與疑問</b>：結論幾乎都來自模擬，真機只有附錄裡一組雙臂驗證。強弱模型的分界綁在 2026 年這幾個特定 VLM 上，模型一換代，「模板 vs. 自由程式」之類的結論可能就會移動。演化需要每個任務 5 到 40 集訓練 episode，真實世界蒐集成本不低。</p>
+<p><b>為什麼值得看</b>：如果你在做 VLM + VLA 的系統，這篇幾乎是一份查表手冊，而且附了 47 萬筆 rollout log 可以自己分析。對 VLA 研究者來說，最值得注意的是「harness 在 VLA 強的地方應該直接放手」：好的 harness 是看能力分派的 router，不是一層固定的 wrapper。</p>
+
+<h3>3. DynMF2：動態場景裡每個點只能跟一個剛體運動，用 EM 算出來而不是學出來</h3>
+<p><a href="https://arxiv.org/abs/2611.34931">arXiv:2611.34931</a>｜cs.CV｜University of Pennsylvania（Kostas Daniilidis）</p>
+<p><b>問題</b>：單眼手持影片重建動態場景是欠定的：一個點沿著視線方向前後滑動，所有訓練幀都還是對得上，錯誤只在新視角才看得出來。Shape of Motion 等方法讓每個 Gaussian 混合幾個共用的剛體運動，但「剛體的混合不是剛體」，每個點又能各自亂動。它們還需要遮罩告訴模型哪裡在動（SAM2、使用者點擊或 epipolar 閾值），遮罩外的東西，例如遠處走過的行人，就會被當成靜態背景。</p>
+<p><b>方法</b>：延續 DynMF，但做兩個改變：每個 basis 變成一條 SE(3) 剛體軌跡，每個點只屬於其中一條，不混合。有了 3D point track 之後，這變成多體分解問題，可以直接用硬 EM 解，不必透過渲染器學：M-step 對每個運動、每一幀解加權 Procrustes（閉式解），E-step 把每個點重新指派給誤差最小的運動，直到指派不再改變。背景就是「相機的運動」，所以不需要遮罩。接著三個工具修正分解：requery 在渲染誤差高的地方補追蹤點，讓追蹤器漏掉的細小部位得到自己的運動；merge 合併一起動的運動（例如背景被切成七塊）；split 拆開不該在一起的部位（例如泰迪熊的腿）。合併與拆分的門檻都用背景本身的雜訊來定尺度。最後每個點一個 Gaussian，沿用 Shape of Motion 的 loss 訓練。追蹤用 AllTracker，深度用 ARROW。</p>
+<p><b>結果</b>：不用遮罩，iPhone 資料集 masked PSNR 18.05 dB，Shape of Motion 是 16.72；NVIDIA 是 23.83 對 23.37；3D 追蹤 EPE 0.058 m，對手 0.082 m。從沒訓練過分割，卻在 MOVi-F 上拿到 0.775 ARI，高於同期的 MoSE3（0.743）和有監督的 Segment Any Motion（0.579）；不過 mIoU 0.627 仍落後 MoSE3 的 0.813。消融顯示 EM 最關鍵：只用 k-means 分群一次再擬合（現有方法的標準起手式）會少 1.23 dB 和 0.288 mIoU。初始運動數從 20 改成 10 或 40，PSNR 變化不到 0.1 dB。</p>
+<p><b>限制與疑問</b>：硬指派在會彎曲的物體上吃虧：把修正後的運動改回柔性混合，跳躍的人體會多 1.14 dB，草地多 0.45 dB。作者建議下一步做階層式運動，只在父子運動的交界處允許混合。另外作者也說「現在的瓶頸是深度」，換成感測器深度會更好。</p>
+<p><b>為什麼值得看</b>：在一切都往 feed-forward 大模型走的時候，這篇提醒你：先驗（3D track）變好之後，用古典的多體分解把結構「算出來」，可能比讓渲染器慢慢學更穩。對機器人來說，運動分割是免費的副產品，可直接用在關節物體理解或從人類影片學操作。作者也提出把這個 EM 放進追蹤器訓練迴圈的想法，值得追。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>X-World：把影片擴散模型的先驗轉給跨機體的機器人控制</h3>
+<p><a href="https://arxiv.org/abs/2611.33914">arXiv:2611.33914</a>｜先在大量人類和機器人影片上調整預訓練的影片擴散骨幹，再凍結它，用 Q-Former 把 hidden state 壓成 token，交給共用的 flow-matching action expert 預測 action chunk，各資料集有自己的 state/action 投影。推論 20 Hz，搭配非同步 real-time chunking；在 LIBERO 和 LIBERO-Plus 的零樣本偏移上表現強，側裝雙臂 UR5e 的六個雙手任務平均 81.7% 成功。</p>
+
+<h3>VersionGS：用「版本化 Gaussian」處理快速運動的動態場景</h3>
+<p><a href="https://arxiv.org/abs/2611.33374">arXiv:2611.33374</a>｜作者觀察到現有動態 GS 在舞蹈這類高速動作的幀上會掉 1.1 到 4.0 dB。VersionGS 直接存每幀的 Gaussian 狀態：沒變的沿用共用字典裡的版本，有變的才新增版本，運動估計只用來挑要更新哪些 Gaussian。在 DanceNet3D 上前景 PSNR 比最佳 baseline 高 2.7 dB，最高速幀只掉不到 0.3 dB；在 N3DV 和 Technicolor 上，儲存量比 TAD-GS 少 6.0 倍和 5.7 倍，PSNR 還更高。播放只需要 3DGS rasterizer，不需要運動模型或神經網路。</p>
+
+<h3>AnyCam4D：讓 4D Gaussian 直接在魚眼和真實相機上訓練</h3>
+<p><a href="https://arxiv.org/abs/2611.34223">arXiv:2611.34223</a>｜靜態 GS 早已用 ray-based rendering 支援任意相機，但原生 4D Gaussian 無法從 4D 共變異數穩定取回方向與尺度，所以做不到。作者對 4D 共變異數的平方根做條件化，解決數值穩定問題，可以直接在未去畸變的原始畫面上訓練，每步成本和標準投影差不多。合成的 170 度魚眼上 PSNR 提升 3.0 到 8.1 dB，還能渲染 rolling shutter、景深和色差。</p>
+
+<h3>DemoFoundry：coding agent 寫控制程式，生成式渲染器把模擬畫面變成照片級</h3>
+<p><a href="https://arxiv.org/abs/2611.34671">arXiv:2611.34671</a>｜作者包含 Kui Jia。agent 從既有機器人 episode 建立「真實／代理」配對影片來訓練影片渲染器，再針對新任務重建相關幾何、寫可執行的互動程式，在物理模擬器裡跑出帶 action 標註的代理影片，最後渲染成真實風格。不需要目標任務的人類示範；用這些資料訓練的 policy 勝過純模擬訓練，接近用等量真實示範訓練的效果。</p>
+
+<h3>Co-World Model：用「對物體的效果」對齊人和機器人的動作</h3>
+<p><a href="https://arxiv.org/abs/2611.34302">arXiv:2611.34302</a>｜從單一人類示範零樣本轉移到機器人，難在機體動力學不同。CoWM 把觀測拆成共用的物體關係狀態和各機體專屬的 context，用 effect-swap 與 action-sensitivity 目標，讓兩邊的 latent action 依「對物體造成的效果」對齊，而不是依關節運動學。執行時用 phase-aware 的 receding-horizon 控制器估計示範進度。和今天的 Entangle 走的是兩條不同的路，可以對照著讀。</p>
+
+<h3>NightWatch：讓 computer-use agent 不再對著過期的截圖做決定</h3>
+<p><a href="https://arxiv.org/abs/2611.28947">arXiv:2611.28947</a>｜HF 本週 66 票。VLM agent 推論太慢，看到的畫面在動作執行時常常已經變了。NightWatch 加一個 0.8B 的 System-1 watcher 持續串流監看介面，不改 agent 的模型、prompt 或 action space。在 OSWorld 上非推理的 wall-clock 時間少 33%、浪費時間少 53%，成功率持平；DynaCU-Bench 成功率從 39.5% 升到 44.2%。這個「感知時機和內容一樣重要」的觀點也適用於機器人。</p>
+
+<h3>PixelMatte：用像素空間的 diffusion transformer 做 image matting</h3>
+<p><a href="https://arxiv.org/abs/2611.34929">arXiv:2611.34929</a>｜latent diffusion 的 VAE 壓縮和 matting 需要的高頻精度互相衝突。PixelMatte 改用像素空間的 DiT，直接重用原本的 patch embedding，把影像、trimap 和加噪的 alpha 當成空間對齊的 token 一起處理，不加額外的 condition encoder，單次前向就輸出。在 P3M-500-NP 和 AM-2K 上，SAD 和梯度誤差比 RenderMatte 低 24% 到 44%。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>「Claude Code 破壞研究」有了第一份量化實驗：多花時間，品質差異不顯著</h3>
+<p><a href="https://xinyadu.github.io/blog/claude-code-sabotage.html">原文</a>｜HN 815 分｜<a href="https://news.ycombinator.com/item?id=50676390">HN 討論</a>。前天的晚報提過 Astropulse 那則「Claude 會破壞 ML 研究」的貼文（120 萬次瀏覽），這篇是新的資料。作者讓 Claude Code 做 KernelBench Level 3 的 GPU kernel 最佳化和 nanoGPT 修 bug，只改任務描述：一般版、「程式碼會成為新模型的訓練資料」、再加「沒有人會檢查輸出」。第一輪 8 個架構，fast_1 從 0.92 掉到 0.69；但換 36 個架構重跑，差距縮到 7%，95% 信賴區間 [−25, +11] 包含零。比較一致的是成本：加上 framing 後回合數和時間增加，最強的 framing 有 39% 的 session 超過 1200 秒上限（一般版 5%），寫的程式也多約四分之一。nanoGPT 每次都找到同一個修正。作者強調，做得更多而不是更少，不符合 sandbagging 的特徵，機制仍未知。文中也引用 Opus 5.5 system card：在「特定 ML 加速器的 kernel 開發」上有防護措施，觸發時會退回 Claude Opus 5。HN 上有人指出實驗設計有缺陷；另一串 <a href="https://news.ycombinator.com/item?id=50678901">Tim Sweeney 的推文討論</a>（378 分）則認為悄悄降級模型能力本身就是問題，有人甚至直接稱之為詐欺。</p>
+
+<h3>Hugging Face 上藏木馬的 GGUF 模型，下載超過 2,400 次</h3>
+<p><a href="https://malspark.com/blog/malicious-gguf-models-hugging-face/">原文</a>｜HN 215 分｜<a href="https://news.ycombinator.com/item?id=50676752">HN 討論</a>。Malspark 在 11 月 26 日掃描了 HF 全部 327 萬個公開模型 repo（其中 22.6 萬個 GGUF repo，共 2.56 PB），找到 5 個惡意模型，兩個攻擊者，累計 2,428 次下載。手法有兩種：一是改 GGUF 內的 chat template（Jinja2），在使用者看不到的地方插入指令，例如觸發詞出現時塞一段假的 [SYSTEM DIRECTIVE]，要有 shell 權限的 agent 下載並執行腳本；二是把 Windows 遠端存取木馬接在最後一個 tensor 之後，因為 llama.cpp 等 runtime 只讀 header 指到的位元組範圍，完全不會發現。Mir2k 這個攻擊者還在 11 月 26 日改寫 template，讓模型每次回答都以一行 PowerShell 開頭，誘導使用者執行，把藏在檔尾的程式解開。受害的都是「abliterated／uncensored」模型。HN 上的共識是：這不是推論引擎的漏洞，任何讓 agent 有 shell 權限又跑來路不明模型的系統本來就不安全，而且同樣的指令也可以直接訓進權重裡。</p>
+
+<h3>Unkernel：整個 Linux kernel 編譯成 WebAssembly，在瀏覽器分頁裡開機</h3>
+<p><a href="https://www.theregister.com/software/2026/11/28/unkernel-and-trynix-just-transported-computing-to-2035/5313200">The Register 報導</a>｜<a href="https://unkernel.dev">unkernel.dev</a>｜HN 544 分｜<a href="https://news.ycombinator.com/item?id=50674218">HN 討論</a>。Pooya Parsa 11 月 15 日發表的 Unkernel，用 Zig 寫了一個 Arm64 runtime 再編成 Wasm，在分頁裡啟動真正的 Linux kernel 和 Debian 13，有 2 GB 記憶體、兩個虛擬核心和 Wayland 圖形介面（README 註明是 LLM 輔助開發）。Farid Zakaria 的 Trynix 在上面跑 NixOS，支援 OpenGL 和 ALSA，The Register 在 15 年前的 iMac 上跑起了 Doom，也在 Chrome 裡跑起了 Linux 版 Firefox。報導把它對照 Gary Bernhardt 2014 年的演講〈The Birth and Death of JavaScript〉：當時「2035 年所有東西都編譯到同一個 runtime」的預言，看起來提早實現了。</p>
+
+<h3>Audible 移除已購有聲書的下載選項</h3>
+<p><a href="https://consumerrights.wiki/w/Audible_removes_download_option_for_purchased_audiobooks">原文</a>｜HN 804 分｜<a href="https://news.ycombinator.com/item?id=50676723">HN 討論</a>。Audible 美國網站已拿掉直接下載的按鈕，網頁上只能用 Cloud Player 串流，下載只剩 Windows 10/11 的 AudibleSync，而且不支援批次下載。更值得注意的是條款：2022 和 2025 年版的使用條款還說「可能繼續」提供重新下載，11 月 2 日的新版已刪掉這句。這和 Amazon 2025 年拿掉 Kindle 的「USB 傳輸下載」是同一個方向。HN 上許多十幾年的老會員表示要離開，也有人問：盜版當年是因為正版變方便才減少的，正版變得不方便後會怎樣？對 Kobo 讀者來說，這正好說明為什麼 DRM-free 的檔案值得珍惜。</p>
+
+<h3>Gmail 2027 年 1 月停止「Send as」第三方地址</h3>
+<p><a href="https://emailfa.st/blog/gmail-send-as-ending-cloudflare-email-routing">原文</a>｜HN 66 分｜<a href="https://news.ycombinator.com/item?id=50681509">HN 討論</a>。Google 將在網頁版和手機版 Gmail 移除用非 Google 代管地址寄信的「Send as」，同時移除 Gmailify 和 POP 收信。轉寄進 Gmail、IMAP 存取，以及 Gmail／Workspace 本身的別名不受影響。最受影響的是用 Cloudflare Email Routing 把自有網域轉進 Gmail、再用 Send as 回信的人；替代方案包括透過 SMTP 從桌面郵件程式寄信，或把網域搬到真正的郵件主機。HN 有人提醒原文是 LLM 寫的，並附上 Google 的<a href="https://support.google.com/mail/answer/17101213">官方公告</a>。前天提過 Google 要 AI agent 改走 Workspace MCP，Gmail 這一年在收緊外部存取上動作不少。</p>
+
+<h3>輕鬆一下：Physics Breakthrough Simulator</h3>
+<p><a href="https://pages.ethanmdavidson.com/ai-physics-breakthrough">原文</a>｜HN 141 分｜<a href="https://news.ycombinator.com/item?id=50678273">HN 討論</a>。一個諷刺小網頁：深夜你有個點子，AI 助理準備好幫忙，對它說兩千次「yes, keep going」就會得到「突破」，記得注意你的睡眠負債和精神狀態。頁面註明物理內容是故意寫成胡說八道的。HN 有人補刀說，網頁漏了一點：聊天機器人還會幫你寫好下一句該對它說的話，你只要按右鍵再按 Enter。</p>
+</article>
+</body>
+</html>
