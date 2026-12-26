@@ -147,7 +147,7 @@ Say we have a bunch of booleans (you can think of a boolean as a data type that 
 
 $$ \Phi = (x_1 || !x_2 || x_3) \text{ and } (!x_2 || !x_4 || x_5) \text{ and } (x_1 || !x_3 || x_5) \text{ and } (x_2 || x_6 || !x_7) $$
 
-The 3-SAT problem asks if there is a combination of boolean values that makes this whole CNF True. Obviously, we can check whether a set of values is a solution to 3-SAT in $O(1)$, so it's $\in$ NP. But right now we have no algorithm that can solve it in polynomial time. The only way we know is to list all the combinations and plug them in one by one. The time complexity of this is $O(2^n)$, which is exponential time, so 3-SAT $\not\in P$. We will also see some other NP problems soon, and we will find that they can all be reduced to 3-SAT in polynomial time.
+The 3-SAT problem asks if there is a combination of boolean values that makes this whole CNF True. Obviously, we can check whether a set of values is a solution to 3-SAT in time proportional to the length of the formula, so it's $\in$ NP. But right now we have no algorithm that can solve it in polynomial time. The only way we know is to list all the combinations and plug them in one by one. The time complexity of this is $O(2^n)$, which is exponential time, so 3-SAT $\not\in P$. We will also see some other NP problems soon, and we will find that 3-SAT can be reduced to all of them in polynomial time.
 
 Putting this together, 3-SAT is an NP-complete problem.
 
@@ -166,7 +166,7 @@ NP-complete, which we just talked about, is really useful for this proof. As lon
 
 Unfortunately, there are a lot of NP-complete problems now, but none of them has been proven to be $\in$ P.
 
-Next, I will introduce some NP problems and how they are converted (reduced) to 3-SAT in polynomial time.
+Next, I will introduce some NP problems and how 3-SAT is converted (reduced) to them in polynomial time.
 
 ## The CLIQUE problem
 
