@@ -38,34 +38,17 @@ h5,
 h6 {
   color: #ddd;
 }
-h1::before {
+:is(h1, h2, h3, h4, h5, h6)::before,
+.body ul > li::before,
+.posts > li::before {
   color: var(--darkMaincolor);
-  content: "# ";
 }
-h2::before {
-  color: var(--darkMaincolor);
-  content: "## ";
-}
-h3::before {
-  color: var(--darkMaincolor);
-  content: "### ";
-}
-h4::before {
-  color: var(--darkMaincolor);
-  content: "#### ";
-}
-h5::before {
-  color: var(--darkMaincolor);
-  content: "##### ";
-}
-h6::before {
-  color: var(--darkMaincolor);
-  content: "###### ";
+figure h4::before {
+  color: inherit;
 }
 
 a {
-  border-bottom: 3px solid var(--darkMaincolor);
-  color: inherit;
+  border-bottom-color: var(--darkMaincolor);
 }
 a:hover {
   background-color: var(--darkMaincolor);

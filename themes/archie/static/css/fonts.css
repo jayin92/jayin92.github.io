@@ -1,8 +1,132 @@
 /* woff2 only: every current browser reads it, and browsers take the first format they support,
    so the woff/ttf fallbacks (and the eot/svg files next to them) were never fetched. */
 
-/* Noto Sans TC (SIL OFL 1.1, see fonts/OFL-Noto-Sans-TC.txt): the Chinese glyphs in post prose,
-   after Fira Sans in the stack. Subset to the site's characters by tools/subset_fonts.py (CI
+/* Charter (Bitstream, free licence: fonts/LICENSE-Charter.txt): Latin letters and digits everywhere but
+   code. The files' own line metrics are wrong (positive descent), hence the overrides. Two families
+   from the same four files, so each is downloaded once:
+   - Body Latin: English pages, at its natural size.
+   - Body Latin ZH: Chinese pages. 107% brings its x-height to that of the Latin inside Noto Serif TC,
+     or it looks small beside Chinese; the unicode-range leaves · “ ” ‘ ’ — … to the Chinese font.
+   Which one a page uses: --serif in main.css. */
+@font-face {
+  font-family: 'Body Latin';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/charter-400.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Body Latin';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/charter-400-italic.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Body Latin';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/charter-700.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Body Latin';
+  font-style: italic;
+  font-weight: 700;
+  src: url('../fonts/charter-700-italic.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/charter-400.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: italic;
+  font-weight: 400;
+  src: url('../fonts/charter-400-italic.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/charter-700.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: italic;
+  font-weight: 700;
+  src: url('../fonts/charter-700-italic.woff2') format('woff2');
+  font-display: swap;
+  ascent-override: 98%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
+
+/* Noto Serif TC (SIL OFL 1.1, see fonts/OFL-Noto-Serif-TC.txt): all Chinese outside code. Body text is
+   the Medium: Regular's thin horizontals fade on screens, and Medium matches Charter's colour. It is
+   the lightest face here, so font-weight: 400 picks it. Subset by tools/subset_fonts.py: Medium to all
+   the site's characters, Bold only to those in titles, headings and bold text. */
+@font-face {
+  font-family: 'Noto Serif TC';
+  font-style: normal;
+  font-weight: 500;
+  src: url('../fonts/noto-serif-tc-500.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Serif TC';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../fonts/noto-serif-tc-700.woff2') format('woff2');
+  font-display: swap;
+}
+/* The same Medium under a second name, next in the stack: a bold character missing from the Bold subset
+   is drawn with it (thickened by the browser) instead of with a system font. */
+@font-face {
+  font-family: 'Noto Serif TC Medium';
+  font-style: normal;
+  font-weight: 500;
+  src: url('../fonts/noto-serif-tc-500.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Noto Sans TC (SIL OFL 1.1, see fonts/OFL-Noto-Sans-TC.txt): the Chinese glyphs of the CMS
+   interface (static/admin/), after Fira Sans, and the fallback of the monospace stack. Subset to the site's characters by tools/subset_fonts.py (CI
    regenerates it before each build). */
 @font-face {
   font-family: 'Noto Sans TC';
@@ -12,7 +136,7 @@
   font-display: swap;
 }
 
-/* fira-sans-regular - latin */
+/* fira-sans-regular - latin (CMS interface only) */
 @font-face {
   font-family: 'Fira Sans';
   font-style: normal;
@@ -39,7 +163,7 @@
   font-display: swap;
 }
 
-/* roboto-mono-700 - latin: real bold for monospace headings (Apache-2.0) */
+/* roboto-mono-700 - latin: real bold in code (Apache-2.0) */
 @font-face {
   font-family: 'Roboto Mono';
   font-style: normal;
@@ -48,8 +172,8 @@
   font-display: swap;
 }
 
-/* Sarasa Mono TC (SIL OFL 1.1, see fonts/OFL-Sarasa-Gothic.txt): the Chinese glyphs in every
-   monospace context, after Roboto Mono in the stack. Subset to the site's characters by
+/* Sarasa Mono TC (SIL OFL 1.1, see fonts/OFL-Sarasa-Gothic.txt): the Chinese glyphs in code,
+   after Roboto Mono in the stack. Subset to the site's characters by
    tools/subset_fonts.py (CI regenerates it before each build). */
 @font-face {
   font-family: 'Sarasa Mono TC';
@@ -63,5 +187,14 @@
   font-style: normal;
   font-weight: 700;
   src: url('../fonts/sarasa-mono-tc-700.woff2') format('woff2');
+  font-display: swap;
+}
+/* The interface's own Chinese (dates, nav, tags, buttons), so a page without Chinese in its code
+   doesn't fetch the full file above */
+@font-face {
+  font-family: 'Sarasa Mono TC UI';
+  font-style: normal;
+  font-weight: 400;
+  src: url('../fonts/sarasa-mono-tc-ui-400.woff2') format('woff2');
   font-display: swap;
 }

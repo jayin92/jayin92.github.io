@@ -3,11 +3,13 @@
     <a href="{{ "" | absLangURL }}">{{ .Site.Title }}</a>
   </div>
   <nav aria-label="Main navigation">
-    {{- /* aria-current on the entry for this very page (menu URLs have no trailing slash) */}}
+    {{- /* aria-current: "page" on the entry for this very page (menu URLs have no trailing slash), "true" on
+           "Posts" for a post and "Tags" for a tag; main.css underlines it */}}
     {{- $here := strings.TrimSuffix "/" .RelPermalink }}
+    {{- $section := "" }}{{ with .Section }}{{ $section = . | relLangURL }}{{ end }}
     {{ range .Site.Menus.main }}
     {{- $url := .URL | relLangURL }}
-    <a href="{{ $url }}"{{ if eq (strings.TrimSuffix "/" $url) $here }} aria-current="page"{{ end }}>{{ .Name }}</a>
+    <a href="{{ $url }}"{{ if eq (strings.TrimSuffix "/" $url) $here }} aria-current="page"{{ else if and $section (eq (strings.TrimSuffix "/" $url) (strings.TrimSuffix "/" $section)) }} aria-current="true"{{ end }}>{{ .Name }}</a>
     {{ end }}
     {{- /* Language switcher: jump to this page's translation, or the other language's home */ -}}
     {{ $page := . }}

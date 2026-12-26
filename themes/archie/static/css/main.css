@@ -8,12 +8,30 @@
 --darkMaincolor: #80CBC4;
 /* Secondary text (dates, TOC, captions, hints, quotes): 5.3:1 on white, WCAG AA. dark.css sets its own. */
 --muted: #656d76;
+/* The site's frame is monospace, everything one reads is serif:
+   --serif: titles, headings and prose. Both languages draw Latin with Charter; on Chinese pages it is
+     the "ZH" cut (fonts.css): enlarged to match the Chinese beside it, and without the quotes, dashes
+     and ellipses, which stay full-width Chinese ones.
+   --ui: site title, nav, dates, tags, buttons. The "UI" subset holds the Chinese of the interface
+     (~45 KB); the full Sarasa behind it (~260 KB) is only fetched for a character missing there.
+   --mono: code. */
+--serif: 'Body Latin ZH', 'Noto Serif TC', 'Noto Serif TC Medium', 'Songti TC', serif;
+--ui: 'Roboto Mono', 'Sarasa Mono TC UI', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+--mono: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+/* Line height of prose: Chinese needs more air between lines than English */
+--leading: 1.9;
+}
+:root:lang(en) {
+--serif: 'Body Latin', 'Noto Serif TC', 'Noto Serif TC Medium', Georgia, serif;
+--leading: 1.65;
 }
 html {
   color: #232333;
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--ui);
   font-size: 16px;
   line-height: 1.5em;
+  /* the small gap between Chinese and Latin/digits, typed space or not (ignored where unsupported) */
+  text-autospace: normal;
 }
 body{
   display: block;
@@ -28,9 +46,11 @@ body{
   color: #fff;
 }
 
-p {
-  font-family: 'Fira Sans', 'Noto Sans TC', sans-serif;
-  line-height: 1.7;
+p,
+.description,
+.tldr {
+  font-family: var(--serif);
+  line-height: var(--leading);
 }
 /* Post prose at 17px in a 680px column ≈ 40 CJK characters per line (was 16px × 800px ≈ 50,
    past the 30–40 that reads comfortably in Chinese) */
@@ -46,36 +66,53 @@ p {
   text-wrap: pretty;
 }
 
-/* All prose inside a post uses the paragraph font; monospace stays for the site title, nav,
-   headings, dates/meta and code. Before, lists, tables and captions inherited the monospace root font. */
+/* Lists, tables and captions are prose too, and so is bare text in .body (Goldmark leaves some without
+   a <p> after a raw figure) */
+.body {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: var(--leading);
+}
 .body li,
 .body td,
 .body th,
 .body dt,
 .body dd,
 .body figcaption {
-  font-family: 'Fira Sans', 'Noto Sans TC', sans-serif;
+  font-family: var(--serif);
 }
 .body li {
-  line-height: 1.7;
+  line-height: var(--leading);
 }
-/* Keep the "* " bullet monospace and size the hanging indent in em (Roboto Mono is 0.6em per
-   character, so "* " = 1.2em), so wrapped lines still line up now that list text is proportional. */
+/* Bullets: a teal Markdown "*" in the indent */
 .body ul {
-  padding-left: 1.2em;
+  padding-left: 1.25em;
 }
-.body ul li {
-  text-indent: -1.2em;
+.posts {
+  padding-left: 1.4em;
 }
-.body ul li::before {
+.body ul > li,
+.posts > li {
+  position: relative;
+}
+.body ul > li::before,
+.posts > li::before {
+  content: '*';
+  position: absolute;
+  left: -1.25em;
+  /* the glyph sits high in Roboto Mono: down to the middle of the text beside it */
+  top: 0.17em;
   font-family: 'Roboto Mono', monospace;
+  font-weight: 700;
+  color: var(--maincolor);
 }
 
 code,
 pre,
 kbd,
 samp {
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--mono);
+  text-autospace: no-autospace;
 }
 
 hr {
@@ -101,16 +138,10 @@ a:hover {
     color: #fff;
 }
 
+/* Bullets are drawn only where a list is text (.body ul, .posts above) */
 ul {
   list-style: none;
-  padding-left: 2ch;
-}
-ul li {
-  text-indent: -2ch;
-}
-ul:not(.pagination) > li::before {
-  content: '* ';
-  font-weight: bold;
+  padding-left: 0;
 }
 
 /* Images */
@@ -177,6 +208,10 @@ figure h4 {
 }
 figure h4::before {
   content: '↳ ';
+  position: static;
+  margin: 0;
+  font: inherit;
+  color: inherit;
 }
 
 /* Code blocks */
@@ -265,9 +300,6 @@ pre code {
   max-height: 300px;
   overflow-y: auto;
 }
-.nav-search-results li { text-indent: 0; }
-.nav-search-results .nav-search-result::before,
-.nav-search-results .nav-search-see-all::before { content: none; }
 .nav-search-result-link {
   display: block;
   padding: 0.45em 0.75em;
@@ -283,7 +315,8 @@ pre code {
 }
 .nav-search-result-title {
   display: block;
-  font-size: 0.88rem;
+  font-family: var(--serif);
+  font-size: 0.95rem;
   font-weight: bold;
   line-height: 1.3;
 }
@@ -342,42 +375,66 @@ header .main {
   line-height: 2em;
 }
 
-h1 {
-  font-size: 1.4rem;
-  margin-top: 1.5em;
+header .main a {
+  padding-bottom: 0.1em;
+}
+/* Only the page (or section) one is in keeps the teal rule; the others get it back on hover */
+header nav > a:not([aria-current]) {
+  border-bottom-color: transparent;
+}
+header nav > a {
+  margin-right: 0.35em;
 }
 
-h2 {
-  font-size: 1.3rem;
-  /* like h1 and h3–h6; the browser default (0.83em) put section headings closer to the
-     paragraph before them than to their own text, and less space above h2 than above h3 */
-  margin-top: 1.5em;
+/* Headings. The root line-height is a fixed 24px, so they bring their own ratio. */
+h1, h2, h3, h4, h5, h6 {
+  position: relative;
+  font-family: var(--serif);
+  line-height: 1.4;
+  margin: 1.7em 0 0.55em;
 }
-
-h3, h4, h5, h6 {
-  font-size: 1.2rem;
-  margin-top: 1.5em;
-}
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.2rem; }
+h4, h5, h6 { font-size: 1.0625rem; }
 /* No lone character on the last line of a wrapped title (common with CJK titles on phones).
    Not `balance`: CJK breaks anywhere, and evening out the lines split words like 心|得 or 教|材. */
 h1, h2, h3, h4, h5, h6 {
   text-wrap: pretty;
 }
 
-h1::before, h2::before, h3::before, h4::before, h5::before, h6::before {
-  speak: never;
+/* Markdown marks: monospace and teal, before the heading on narrow screens, hung in the margin left of
+   the text column where there is room for the widest one ("######"). The empty alternative text keeps
+   screen readers from reading them out. */
+:is(h1, h2, h3, h4, h5, h6)::before {
+  margin-right: 0.45em;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.8em;
+  font-weight: 400;
+  color: var(--maincolor);
 }
-h1::before { color: var(--maincolor); content: '# '; }
-h2::before { color: var(--maincolor); content: '## '; }
-h3::before { color: var(--maincolor); content: '### '; }
-h4::before { color: var(--maincolor); content: '#### '; }
-h5::before { color: var(--maincolor); content: '##### '; }
-h6::before { color: var(--maincolor); content: '###### '; }
+h1::before, .list-item h2::before { content: '#'; content: '#' / ''; }
+h2::before { content: '##'; content: '##' / ''; }
+h3::before { content: '###'; content: '###' / ''; }
+h4::before { content: '####'; content: '####' / ''; }
+h5::before { content: '#####'; content: '#####' / ''; }
+h6::before { content: '######'; content: '######' / ''; }
+@media (min-width: 840px) {
+  :is(h1, h2, h3, h4, h5, h6)::before {
+    position: absolute;
+    right: 100%;
+    top: 0.14em;
+    margin-right: 12px;
+  }
+}
 
 /* Footer */
 footer {
   margin-top: 1em;
   padding-bottom: 1em;
+}
+footer hr {
+  margin-top: 2.5em;
 }
 footer .footer-content {
   display: flex;
@@ -408,19 +465,18 @@ footer .footer-meta {
 }
 
 /* Common */
-.title h1 {
-  margin-bottom: 0.15em;
+article .title h1 {
+  margin-bottom: 0.2em;
+}
+article .title .meta {
+  font-size: 0.9rem;
+  color: var(--muted);
 }
 
 /* List page title links: no underline (they're obviously links in context) */
 .list-item .title a {
   border-bottom: none;
   text-decoration: none;
-}
-/* The root line-height is a fixed 1.5em (24px), barely taller than this 22.4px title, so on a
-   two-line title the hover background of one line overlapped the other. Use a ratio instead. */
-.list-item .title {
-  line-height: 1.4;
 }
 
 time {
@@ -457,8 +513,10 @@ article .title {
 .site-description {
   display: block;
 }
-.tag-cloud .tags li::before {
-  content: none;
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1em;
 }
 .tags a{
   border-bottom: 3px solid var(--maincolor); 
@@ -509,6 +567,11 @@ footer svg{
    instead of widening the page on phones. The vertical padding (taken from KaTeX's 1em margin)
    keeps tall symbols clear of the clip edge; the 2px side padding absorbs KaTeX's 2px spacer that
    sticks out of an equation number, which would otherwise make every numbered equation scroll. */
+/* Chinese typed inside a formula: the prose font at the prose size (KaTeX sets formulas at 1.21em) */
+.katex .cjk_fallback {
+  font-family: var(--serif);
+  font-size: 0.826em;
+}
 .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
@@ -622,10 +685,6 @@ footer svg{
     margin-right: 0.5em;
   }
 
-  h1 { font-size: 1.3rem; }
-  h2 { font-size: 1.2rem; }
-  h3, h4, h5, h6 { font-size: 1.1rem; }
-
   pre {
     padding: 0.75em;
     font-size: 14px;
@@ -687,9 +746,6 @@ footer svg{
   padding-left: 0;
   margin: 2em 0;
   font-family: 'Roboto Mono', monospace;
-}
-.pagination li {
-  text-indent: 0;
 }
 .pagination .page-link {
   display: inline-block;
@@ -756,12 +812,6 @@ footer svg{
   padding: 0;
   margin: 0;
 }
-.search-results li {
-  text-indent: 0;
-}
-.search-results .search-result::before {
-  content: none;
-}
 .search-result-card {
   border-top: 2px dotted var(--bordercl);
   padding: 1em 0;
@@ -779,6 +829,7 @@ footer svg{
   color: #fff;
 }
 .search-result-meta {
+  font-family: var(--ui);
   font-size: 0.85em;
   color: var(--muted);
   margin: 0 0 0.4em;
@@ -791,12 +842,6 @@ footer svg{
   padding: 0;
   margin: 0.4em 0;
 }
-.search-tag-list li {
-  text-indent: 0;
-}
-.search-tag-list .search-tag-item::before {
-  content: none;
-}
 .search-tag {
   font-size: 0.8em;
   background: #f1f1f1;
@@ -804,7 +849,7 @@ footer svg{
   padding: 0.1em 0.4em;
 }
 .search-result-snippet {
-  font-family: 'Fira Sans', 'Noto Sans TC', sans-serif;
+  font-family: var(--serif);
   font-size: 0.9em;
   color: #555;
   margin: 0.4em 0 0;
@@ -832,10 +877,6 @@ footer svg{
 .pills li {
   display: inline-block;
   margin: 0 0.35em 0.35em 0;
-  text-indent: 0;
-}
-ul.pills > li::before {
-  content: none;
 }
 .pills a {
   display: inline-block;
@@ -870,6 +911,10 @@ ul.pills > li::before {
   align-items: center;
   gap: 0.3em 0.8em;
   margin: 0.25em 0 0.5em;
+}
+.item-meta > time,
+.item-meta > .draft-label {
+  font-size: 0.9rem;
 }
 .item-meta .pills li {
   margin-bottom: 0;
@@ -996,11 +1041,10 @@ html:has(dialog.lightbox[open]) {
 .toc nav > ul {
   padding-left: 0;
 }
-.toc ul > li::before {
-  content: none;
+.toc details {
+  font-family: var(--serif);
 }
 .toc li {
-  text-indent: 0;
   margin: 0.3em 0;
   line-height: 1.4;
 }
@@ -1181,7 +1225,7 @@ header.nav-hidden {
 .references li {
   display: flex;
   gap: 0.6em;
-  font-family: 'Fira Sans', 'Noto Sans TC', sans-serif;
+  font-family: var(--serif);
 }
 .ref-num {
   flex: none;
@@ -1223,7 +1267,7 @@ sup:target a {
   border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  font-family: 'Fira Sans', 'Noto Sans TC', sans-serif;
+  font-family: var(--serif);
   font-size: 0.9rem;
   line-height: 1.6;
   color: #4a4a57;
@@ -1376,6 +1420,19 @@ sup:target a {
    line and "18" on the next. The date (and a DRAFT label) now moves down as a unit. */
 .posts .meta {
   white-space: nowrap;
+  font-family: var(--ui);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+/* Titles in a list are obviously links, as on the home page: the teal rule only under links in text */
+.posts > li > a {
+  border-bottom: none;
+}
+.posts > li {
+  margin: 0.4em 0;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.7;
 }
 
 /* ── Dates as <time datetime> (single.html meta, partials/post-list.html) ── */
@@ -1386,20 +1443,12 @@ sup:target a {
 }
 
 /* ── Home list headings (index.html) ── */
-/* The home page has one (visually hidden) <h1>, the site title; post titles are <h2>s (they used
-   to be ten <h1>s). These rules keep the old h1 look: size, spacing and the "# " marker. */
+/* The home page has one (visually hidden) <h1>, the site title; post titles are <h2>s with the "#" of
+   a title (above), sized between a post's own title and its sections. */
 .list-item h2.title {
-  font-size: 1.4rem;
-  margin-top: 1.5em;
-  margin-bottom: 0.67em;
-}
-.list-item h2.title::before {
-  content: '# ';
-}
-@media screen and (max-width: 768px) {
-  .list-item h2.title {
-    font-size: 1.3rem;
-  }
+  font-size: 1.5rem;
+  margin-top: 1.6em;
+  margin-bottom: 0.3em;
 }
 /* Read by screen readers, not shown (the home page's <h1>, the copy button's role="status" message) */
 .visually-hidden {
@@ -1442,6 +1491,7 @@ sup:target a {
   color: var(--muted);
 }
 .post-nav-title {
+  font-family: var(--serif);
   border-bottom: 3px solid var(--maincolor);
 }
 .post-nav a:hover .post-nav-label {
@@ -1500,7 +1550,7 @@ sup:target a {
   align-items: center;
   gap: 0.5em;
   margin: 0;
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--serif);
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.5;
@@ -1675,7 +1725,7 @@ sup:target a {
   border-radius: 4px;
   background-color: rgba(0, 0, 0, 0.55);
   color: #fff;
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--ui);
   font-size: 0.75rem;
   line-height: 1.6;
   white-space: nowrap;
@@ -1721,7 +1771,7 @@ sup:target a {
   outline-offset: 2px;
 }
 .linkcard-title {
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--serif);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -1742,7 +1792,7 @@ sup:target a {
 }
 .body .linkcard-meta {
   margin: 0.3em 0 0;
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--ui);
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--muted);
@@ -1898,7 +1948,7 @@ dialog.lightbox.zoomed {
   border-radius: 4px;
   background-color: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-family: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
+  font-family: var(--ui);
   font-size: 0.8rem;
   line-height: 1.6;
   font-variant-numeric: tabular-nums;
