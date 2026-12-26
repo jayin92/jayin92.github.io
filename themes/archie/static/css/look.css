@@ -472,20 +472,6 @@ html.search-open { overflow: hidden; }
   ::view-transition-old(*),
   ::view-transition-new(*) { animation-duration: 0.2s; animation-timing-function: ease; }
 
-  /* From one language to the other: the text goes out of focus and comes back in the other one, like a lens
-     finding its subject, while the switch itself rolls over to the other name */
-  .lang-switch { view-transition-name: language; }
-  .reading-progress { view-transition-name: progress; }
-  ::view-transition-old(language),
-  ::view-transition-new(language) { left: auto; right: 0; width: auto; height: 100%; }
-  :root:active-view-transition-type(language) {
-    &::view-transition-old(root) { animation: out-of-focus 0.24s ease-in both; }
-    &::view-transition-new(root) { animation: into-focus 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.14s both; }
-    &::view-transition-group(language) { animation-duration: 0s; }
-    &::view-transition-old(language) { animation: roll-out 0.3s ease both; }
-    &::view-transition-new(language) { animation: roll-in 0.3s ease 0.08s both; }
-  }
-
   a, .nav-search-toggle, .theme-toggle, .search-close, .back-to-top, .code-copy {
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, scale 0.15s ease;
   }
@@ -540,8 +526,11 @@ html.search-open { overflow: hidden; }
 @keyframes turn-in { from { rotate: -50deg; opacity: 0.2; } }
 @keyframes draw { from { scale: 0 1; } }
 @keyframes settle { from { opacity: 0; translate: 0 8px; } }
-@keyframes out-of-focus { to { opacity: 0; filter: blur(10px); } }
-@keyframes into-focus { from { opacity: 0; filter: blur(10px); } }
-@keyframes roll-out { to { opacity: 0; translate: 0 -80%; } }
-@keyframes roll-in { from { opacity: 0; translate: 0 80%; } }
 @keyframes nod { 30% { rotate: -7deg; } 65% { rotate: 5deg; } }
+
+/* From one language to the other (js/lang-morph.js): the words both versions share, on their way */
+:root[data-morph] main { opacity: 0; }
+.morph { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
+.morph > .morph { position: absolute; }
+.morph > div:not(.morph) { position: absolute; width: 0; height: 0; }
+.morph :is(span, img) { position: absolute; max-width: none; white-space: nowrap; translate: -50% -50%; }

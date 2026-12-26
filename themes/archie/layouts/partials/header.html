@@ -150,22 +150,29 @@
 	</script>
 	<noscript><link id="dark-css" rel="stylesheet" type="text/css" href="{{ $darkCSS }}" {{ if eq .Site.Params.mode "auto" }}media="(prefers-color-scheme: dark)"{{ end }}></noscript>
 	{{ end }}
-	{{- /* Arriving by the language switch (js/lang-switch.js): name the page transition, so look.css can give
-	       it its own effect, and hold the first frame until the text is there, so it starts at the right place */}}
+	{{- /* Arriving by the language switch (js/lang-morph.js): the text starts unseen and the first frame waits
+	       until the script at the end of the page has put the words in place. If that never runs, show it. */}}
 	<script>
 	(function() {
 		try {
-			var at = +sessionStorage.getItem('lang-focus');
-			sessionStorage.removeItem('lang-focus');
-			if (!at || Date.now() - at > 10000 || !('onpagereveal' in window)) return;
+			var note = JSON.parse(sessionStorage.getItem('lang-morph'));
+			if (!note || note.path !== location.pathname || Date.now() - note.time > 10000) {
+				sessionStorage.removeItem('lang-morph');
+				return;
+			}
 		} catch (e) { return; }
+		var root = document.documentElement;
+		root.setAttribute('data-morph', '');
+		setTimeout(function() { root.removeAttribute('data-morph'); }, 1500);
 		var wait = document.createElement('link');
 		wait.rel = 'expect';
 		wait.href = '#page-end';
 		wait.setAttribute('blocking', 'render');
 		document.head.appendChild(wait);
 		addEventListener('pagereveal', function(e) {
-			if (e.viewTransition && e.viewTransition.types) e.viewTransition.types.add('language');
+			if (!e.viewTransition) return;
+			e.viewTransition.ready.catch(function() {});
+			e.viewTransition.skipTransition();
 		});
 	})();
 	</script>

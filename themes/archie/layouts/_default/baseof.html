@@ -11,11 +11,12 @@
         {{- partial "search-dialog.html" . }}
         <script defer src="{{ partial "asset-url.html" "js/search.js" }}"></script>
         <script defer src="{{ partial "asset-url.html" "js/lightbox.js" }}" data-zoom="{{ i18n "image_zoom" }}" data-zoom-alt="{{ i18n "image_zoom_alt" }}" data-prev="{{ i18n "image_prev" }}" data-next="{{ i18n "image_next" }}" data-position="{{ i18n "image_position" }}" data-position-alt="{{ i18n "image_position_alt" }}"></script>
-        {{- /* Not deferred: it puts the reader back in place before #page-end, for which the first frame
-               after a language switch waits (partials/header.html). Before nav-hide.js, which then keeps
-               the bar in view. */}}
+        {{- /* Not deferred: they put the reader back in place, and the shared words at their start, before
+               #page-end, for which the first frame after a language switch waits (partials/header.html).
+               Before nav-hide.js, which then keeps the bar in view. */}}
         {{- if .IsTranslated }}
         <script src="{{ partial "asset-url.html" "js/lang-switch.js" }}"></script>
+        <script src="{{ partial "asset-url.html" "js/lang-morph.js" }}"></script>
         {{- end }}
         <span id="page-end" hidden></span>
         <script defer src="{{ partial "asset-url.html" "js/nav-hide.js" }}"></script>
