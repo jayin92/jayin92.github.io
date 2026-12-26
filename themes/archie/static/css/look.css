@@ -317,18 +317,26 @@ a .line-end::after { content: ''; position: absolute; inset: 0 0 auto; height: 0
 /* …captions and search results too: at 400 they would fetch the lighter Chinese file as well */
 figure h4, header .nav-search-dropdown { font-weight: var(--regular); }
 
-/* Reading a post on a phone. Lines hold about 22 Chinese characters, so the lines can sit a little
-   closer (1.8) and the space goes between paragraphs instead (1.5 to 2 and at least 1.5 lines from
-   baseline to baseline: W3C clreq, WCAG 1.4.8). Headings stand further from the text above than from
-   their own. No progress bar: the phone's own scroll bar shows the same. */
+/* Reading a post. Lines are short enough for the space to go between paragraphs rather than between
+   lines (1.8 in Chinese; 1.5 to 2 and at least 1.5 lines from baseline to baseline: W3C clreq,
+   WCAG 1.4.8). Headings stand further from the text above than from their own. */
+:root:lang(zh) { --leading: 1.8; }
+.body > :where(p, ul, ol, blockquote, .highlight, table) { margin-top: 1.4em; margin-bottom: 1.4em; }
+.body h2 { font-size: 1.5rem; margin: 2.2em 0 0.55em; }
+.body h3 { font-size: 1.28125rem; margin: 1.9em 0 0.45em; }
+.body > :is(h1, h2, h3, h4) + * { margin-top: 0; }
+.body > :is(h1, h2, h3) + :is(h2, h3) { margin-top: 1.1em; }
+.body > :is(h1, h2):first-child { margin-top: 1.4em; }
+/* On a computer: 18px in the 648px column is 36 Chinese characters a line (Chan, Tsang & Ng 2014) and
+   about 80 English ones, where it was 40 and 90 (WCAG 1.4.8 stops at 40 and 80) */
+@media screen and (min-width: 768.02px) {
+  .body :is(p, li, td, th), .body > :is(h4, h5, h6), .tldr { font-size: 1.125rem; }
+  article .title h1 { font-size: 1.9375rem; }
+}
+/* On a phone. No progress bar: its own scroll bar shows the same. */
 @media screen and (max-width: 768px) {
-  :root:lang(zh) { --leading: 1.8; }
-  .body > :where(p, ul, ol, blockquote, .highlight, table) { margin-top: 1.4em; margin-bottom: 1.4em; }
-  .body h2 { font-size: 23px; margin: 2.2em 0 0.55em; }
-  .body h3 { font-size: 19.5px; margin: 1.9em 0 0.45em; }
-  .body > :is(h1, h2, h3, h4) + * { margin-top: 0; }
-  .body > :is(h1, h2, h3) + :is(h2, h3) { margin-top: 1.1em; }
-  .body > :is(h1, h2):first-child { margin-top: 1.4em; }
+  .body h2 { font-size: 23px; }
+  .body h3 { font-size: 19.5px; }
   .reading-progress { display: none; }
   /* the copy button sits over the first line of code: just its icon (the word stays for screen readers) */
   .code-copy { padding: 8px; }

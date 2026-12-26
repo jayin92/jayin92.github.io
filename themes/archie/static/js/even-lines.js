@@ -1,9 +1,8 @@
-// Phones, Chinese posts: text is justified, but a line that ends early because the next word is a long
+// Chinese posts: text is justified, but a line that ends early because the next word is a long
 // English one ("Heterogeneous") would be torn apart to reach the margin. Such a line keeps its natural
 // width instead: an empty box as wide as the missing part goes at its end, so there is nothing left to
 // spread. Line breaks don't move, and the box adds nothing to copied text. Other lines stay justified.
 (function () {
-    var phone = window.matchMedia('(max-width: 768px)');
     var areas = document.querySelectorAll('.tldr:lang(zh), .body:lang(zh)');
     if (!areas.length || !document.createRange) return;
     var CJK = /[\u2e80-\u303f\u3040-\u9fff\uf900-\ufaff\uff00-\uff60]/;
@@ -102,7 +101,6 @@
     function run() {
         if (!ready) return;
         clear();
-        if (!phone.matches) return;
         var ends = [], found = blocks(); // before the class, which hides the real alignment
         root.classList.add('measuring-lines');
         found.forEach(function (nodes, block) {

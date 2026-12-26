@@ -23,6 +23,8 @@
 --mono: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
 /* Line height of prose: Chinese needs more air between lines than English */
 --leading: 1.9;
+/* The text column: 36 Chinese characters at 18px, about 80 English ones */
+--column: 648px;
 }
 :root:lang(en) {
 --serif: 'Body Latin', 'Noto Serif TC', 'Noto Serif TC Medium', Georgia, serif;
@@ -55,8 +57,7 @@ p,
   font-family: var(--serif);
   line-height: var(--leading);
 }
-/* Post prose at 17px in a 680px column ≈ 40 CJK characters per line (was 16px × 800px ≈ 50,
-   past the 30–40 that reads comfortably in Chinese) */
+/* Post prose at 17px on phones; 18px beside the 648px column of a computer (look.css) */
 .body p,
 .body li,
 .body td,
@@ -211,13 +212,13 @@ figure img {
 }
 /* Lazy images need a box before they load: width:auto gave an unloaded <img> no size (2px with its
    border), and posts grew by up to ~4800px as images arrived. The min-width is 1px under the
-   loaded width (the 680px column, or less where the 500px height cap applies; the ratio comes from
+   loaded width (the 648px column, or less where the 500px height cap applies; the ratio comes from
    the width/height attributes), so the attributes' aspect ratio sizes the placeholder, and it never
    binds once the image is in: loaded images keep exactly the size width:auto gives them. Typed
    attr() is Chrome 133+; elsewhere the line is dropped and desktop behaves as before. Phones (all
    browsers): see the 768px block. */
 figure img[width] {
-  min-width: min(679px, 500px * attr(width type(<number>)) / attr(height type(<number>)) - 1px);
+  min-width: min(var(--column) - 1px, 500px * attr(width type(<number>)) / attr(height type(<number>)) - 1px);
 }
 
 
@@ -266,7 +267,7 @@ pre code {
   margin-bottom: 4em;
   margin-left: auto;
   margin-right: auto;
-  max-width: 680px;
+  max-width: var(--column);
   padding: 0 1.5rem;
   word-wrap: break-word;
 }
@@ -791,11 +792,11 @@ footer svg{
     max-height: none;
   }
 
-  /* No height cap here, so every image is as wide as the column (≤680px): a definite width,
+  /* No height cap here, so every image is as wide as the column (≤648px): a definite width,
      cut to the column by max-width, reserves the box exactly */
   figure img[width] {
     min-width: 0;
-    width: 680px;
+    width: 648px;
   }
 }
 
@@ -1415,7 +1416,7 @@ sup:target a {
   .highlight pre code {
     overflow-wrap: anywhere;
   }
-  /* the lazy-load placeholder sizes (figure img[width]) are for the 680px screen column */
+  /* the lazy-load placeholder sizes (figure img[width]) are for the 648px screen column */
   .body img,
   .body figure img[width] {
     max-height: 110mm;
@@ -2064,12 +2065,12 @@ dialog.lightbox.zoomed {
     transition-delay: 0s;
   }
 }
-/* Beside the 680px column, from 1200px: at the foot of the table of contents' rail (same left edge as
+/* Beside the column, from 1200px: at the foot of the table of contents' rail (same left edge as
    .toc), and the sticky table of contents ends above it. Without :has() a long one may reach it. */
 @media (min-width: 1200px) {
   .back-to-top {
     right: auto;
-    left: calc(50% + 340px + 2.5rem);
+    left: calc(50% + var(--column) / 2 + 2.5rem);
     bottom: 2rem;
   }
   main:has(.back-to-top) .toc details {
