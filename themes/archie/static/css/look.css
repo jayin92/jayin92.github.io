@@ -167,6 +167,8 @@ time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-num
 .lang-label::before { content: none; }
 .lang-label::after { content: '·'; margin: 0 0.35em; }
 article .title .lang-label { margin-left: 0.35em; }
+article .title .lang-label::before { content: '· '; }
+article .title .lang-label::after { content: none; }
 .post-nav .lang-label { margin-left: 0.5em; }
 .post-nav .lang-label::after { content: none; }
 .draft-label, .item-meta .draft-label { margin: 0 0 0 0.35em; padding: 0; background: none; color: var(--muted); font: inherit; text-transform: lowercase; }
