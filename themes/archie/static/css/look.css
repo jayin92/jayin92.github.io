@@ -93,13 +93,14 @@ header .main {
   white-space: nowrap;
 }
 header .main a { padding: 0; }
-/* the bear from the site icon, as tall as the title's letters: from the top of the "l" to the foot of the "g" */
+/* the bear from the site icon sits on the title's baseline, its head level with the top of the "l";
+   the tails of "y" and "g" hang below and don't count */
 header .main .bear {
   display: inline-block;
   width: auto;
-  height: 1em;
+  height: 0.79em;
   margin: 0 0.35em 0 0;
-  vertical-align: -0.23em;
+  vertical-align: baseline;
   border-radius: 0;
 }
 header nav {
