@@ -44,6 +44,8 @@ image_position = "Image {n} of {total}"
 image_position_alt = "Image {n} of {total}: {alt}"
 back_to_top = "Back to top"
 
+language = "Language"
+ai_translated = "Translated from my Chinese post with AI."
 updated_on = "updated"
 
 [entries_tagged]

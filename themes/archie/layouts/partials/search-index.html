@@ -2,17 +2,16 @@
 (slice) -}} {{- $useMainSections := gt (len $mainSections) 0 -}} {{-
 $currentPage := .RelPermalink -}} {{- with .OutputFormats.Get "html" -}} {{-
 $currentPage = .RelPermalink -}} {{- end -}} {{- range
-.Site.RegularPages.ByDate.Reverse -}} {{- $page := . -}} {{- $includePage :=
+(partial "all-posts.html" .) -}} {{- $page := . -}} {{- $includePage :=
 true -}} {{- if $useMainSections -}} {{- $includePage = in $mainSections
 $page.Type -}} {{- end -}} {{- if and $includePage (ne $page.RelPermalink
 $currentPage) (ne $page.Params.hidden true) -}} {{- $description :=
 $page.Description | default "" | plainify | replaceRE "\\s+" " " -}} {{-
 $summary := $page.Summary | default "" | plainify | replaceRE "\\s+" " " -}} {{-
 $content := $page.Plain | default "" | replaceRE "\\s+" " "
--}} {{- $section := $page.Section | default "" -}} {{- $tags :=
+-}} {{- $section := $page.Section | default "" -}} {{- $displayDate := dateFormat (i18n "date_format") $page.Date -}} {{- with partial "lang-label.html" $page | plainify }}{{ $displayDate = printf "%s · %s" $displayDate . }}{{ end -}} {{- $tags :=
 $page.Params.tags | default (slice) -}} {{- $index = $index | append (dict
 "title" $page.Title "permalink" $page.RelPermalink "date" ($page.Date.Format
-"2006-01-02T15:04:05Z07:00") "displayDate" (dateFormat (i18n "date_format")
-$page.Date) "section" $section "tags" $tags "description" $description "summary"
+"2006-01-02T15:04:05Z07:00") "displayDate" $displayDate "section" $section "tags" $tags "description" $description "summary"
 $summary "content" $content ) -}} {{- end -}} {{- end -}} {{- $index | jsonify
 -}}

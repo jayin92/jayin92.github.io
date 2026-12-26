@@ -44,6 +44,8 @@ image_position = "第 {n} 張，共 {total} 張"
 image_position_alt = "第 {n} 張，共 {total} 張：{alt}"
 back_to_top = "回到頂端"
 
+language = "語言"
+ai_translated = "由 AI 從英文翻譯。"
 updated_on = "更新於"
 
 [entries_tagged]

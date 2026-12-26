@@ -1,0 +1,2 @@
+{{- /* id of a post's row in the archives, the same in every language: "post-eth". */ -}}
+{{- return (printf "post-%s" (path.Base .Path)) -}}

@@ -1,0 +1,3 @@
+{{- /* The language a page is written in: its site's, or front matter `bodyLang` (a page kept at its
+       old address under the other language). Returns that language's code. */ -}}
+{{- return (.Params.bodyLang | default .Language.Lang) -}}

@@ -1,0 +1,7 @@
+{{- /* One language's posts plus those that exist only in another one, newest
+       first (unchanged when there are none).
+       Context: dict "lang" (language code) "pages" (that language's own pages) "others" (the same
+       list in the other languages). */ -}}
+{{- $pages := .pages -}}
+{{- with partial "lang-only.html" (dict "lang" .lang "pages" .others) }}{{ $pages = ($pages | union .).ByDate.Reverse }}{{ end -}}
+{{- return $pages -}}

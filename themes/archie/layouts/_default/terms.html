@@ -6,7 +6,25 @@
        lowercased key ("nycu"). Tags used once are folded away under "Other tags". */}}
 {{- $common := slice }}
 {{- $rare := slice }}
+{{- /* This language's tags, then those only another language has, unless all their posts are
+       translated. Counts are what the tag's page lists (partials/term-posts.html). */}}
+{{- $terms := slice }}
+{{- $merged := false }}
 {{- range .Data.Terms.ByCount }}
+  {{- $count := len (partial "term-posts.html" .Page) }}
+  {{- if ne $count .Count }}{{ $merged = true }}{{ end }}
+  {{- $terms = $terms | append (dict "Page" .Page "Count" $count) }}
+{{- end }}
+{{- $lang := .Site.Language.Lang }}
+{{- $site := .Site }}
+{{- range .Translations }}
+  {{- range .Pages }}
+    {{- $only := partial "lang-only.html" (dict "lang" $lang "pages" .Pages) }}
+    {{- if and $only (not ($site.GetPage .Path)) }}{{ $merged = true }}{{ $terms = $terms | append (dict "Page" . "Count" (len $only)) }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- if $merged }}{{ $terms = sort $terms "Count" "desc" }}{{ end }}
+{{- range $terms }}
   {{- if ge .Count 2 }}{{ $common = $common | append . }}{{ else }}{{ $rare = $rare | append . }}{{ end }}
 {{- end }}
 

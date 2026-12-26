@@ -7,13 +7,13 @@
 	<form class="not-found-search" action="{{ "search/" | relLangURL }}" method="get" role="search">
 		<input class="search-input" type="search" name="q" aria-label="{{ i18n "search" }}" placeholder="{{ i18n "search_placeholder" }}" enterkeyhint="search" autocomplete="off" spellcheck="false">
 	</form>
-	{{- $pages := where (where site.RegularPages "Type" "in" site.Params.mainSections) "Params.hidden" "ne" true }}
+	{{- $pages := partial "all-posts.html" . }}
 	{{- with first 5 $pages }}
 	<h2>{{ i18n "recent_posts" }}</h2>
 	<ul class="posts">
 		{{- range . }}
 		<li class="post">
-			<a href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_format") .Date }}</time></span>
+			<a href="{{ .RelPermalink }}"{{ with partial "post-locale.html" . }} hreflang="{{ . }}" lang="{{ . }}"{{ end }}>{{ .Title }}</a> <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_format") .Date }}</time>{{ partial "lang-label.html" . }}</span>
 		</li>
 		{{- end }}
 	</ul>

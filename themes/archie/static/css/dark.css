@@ -466,6 +466,17 @@ sup:target a {
   color: var(--darkMaincolor);
 }
 
+/* ── Language switch and the archive row it leads to ── */
+.lang-current {
+  color: var(--darkMaincolor);
+}
+.lang-switch {
+  border-left-color: rgba(255, 255, 255, 0.25);
+}
+.posts > li:target {
+  background-color: rgba(128, 203, 196, 0.16);
+}
+
 /* ── Back to top (static/js/back-to-top.js) — dark, like the note popover ── */
 .back-to-top {
   border-color: #444;

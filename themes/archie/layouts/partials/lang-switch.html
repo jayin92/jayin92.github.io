@@ -1,0 +1,41 @@
+{{- /* 中文 / EN in the nav: both languages always, the current one marked. The other one leads to
+         - this page's version in it (posts, home, archive, tags, about, search),
+         - for a post it doesn't have: that post's row in its archive, which names the language,
+         - for a tag it doesn't have: its list of tags; anything else: its home.
+       Offered only when the other language has a published post, or this page is translated. */ -}}
+{{- $page := . -}}
+{{- $links := slice -}}
+{{- $offer := false -}}
+{{- range hugo.Sites -}}
+  {{- $lang := .Language.Lang -}}
+  {{- $current := eq $lang $page.Language.Lang -}}
+  {{- $url := .Home.RelPermalink -}}
+  {{- $missing := false -}}
+  {{- if not $current -}}
+    {{- $found := false -}}
+    {{- range where $page.Translations "Language.Lang" $lang }}{{ $url = .RelPermalink }}{{ $found = true }}{{ end -}}
+    {{- if not $found -}}
+      {{- if and $page.IsPage (in .Params.mainSections $page.Type) -}}
+        {{- $missing = ne $lang (partial "post-lang.html" $page) -}}
+        {{- with .GetPage $page.Section }}{{ $url = printf "%s#%s" .RelPermalink (partial "post-anchor.html" $page) }}{{ end -}}
+      {{- else if eq $page.Kind "term" -}}
+        {{- with .GetPage $page.Data.Plural }}{{ $url = .RelPermalink }}{{ end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if or (partial "site-published.html" .Home) (and $found $page.IsPage) }}{{ $offer = true }}{{ end -}}
+  {{- end -}}
+  {{- $links = $links | append (dict "lang" $lang "locale" .Language.Locale "url" $url "current" $current "missing" $missing) -}}
+{{- end -}}
+{{- if $offer }}
+<span class="lang-switch" role="group" aria-label="{{ i18n "language" }}">
+  {{- range $i, $l := $links }}
+  {{- if $i }}<span class="lang-sep" aria-hidden="true">/</span>{{ end }}
+  {{- $name := cond (eq $l.lang "en") "EN" "中文" }}
+  {{- if $l.current }}
+  <span class="lang-current" aria-current="true" lang="{{ $l.locale }}">{{ $name }}</span>
+  {{- else }}
+  <a href="{{ $l.url }}" hreflang="{{ $l.locale }}" lang="{{ $l.locale }}"{{ if $l.missing }} class="lang-missing"{{ end }} title="{{ if $l.missing }}{{ cond (eq $l.lang "en") "This post isn't in English yet: see all posts" "這篇還沒有中文版：看全部文章" }}{{ else }}{{ cond (eq $l.lang "en") "Read in English" "切換至中文" }}{{ end }}">{{ $name }}</a>
+  {{- end }}
+  {{- end }}
+</span>
+{{- end -}}

@@ -1,0 +1,3 @@
+{{- /* Locale of a post whose title isn't in the language of the page it's listed on (for lang and
+       hreflang), else "". Context: the post. */ -}}
+{{- return (cond (ne .Language.Lang site.Language.Lang) .Language.Locale "") -}}

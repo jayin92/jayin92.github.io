@@ -1,0 +1,6 @@
+{{- /* A tag's posts in this language plus the ones only another language has. Context: the term page. */ -}}
+{{- $others := slice -}}
+{{- range hugo.Sites -}}
+  {{- if ne .Language.Lang $.Site.Language.Lang }}{{ with .GetPage $.Path }}{{ $others = $others | append .Pages }}{{ end }}{{ end -}}
+{{- end -}}
+{{- return (partial "merge-posts.html" (dict "lang" .Site.Language.Lang "pages" .Pages "others" $others)) -}}

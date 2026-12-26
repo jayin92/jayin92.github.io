@@ -1,13 +1,22 @@
-{{- /* Posts grouped by year. Context: a list/term page. */ -}}
+{{- /* Posts grouped by year, those only another language has included (labelled; linked at their own
+       address). Each row has an id the nav's language switch points at. Context: a list/term page. */ -}}
 {{- $excluded := .Site.Params.excludedTypes | default (slice "page") -}}
-{{- $pages := where .Data.Pages "Type" "not in" $excluded -}}
+{{- $pages := slice -}}
+{{- if eq .Kind "term" -}}
+  {{- $pages = partial "term-posts.html" . -}}
+{{- else -}}
+  {{- $others := slice -}}
+  {{- range .Translations }}{{ $others = $others | append .Data.Pages }}{{ end -}}
+  {{- $pages = partial "merge-posts.html" (dict "lang" .Site.Language.Lang "pages" .Data.Pages "others" $others) -}}
+{{- end -}}
+{{- $pages = where $pages "Type" "not in" $excluded -}}
 {{- range $pages.GroupByDate "2006" }}
 <section class="year-group">
 	<h2 class="year">{{ .Key }}</h2>
 	<ul class="posts">
 		{{- range .Pages }}
-		<li class="post">
-			<a href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_short") .Date }}</time>{{ if .Draft }} <span class="draft-label">DRAFT</span>{{ end }}</span>
+		<li class="post" id="{{ partial "post-anchor.html" . }}">
+			<a href="{{ .RelPermalink }}"{{ with partial "post-locale.html" . }} hreflang="{{ . }}" lang="{{ . }}"{{ end }}>{{ .Title }}</a> <span class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_short") .Date }}</time>{{ if .Draft }} <span class="draft-label">DRAFT</span>{{ end }}{{ partial "lang-label.html" . }}</span>
 		</li>
 		{{- end }}
 	</ul>

@@ -1,8 +1,9 @@
-{{- /* Tag pills for a page */ -}}
+{{- /* Tag pills for a page, linking to the tags of its own language */ -}}
+{{- $home := .Site.Home.RelPermalink }}
 {{- with .Params.tags -}}
 <ul class="pills">
 	{{- range . -}}
-	<li><a href="{{ "/tags/" | relLangURL }}{{ . | urlize }}/">{{ . }}</a></li>
+	<li><a href="{{ $home }}tags/{{ . | urlize }}/">{{ . }}</a></li>
 	{{- end -}}
 </ul>
 {{- end -}}

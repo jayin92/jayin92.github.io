@@ -253,8 +253,6 @@ pre code {
   position: relative;
   display: inline-flex;
   align-items: center;
-  vertical-align: middle;
-  margin-left: 0.5em;
 }
 .nav-search-toggle {
   background: none;
@@ -378,13 +376,20 @@ header .main {
   font-weight: 700;
   line-height: 1.8;
 }
+/* One row that never breaks inside: it drops under the title as a whole when the two don't fit */
 header nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.85em;
   font-family: var(--serif);
   font-weight: 700;
+  white-space: nowrap;
 }
 header .nav-search-dropdown {
   font-family: var(--ui);
   font-weight: 400;
+  white-space: normal;
 }
 
 header .main a {
@@ -394,8 +399,70 @@ header .main a {
 header nav > a:not([aria-current]) {
   border-bottom-color: transparent;
 }
-header nav > a {
-  margin-right: 0.6em;
+/* 中文 / EN: the language being read is plain text in teal, the other one a link. Paler when this
+   post has no version in it (the link then goes to the archive). */
+.lang-switch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding-left: 0.85em;
+  border-left: 1px solid rgba(0, 0, 0, 0.18);
+  line-height: 1.4;
+  /* level with the menu, whose rule below pushes its text up by half its height */
+  position: relative;
+  top: -1.5px;
+}
+.lang-switch a {
+  border-bottom: none;
+}
+.lang-sep,
+.lang-switch .lang-missing {
+  color: var(--muted);
+  font-weight: 400;
+}
+.lang-switch .lang-missing:hover {
+  color: #fff;
+}
+.lang-current {
+  color: var(--maincolor);
+}
+/* "中文" / "English" after the date of a post that isn't in the language of the list */
+.lang-label::before {
+  content: '· ';
+}
+.lang-label {
+  margin-left: 0.5em;
+  font-family: var(--ui);
+  color: var(--muted);
+}
+.item-meta > .lang-label {
+  margin-left: -0.3em;
+}
+/* Titles and excerpts in the other language keep its own quotes, dashes and line height */
+:root:lang(en) [lang|="zh"] {
+  --serif: 'Body Latin ZH', 'Noto Serif TC', 'Noto Serif TC Medium', 'Songti TC', serif;
+  --leading: 1.9;
+}
+:root:lang(zh) [lang="en"] {
+  --serif: 'Body Latin', 'Noto Serif TC', 'Noto Serif TC Medium', Georgia, serif;
+  --leading: 1.65;
+}
+.posts a[lang],
+.list-item a[lang],
+.post-nav-title[lang],
+section.body[lang] {
+  font-family: var(--serif);
+}
+.translations a {
+  white-space: nowrap;
+}
+/* The row the language switch led to */
+.posts > li {
+  scroll-margin-top: 6rem;
+}
+.posts > li:target {
+  background-color: rgba(0, 121, 107, 0.12);
+  border-radius: 4px;
 }
 
 /* Headings. The root line-height is a fixed 24px, so they bring their own ratio. */
@@ -697,8 +764,13 @@ footer svg{
     margin-bottom: 0.25em;
   }
 
-  header nav a {
-    margin-right: 0.5em;
+  /* Still one row on the narrowest phones (320px) */
+  header nav {
+    gap: clamp(0.4em, 2.8vw, 0.75em);
+  }
+  .lang-switch {
+    gap: 0.25em;
+    padding-left: clamp(0.4em, 2.8vw, 0.75em);
   }
 
   pre {
@@ -719,6 +791,12 @@ footer svg{
   figure img[width] {
     min-width: 0;
     width: 680px;
+  }
+}
+
+@media screen and (max-width: 340px) {
+  header nav {
+    font-size: 0.92em;
   }
 }
 
@@ -944,10 +1022,6 @@ footer svg{
 }
 .posts .meta {
   margin-left: 0.5em;
-}
-.lang-switch svg {
-  vertical-align: -2px;
-  margin-right: 0.25em;
 }
 a:focus-visible,
 button:focus-visible,
@@ -1880,7 +1954,7 @@ sup:target a {
   display: inline-flex;
   align-items: center;
   vertical-align: middle;
-  margin: -2px -2px -2px calc(0.5em - 2px);
+  margin: -2px;
   padding: 4px;
   border: 0;
   background: none;

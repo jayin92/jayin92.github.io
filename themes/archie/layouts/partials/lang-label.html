@@ -1,0 +1,6 @@
+{{- /* "中文" / "English" beside a post that isn't in the language of the list it stands in.
+       Context: the post; `site` is the language being rendered. */ -}}
+{{- $lang := partial "post-lang.html" . -}}
+{{- if ne $lang site.Language.Lang -}}
+{{- range hugo.Sites }}{{ if eq .Language.Lang $lang }}<span class="lang-label" lang="{{ .Language.Locale }}">{{ .Language.Label }}</span>{{ end }}{{ end -}}
+{{- end -}}

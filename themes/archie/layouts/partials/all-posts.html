@@ -1,0 +1,6 @@
+{{- /* Every post once, for the home page, search, the 404 page and newer/older links: in this
+       site's language where it has it, else in its own. Without hidden ones. Context: any page. */ -}}
+{{- $pages := where .Site.RegularPages "Type" "in" .Site.Params.mainSections -}}
+{{- $others := slice -}}
+{{- range hugo.Sites }}{{ if ne .Language.Lang $.Site.Language.Lang }}{{ $others = $others | append .RegularPages }}{{ end }}{{ end -}}
+{{- return (where (partial "merge-posts.html" (dict "lang" .Site.Language.Lang "pages" $pages "others" $others)) "Params.hidden" "ne" true) -}}

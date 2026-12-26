@@ -7,19 +7,21 @@
 		<p>{{ . | markdownify }}</p>
 		{{- end }}
 	</div>
-	{{ $pages := where .Site.RegularPages "Type" "in" .Site.Params.mainSections }}
-	{{ $paginator := .Paginate (where $pages "Params.hidden" "ne" true) }}
+	{{- /* Posts of the other language too when they have no version in this one, labelled */}}
+	{{ $paginator := .Paginate (partial "all-posts.html" .) }}
 	{{ range $paginator.Pages }}
+	{{- $locale := partial "post-locale.html" . }}
 	<section class="list-item">
-		<h2 class="title"><a href="{{ .RelPermalink }}">{{.Title}}</a></h2>
+		<h2 class="title"><a href="{{ .RelPermalink }}"{{ with $locale }} hreflang="{{ . }}" lang="{{ . }}"{{ end }}>{{.Title}}</a></h2>
 		<div class="item-meta">
 			<time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_format") .Date }}</time>{{ if .Draft }}<span class="draft-label">DRAFT</span>{{ end }}
+			{{- partial "lang-label.html" . }}
 			{{ partial "pills.html" . }}
 		</div>
 		{{- /* The description, or (when it's missing or "", as the archetype leaves it) the start of
 		       the summary as plain text, minus headings, figures/captions and footnote marks. Cut by
 		       characters: without hasCJKLanguage, .Summary runs on for paragraphs. */}}
-		<div class="description">
+		<div class="description"{{ with $locale }} lang="{{ . }}"{{ end }}>
 			{{ with .Description }}
 			{{ . }}
 			{{ else }}

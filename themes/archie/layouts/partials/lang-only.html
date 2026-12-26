@@ -1,0 +1,13 @@
+{{- /* The posts written only in another language: no version in `lang`. They fill in for the missing
+       translation in every list of that language, linked at their own address and labelled with
+       their language (partials/lang-label.html). Production builds have no drafts, so a post whose
+       translation is still a draft counts as untranslated.
+       Context: dict "lang" (language code) "pages" (a page collection of any language). */ -}}
+{{- $lang := .lang -}}
+{{- $only := slice -}}
+{{- range .pages -}}
+  {{- if and (ne .Language.Lang $lang) (in site.Params.mainSections .Type) (not (where .Translations "Language.Lang" $lang)) -}}
+    {{- $only = $only | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $only -}}
