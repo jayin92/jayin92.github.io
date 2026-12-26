@@ -954,7 +954,8 @@ html:has(dialog.lightbox[open]) {
 .body h3 {
   scroll-margin-top: 1rem;
 }
-/* Sidebar in the right margin once there is room for it beside the 800px column */
+/* Sidebar in the left margin once there is room for it beside the column; the right one is for the
+   notes (.sidenote) */
 @media (min-width: 1200px) {
   article {
     position: relative;
@@ -963,9 +964,9 @@ html:has(dialog.lightbox[open]) {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 100%;
+    right: 100%;
     width: 220px;
-    margin-left: 2.5rem;
+    margin-right: 2.5rem;
   }
   .toc details {
     position: sticky;
@@ -1140,6 +1141,37 @@ sup:target a {
   background-color: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
+/* Footnotes beside the text (static/js/notes.js): in the right margin, level with their markers. The
+   list at the end is then for paper, screen readers and narrower screens. */
+.sidenote { display: none; }
+@media screen and (min-width: 1200px) {
+  .has-sidenotes { position: relative; }
+  .sidenote {
+    display: flex;
+    gap: 0.5em;
+    position: absolute;
+    left: 100%;
+    width: min(260px, calc(50vw - var(--column) / 2 - 2.5rem - 1rem));
+    margin-left: 2.5rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .sidenote p { margin: 0; font-size: inherit; line-height: inherit; text-align: start; }
+  .sidenote p + p { margin-top: 0.5em; }
+  .sidenote-number { flex: none; font-size: 0.8em; color: var(--maincolor); }
+  .sidenote.on { color: var(--ink); }
+  .has-sidenotes .footnotes {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+.body a.footnote-ref:is(:hover, .on) { background-color: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--maincolor); }
+
 /* Hover preview of a footnote or reference (static/js/notes.js) */
 .note-popover {
   position: absolute;
@@ -1190,6 +1222,7 @@ sup:target a {
   header nav,
   header::after,
   .toc,
+  .sidenote,
   .reading-progress,
   .code-copy,
   .translations,
@@ -1884,7 +1917,7 @@ dialog.lightbox.zoomed {
 @media (min-width: 1200px) {
   .back-to-top {
     right: auto;
-    left: calc(50% + var(--column) / 2 + 2.5rem);
+    left: calc(50% - var(--column) / 2 - 2.5rem - 220px);
     bottom: 2rem;
   }
   main:has(.back-to-top) .toc details {

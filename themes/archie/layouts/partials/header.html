@@ -1,6 +1,15 @@
 <head>
 	<meta charset="utf-8" />
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	{{- /* ?lang=en or ?lang=zh on any address opens that version, if there is one */ -}}
+	{{- if .IsTranslated }}{{ with index .Translations 0 }}
+	<script>
+	(function() {
+		var ask = /[?&]lang=(en|zh|tc|tw)/i.exec(location.search);
+		if (ask && (ask[1].toLowerCase() === 'en') === {{ eq .Language.Lang "en" }}) location.replace({{ .RelPermalink }} + location.hash);
+	})();
+	</script>
+	{{- end }}{{ end }}
 	{{- $title := ( .Title ) -}}
 	{{- $siteTitle := ( .Site.Title ) -}}
 	{{- if .IsHome -}}

@@ -1,0 +1,875 @@
+#3d8f881e
+從 Hexo => From Hexo
+到 Hugo => to Hugo
+
+#a69a18ba
+tl;dr => tl;dr
+Hugo => Hugo
+很棒 => is great
+
+#576f8975
+為何 => Why
+選擇 => I
+從 Hexo => from Hexo
+搬遷 => moved
+到 Hugo => to Hugo
+
+#6575671
+從 => Since
+這個部落格 => this blog
+建站以來 => I started
+我一直都是 => I had always
+使用 Hexo => used Hexo
+作為部落格的 => as
+框架 => the framework
+但在使用過程中 => But
+我主要 => I
+遇到了 => ran into
+幾個 => a few
+問題 => problems
+
+#b26702ec
+Hexo => Hexo
+使用 Node.js => uses Node.js
+來生成 => to generate
+靜態 => the static
+網頁 => pages
+這使 => this makes
+不同設備上 => on different devices
+的套件 => the package
+相依 => dependencies
+變得十分 => really
+難解 => hard to solve
+主要是 => mainly
+因為 => because of
+package.json => package.json
+但難解的 => but
+原因可能 => maybe
+是因為 => because
+我對 => I
+Node.js => Node.js well
+不熟 => don’t know
+也讓 => It also made it
+在不同設備上 => on different devices
+寫作 => to write
+變得十分困難 => hard
+使部落格的 => the blog
+更新頻率 => so I updated
+變得十分 => really
+糟糕 => rarely
+
+#6c15e088
+主題 => the same theme
+易與 => You easily end up with
+他人 => others
+重複 => as
+我先前是 => before
+使用 => I used
+Hexo 的 => for Hexo
+NexT theme => the NexT
+作為部落格的主題 => theme
+依照 => From
+我的觀察 => what I have seen
+使用hexo => using Hexo
+的人中 => of the people
+大約有 => about
+60%~70% => 60% to 70%
+是採用 => use
+這個主題的 => this theme
+這就讓 => So
+自己的部落格 => my blog
+沒有 => had no
+個人的 => personal
+風格 => style
+也讓訪客 => and visitors
+覺得 => would find it
+很單調 => boring
+
+#b43b7249
+Github => GitHub
+常常會 => kept
+提醒我 => telling me that
+repo 的 => in my repo
+package => the packages
+有 => had
+security => security
+vulnerability => vulnerabilities
+或者是 => or
+更新的 => to update them
+PR => opened PRs
+雖然這是 => this is
+一件好事 => a good thing
+代表 => because it means that
+package => the packages
+有人 => someone
+在維護 => is maintaining
+但每次 => every time
+看到 => to see
+Github => a GitHub
+跳訊息 => notification
+就覺得很煩 => but it’s annoying
+
+#42fc1c80
+4. => 4
+Hexo => Hexo
+生成 => generates
+網頁 => pages
+的速度較為緩慢 => slowly
+雖然 => so
+部落格文章 => posts
+不多 => I don’t have many
+我感受不出來 => I can’t feel it
+但看 => but
+網路上 => online
+大家 => people
+都說 => all say
+但部落格 => that once a blog
+文章 => posts
+達到 => has
+100篇 => 100
+左右 => around
+的時候，網頁 => the pages
+的生成速度 => generating
+可能會 => can
+飆升到 => take
+20秒 => 20 seconds
+左右 => about
+
+#c0e2faa9
+各種 => All kinds of
+security => security
+vulnerability => vulnerabilities
+和更新 => and update
+的PR => PRs
+
+#56663dbb
+以上的問題 => all of these
+若改用 => Moving to
+Hugo => Hugo
+就可以解決了 => solves
+Hugo => Hugo
+是使用Go語言 => in Go
+編寫 => is written
+整體框架 => There are
+沒有 => no
+複雜的 => complicated
+套件 => package
+相依問題 => dependencies
+要解 => to solve
+且Go語言 => and Go
+的執行 => runs
+效率很高 => really fast
+聽說 => I heard
+可以 => it can
+逼近C => get close to C
+於是 => So
+在個人申請 => my university applications
+結束後 => after I finished
+我決定 => I decided
+把文章 => my posts
+備份 => to back up
+並把部落格 => and move the blog
+框架從Hexo => from Hexo
+換成Hugo => to Hugo
+
+#df020ee2
+備份 => Backing up
+文章 => the posts
+
+#46094706
+與Hexo一樣 => Just like Hexo
+Hugo => Hugo
+是使用 => uses
+Markdown => Markdown
+作為寫作的語法 => for writing
+所以 => so
+備份 => backing up
+文章 => the posts
+是整個 => of the whole
+搬遷過程中 => move
+最簡單的 => was the easiest
+部分了 => part
+就只要 => Just
+把圖片 => the images
+跟 Markdown => and the Markdown files
+複製 => copy
+到其他地方 => somewhere else
+就結束了 => and you are done
+
+#7257d2b6
+安裝 => Installing
+Hugo => Hugo
+
+#e5c6aaee
+Hugo 的 => Hugo
+安裝 => to install
+方法 => ways
+主要 => main
+有 => There are
+幾種 => a few
+
+#69e12735
+以上安裝方式 => for all of them
+的說明 => the instructions
+都可以在 https://gohugo.io/getting-started/installing/ => at https://gohugo.io/getting-started/installing/
+找到 => You can find
+這邊 => Here
+主要示範 => I will show
+使用Snap => with Snap
+及Chocolatey => and Chocolatey
+的安裝方式 => how to install it
+
+#19e9ee9d
+就是 => It’s
+這麼 => that
+簡單 => simple
+snap => Snap
+好棒 => is great
+
+#19ff05ed
+Chocolatey 是 => Chocolatey is
+Windows 上 => on Windows
+少數的 => of the few
+套件 => package
+管理程式 => managers
+之一 => one
+Chocolatey的 => it
+安裝方式 => how to install
+在此 => here
+我就不贅述 => I won’t go into
+大家 => you
+在安裝git => installed git
+的時候 => when
+可能就會 => You may have already
+安裝到了 => installed it
+
+#4f5258a7
+也是 => Also
+ㄧ行 => one line
+就結束了 => just
+非常的 => Really
+簡單 => simple
+
+#30c2dbdd
+選擇 => Choosing
+Theme => a theme
+
+#907604be
+Hugo 的 => Hugo has
+主題 => themes
+相當多 => a lot of
+都可以 => You can
+在 https://themes.gohugo.io/ => at https://themes.gohugo.io/
+中找到 => find all of them
+
+#d6228e8e
+安裝方式 => Installing one
+也相當 => is also really
+簡單 => simple
+通常 => Usually
+就只要 => you just
+從 Github => from GitHub
+clone 下來 => clone it
+設定一下 => set up
+config.toml => config.toml
+就OK了 => and it’s OK
+
+#6c7ff6c4
+我最後 => In the end
+是選擇 => I chose
+Archie Theme => the Archie Theme
+他應該算是 => It’s
+一個滿 => a pretty
+minimal => minimal
+的主題 => theme
+我個人 => and I
+還滿喜歡 => like
+這種風格的 => this style a lot
+而且他 => It also has
+內建 => a built-in
+黑色 => dark
+主題 => theme
+不用 => so I don’t have to
+在額外 => extra
+寫 => write
+CSS => CSS
+對我來說 => for me
+是很大的 => which was a big
+誘因 => plus
+
+#444a34c2
+調整 => Adjusting
+Theme => the theme
+
+#2a6b6c6b
+這是 => These are
+Archie => of Archie
+內建的 => the built-in
+顏色配置 => colors
+
+#d2a12dc2
+一般 => Light
+模式 => mode
+
+#35913355
+黑色 => Dark
+模式 => mode
+
+#1e89d8e6
+一般 => The light
+模式 => mode
+還OK => is OK
+但我覺得 => but I think
+黑色 => of the dark
+模式 => mode
+的配色 => the colors
+有點 => are a bit
+醜 => ugly
+而且感覺 => and it feels like
+看久 => after a while
+眼睛 => my eyes
+會不太舒服 => would get tired
+於是 => So
+我決定 => I decided
+把顏色 => the colors
+稍微 => a bit
+換一下 => to change
+我主要 => I mainly
+使用 => used
+Material Design => Material Design
+提供的 => from
+配色工具 => the color tool
+來挑顏色 => to pick them
+最後 => In the end
+決定以 => I went with
+Material Design => Material Design
+經典的 => the classic
+綠色 => green
+作為 => as
+主色調 => the main color
+一般 => for the light
+和黑色模式 => and the dark mode
+分別採用 => with
+不同的 => a different
+深淺的綠色 => shade
+以下是 => Here is
+我的CSS => my CSS
+設定 => in case
+可以參考一下 => it’s useful
+
+#df68f83f
+字體 => the fonts
+調整 => Adjusting
+
+#56d33ca2
+通常 => usually
+Hugo 上的 => Hugo
+主題 => themes
+都不會 => don’t
+設定 => set
+中文的 => a Chinese
+字體 => font
+所以 => so
+我們 => we
+必須 => have to
+自己 => ourselves
+設定 => do it
+
+#614b542b
+我採用 => I use
+Google推出的 => from Google
+Noto Sans TC => Noto Sans TC
+字體的設定 => Setting it up
+相當 => is really
+簡單 => simple
+只要 => Just
+把css中 => in the CSS
+font-family => to font-family
+加上 => add
+Noto Sans TC => Noto Sans TC
+並且在 => and
+利用 => use
+@import => @import
+語法從 Google => from Google’s
+CDN => CDN
+import => to import
+字體檔就可以了 => the font files
+
+#8909d156
+但 => But
+這種方式 => this way
+會需要 => the browser has to
+額外 => extra files
+存取 => load
+CDN => from a CDN
+一般是建議 => It’s usually better
+把字體檔 => the font files
+放在 => to keep
+站點內 => on your own site
+提高 => so
+存取 => they load
+的速度 => faster
+這邊 => Here
+我們採用 => we use
+google-webfonts-helper => google-webfonts-helper
+來將字體 => the font
+下載下來 => to download
+
+#ce195863
+使用方式 => to use
+很簡單 => It’s easy
+就先 => First
+在左側 => on the left
+選單 => in the menu
+選擇 => choose
+Noto Sans TC => Noto Sans TC
+並且 => and
+選擇 => select
+chinese-traditional => chinese-traditional
+這點 => this is
+很重要喔 => really important
+不然 => or
+下載下來的 => you download
+字體 => the font
+會沒有 => won’t have
+中文 => any Chinese
+字型 => characters
+然後再 => Then
+把網站 => it
+生成的 => generates
+css => the CSS
+貼在 => paste
+主題的 => of your theme
+css中 => into the CSS
+像Archie => For Archie
+就是貼在 => that’s
+font.css => font.css
+最後 => Finally
+再將字型檔 => the font files
+放在 => put
+fonts => in the fonts
+資料夾中 => folder
+就完成了 => and you are done
+
+#17a5fcfd
+Archie => Archie
+沒有 => doesn’t
+內建 => come with
+favicon => a favicon
+如果 => If
+要 => you want
+新增 => to add
+favicon => one
+可以 => you can
+採用 => use
+https://realfavicongenerator.net/ => https://realfavicongenerator.net/
+跟著 => follow
+網站的 => on the site
+教學 => the steps
+操作就可以新增icon了 => Just
+設定icon => for the icon
+語法 => The code
+就放在 => goes in
+header.html => header.html
+而icon的 => and the icon
+圖片 => images
+就放在 => go in
+static => the static
+資料夾 => folder
+
+#2a204875
+支援 => support
+
+#45358dfc
+在網頁上 => on a web page
+顯示 => to show
+數學式 => math
+一般來說 => usually
+有 => There are
+兩種 => two
+方式 => ways
+MathJax => MathJax
+及 KaTeX => and KaTeX
+本部落格 => This blog
+使用 => uses
+KaTeX => KaTeX
+作為渲染的框架 =>
+KaTeX的設定方式 => Setting it up
+很簡單 => is really simple
+只要 => Just
+將以下 => below
+語法 => the code
+複製 => copy
+到header.html => of header.html
+的開頭就可以了 => to the beginning
+
+#83b2a61f
+其中 => Here
+{{- if .Params.katex -}} => {{- if .Params.katex -}}
+是 => is
+KaTeX的 => for KaTeX
+開關 => the switch
+除非 => Unless
+文章的 => a post
+front-matter 中 => in its front matter
+有設 => has
+katex: true => katex: true
+不然預設 => are
+不會 => not
+引入 => loaded
+KaTeX 的 => the KaTeX
+JS 檔 => JS files
+藉此來 => so
+加快 => faster
+網站 => the site
+的載入速度 => loads
+
+#2ff37b9b
+有一點 => One thing
+值得 => worth
+提一下 => mentioning
+我會建議 => I suggest
+如果 => if
+開啟 => you turn on
+KaTeX => KaTeX
+可以 => the
+把 Markdown 的 => Markdown
+渲染引擎 => renderer
+改為 => changing
+mmark => to mmark
+所以 => so
+front-matter => the front matter
+變成這樣 => becomes
+
+#5bd1bb87
+完成 => After
+以上設定後 => all this
+就可以 => you can
+在部落格上 => on your blog
+使用 => use
+語法 => and
+生成 => write
+數學 => math
+方程式了 => equations
+
+#6101ee73
+透過 => with
+Github Page => GitHub Pages
+和 Travis CI => and Travis CI
+自動 => Automatic
+部屬 => deployment
+
+#a0abe0b2
+當我們在本機 => on our own computer
+完成 => After
+以上設定後 => setting everything up
+最後 => the last
+一步 => step
+就是 => is
+把網站 => the site
+公開 => to put
+在網路上啦 => on the internet
+
+#d7ee602f
+建立一個 => Create
+[username].github.io => [username].github.io
+
+#f3a215ef
+我們 => We
+使用 => use
+Github Page => GitHub Pages
+來部屬 => to deploy
+我們的 => our
+部落格 => blog
+所以 => so
+需要 => we need
+在 Github 上 => on GitHub
+建立 => to create
+一個 repo => a repo
+用來存放 => for
+我們的 => our
+網站 => site
+而這個 repo 的 => The repo
+名字必需 => must be
+取名為 => named
+[username].github.io => [username].github.io
+以我為例 => For example
+我的 repo => mine
+名字就叫 => is
+jayin92.github.io => jayin92.github.io
+
+#b4a19372
+之後 => Then
+就可以 => you can
+設定 => set up
+.gitignore => .gitignore
+設定好後 => After that
+就可以把 => the
+網站的 => of the site
+內容 => content
+push => push
+到 master => to the master
+branch 上 => branch
+以下是 => Here is
+我的 => my
+.gitignore設定檔 => .gitignore
+
+#14f36773
+但 => But
+做完 => after doing
+以上設定後 => all this
+你會 => you will
+發現到 => find that
+https://[username].github.io 上 => at https://[username].github.io
+會什麼都沒有 => there is nothing
+這是因為 => That’s because
+目前的 repo => the repo
+只有 => only has
+Hugo 的 => Hugo
+一些 => some
+設定檔 => config files
+和文章的 => of the posts
+Markdown => and the Markdown
+檔案 => files
+我們 => We
+尚未產生 => haven’t generated
+能顯示 => that can be shown
+網頁上的 => on a web page yet
+HTML 檔 => the HTML files
+那 => So
+我們 => we
+要如何 => how do
+在 push => pushing
+網站內容後 => after
+自動 => automatically
+生成 => generate
+HTML 檔呢 => the HTML files
+這時 => This is where
+我們就 => we
+需要使用 => need
+Travis CI => Travis CI
+
+#a51178c3
+設定 => Setting up
+Travis CI => Travis CI
+
+#251b5557
+Travis CI => Travis CI
+是在 => is
+軟體開發 => software development
+領域中的 => in
+一個線上的 => an online
+分散式的 => distributed
+持續 => continuous
+整合 => integration
+服務 => service
+用來 => used
+構建 => to build
+及測試 => and test
+在GitHub => on GitHub
+代管的 => hosted
+代碼 => code
+from => from
+Wikipedia => Wikipedia (translated)
+
+#736d8d27
+簡而言之 => In short
+Travis CI => Travis CI
+可以 => can
+在 repo 的 => of the repo
+master branch => the master branch
+更新 => is updated
+時 => when
+利用 => use
+Hugo => Hugo
+自動 => automatically
+生成 => to generate
+HTML 檔 => the HTML files
+並將其 => them
+push => and push
+到存放 => where
+靜態 => the static
+網頁的 => pages live
+gh-pages => to the gh-pages
+branch => branch
+那要怎麼讓 => So how does
+Travis CI => Travis CI
+知道 => know
+要怎麼 => how to
+生成 => generate
+網頁呢 => the pages
+這時 => This is where
+我們就 => we
+需要 => need
+.travis.yml => .travis.yml
+.travis.yml => It
+包含 => says
+要使用 => to use
+何種 => what
+虛擬機器 => virtual machine
+這台虛擬機器 => on it
+需要安裝 => to install
+什麼 => what
+套件 => packages
+及要執行 => to run
+什麼 => and what
+程式 => programs
+我的 => my
+.travis.yml => .travis.yml
+具體如下 => Here is
+
+#c70b1b03
+應該 => I think
+滿好看懂的 => it’s pretty easy to read
+就是在 ARM64 的 => on ARM64
+裝一下 => It installs
+Hugo => Hugo
+然後跑一下生成 => generates the site
+再把 => and
+生成的靜態 => the static
+網頁 => pages
+push => pushes
+到 gp-pages => to the gh-pages
+branch => branch
+
+#b639bea7
+我們將 => Put
+.travis.yml => .travis.yml
+放在 master branch => of the master branch
+的根目錄下 => in the root
+並在 https://www.travis-ci.com/ => at https://www.travis-ci.com/
+將 => and add
+[username].github.io => the [username].github.io
+這個 repo => repo
+加入到 Travis CI 中 => to Travis CI
+設定完成後 => After that
+就可以 => you can
+試試看 => try
+把檔案 => your files
+push 上去 => pushing
+然後看一下 => and see
+Travis CI => Travis CI
+有沒有 => if
+開始 => starts
+build => building
+如果 => If
+有成功 => succeeds
+build 起來 => the build
+應該會 => it should
+長這樣 => look like the picture below
+
+#d4fe9ab6
+還有一點 => One more thing
+要提一下，為了讓 => for
+Travis CI => Travis CI
+可以存取 => to access
+repo => the repo
+必須 => you have to
+提供 => give
+Github => it a GitHub
+Personal => Personal
+Access => Access
+Token 給 Travis CI => Token
+這部份的 => for this
+教學 => tutorials
+網路上 => online
+應該都有 => There should be
+我這邊 => here
+就不再 => so I won’t
+贅述了 => go into it
+
+#b8e6f2a
+一次 => A
+成功的 => successful
+build => build
+
+#7d39a502
+更改 => Changing
+Github Pages => the GitHub Pages
+設定 => settings
+
+#504b8f35
+當你 => If you are now
+開心的 => happily
+認為 => thinking
+你的部落格 => that your blog
+終於 => is finally
+成功發布在網路上了 => online
+那你就 => you are
+錯了 => wrong
+我們還有 => There is
+一步需要設定 => one more step
+就是將 Github Pages 的 => of GitHub Pages
+Source => the Source
+從 master => from master
+更改為 => Change
+gh-pages => to gh-pages
+更改完這項 => After that
+應該就可以 => you should
+發現 => see
+你的部落格 => that your blog
+終於 => is finally
+出現了 => there
+
+#101f5e83
+Google Analytics => Google Analytics
+可以讓我們知道 => tells us
+部落格的 => the blog gets
+流量 => how much traffic
+和最高瀏覽數的 => is viewed the most
+頁面 => page
+是哪一個 => and which
+而 Google Search Console => Google Search Console
+可以讓 => lets
+我們辛苦 => we worked hard on
+寫作的文章 => the posts
+出現在 => show up
+Google 的 => in Google’s
+搜尋結果中 => search results
+設定部份 => for setting them up
+網路上 => online
+應該有 => There should be
+很多 => a lot of
+教學 => tutorials
+我這邊 => here
+就不 => so I won’t
+贅述了 => go into it
+
+#df28c7df
+心得 => Thoughts
+
+#bbe65a47
+整個 => The whole
+搬遷過程 => move
+大概 => about
+花了我 => took me
+一個週末的時間 => a weekend
+過程中 => and
+遇到的 => I ran into
+問題 => the problems
+其實都滿 => were all pretty
+好解的 => easy to solve
+這樣弄下來 => After doing this
+覺得 => I think
+Hugo => Hugo
+比 Hexo => than Hexo
+好很多 => is much better
+整體 => and
+架構 => its structure
+是很清楚的 => is really clear
+不過 => But
+寫作的當下 => as I’m writing this
+因為 Google Search Console => Google Search Console
+抓 => fetches
+sitemap.xml => sitemap.xml
+的時間 => the time when
+不是 => is not
+固定的 => fixed
+所以 => so
+現在 => yet
+網頁 => my site
+在 Google 上 => on Google
+搜尋不到 => you can’t find
+不過這只能 => I can only
+等 Google 那邊 => wait for Google
+自己更新啦 => to update it

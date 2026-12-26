@@ -1,0 +1,29 @@
+{{- /* "Cite this post", at the end of posts with `cite: true` in their front matter (one language is
+       enough): a line to copy, and the BibTeX entry. The author is params.author, or the post's own
+       `author:` ("Jie-Ying Lee", or a list). */ -}}
+{{- $on := .Params.cite -}}
+{{- if eq $on nil }}{{ range .Translations }}{{ if .Params.cite }}{{ $on = true }}{{ end }}{{ end }}{{ end -}}
+{{- if $on -}}
+{{- $authors := slice -}}
+{{- with .Params.author }}{{ $authors = cond (reflect.IsSlice .) . (slice .) }}{{ else }}{{ $authors = slice site.Params.author.name }}{{ end -}}
+{{- $last := slice -}}
+{{- range $authors }}{{ $w := split . " " }}{{ $n := sub (len $w) 1 }}{{ $last = $last | append (cond (gt $n 0) (printf "%s, %s" (index $w $n) (delimit (first $n $w) " ")) .) }}{{ end -}}
+{{- $first := index (split (index $last 0) ",") 0 -}}
+{{- $key := printf "%s%s%s" ($first | urlize) (.Date.Format "2006") (index (split .File.TranslationBaseName "-") 0) | lower -}}
+{{- $zh := hasPrefix .Language.Lang "zh" -}}
+{{- $line := cond $zh
+      (printf "%s，〈%s〉，%s，%s，%s" (delimit $authors "、") .Title site.Title (.Date.Format "2006 年 1 月 2 日") .Permalink)
+      (printf "%s, “%s,” %s, %s, %s" (delimit $authors ", " " and ") .Title site.Title (.Date.Format "January 2, 2006") .Permalink) -}}
+<section class="cite-this" aria-labelledby="cite-this">
+	<h2 id="cite-this">{{ i18n "cite_this" }}</h2>
+	<div class="highlight"><pre tabindex="0"><code>{{ $line }}</code></pre></div>
+	<div class="highlight"><pre tabindex="0"><code>@misc{{ "{" }}{{ $key }},
+  author       = {{ "{" }}{{ delimit $last " and " }}},
+  title        = {{ "{{" }}{{ .Title }}{{ "}}" }},
+  howpublished = {{ "{" }}{{ site.Title }}},
+  year         = {{ "{" }}{{ .Date.Format "2006" }}},
+  month        = {{ lower (.Date.Format "Jan") }},
+  url          = {{ "{" }}{{ .Permalink }}}
+}</code></pre></div>
+</section>
+{{- end -}}

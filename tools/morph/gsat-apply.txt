@@ -1,0 +1,876 @@
+#9c8e1aa3
+110 => 2021
+成大電機 => NCKU EE
+普渡雙聯組 => Purdue Dual Degree
+& => and the
+清交 => at NTHU and NYCU CS
+APCS組 => APCS Groups
+個人申請 => Personal Application
+及 => and
+面試分享 => Interviews
+
+#3dbeaf90
+這篇文章 =>
+主要分享 =>
+自己在 => In a
+個人申請 => personal application
+的過程 =>
+和心得 =>
+希望 =>
+會對有要 =>
+申請 => you apply to
+跟我相同校系的 => at most six departments
+有幫助 =>
+
+#13c4b5c4
+為何 => Why
+決定 => I decided
+個申 => to apply
+
+#a33f09fe
+雖然 => but
+學測 => on the GSAT
+沒有考好 => I didn’t do well
+但我覺得 => I thought
+我的備審 => my application materials
+還算不錯 => were pretty good
+特別是 => and
+旺宏獎 => the Macronix Award
+加分很多 => especially helps a lot
+評估之後 => After thinking about it
+覺得自己 => I felt
+應該滿有機會 => I had a pretty good chance
+錄取 => of getting in
+所以 => so
+決定 => I decided
+試試看 => to give it a try
+
+#2bccbdef
+志願選填 => My choices
+和 => and
+結果 => the results
+
+#d95784d7
+學測 => My GSAT
+成績 => scores
+
+#fef295d7
+先提一下 => Let me start with
+自己的 => my
+學測 => GSAT
+成績好了 => scores
+
+#253e6720
+國文 => Chinese
+12 => 12
+
+#bc1f9795
+英文 => English
+15 => 15
+
+#c7ed10d5
+數學 => Math
+12 => 12
+
+#a999fdcf
+自然 => Science
+15 => 15
+
+#b62009e6
+社會 => Social Studies
+15 => 15
+
+#3da8f0bf
+APCS => APCS (a programming test)
+觀念題 => in concepts
+5 級分 => level 5
+實作題 => in implementation
+4 級分 => level 4
+
+#ac771d9e
+p.s. => p.s.
+APCS => For APCS
+的成績是 => scores
+台師大 => NTNU
+會自己取 => takes
+歷次 => you’ve ever had
+最高分 => the best
+上傳到 => and uploads them to
+徵委會 => the admission committee
+不需要 => so you don’t need
+自己上傳 => to upload them yourself
+
+#b0f0ec07
+選填 => Picking
+志願 => departments
+
+#613647a6
+落點分析 => in the admission predictions
+六顆星的 => with six stars
+大概有 => These were roughly
+這幾間 => the ones
+
+#b094a457
+清大 => NTHU
+資工 => CS
+APCS組 => APCS group
+
+#ddc77f69
+清大 => NTHU
+資工 => CS
+人工智慧 => AI
+組 => group
+
+#d1a312c9
+清大 => NTHU
+電資學院 => EECS
+學士班 => undergraduate program
+
+#886e6de2
+交大 => NYCU
+資工 => CS
+APCS組 => APCS group
+
+#490466b6
+成大 => NCKU
+電機 => EE
+普渡 => Purdue
+雙聯 => dual degree
+組 => group
+
+#ed5381d0
+成大 => NCKU
+資工 => CS
+普渡 => Purdue
+雙聯 => dual degree
+組 => group
+
+#23b8ff80
+台大 => NTU
+土木 => Civil Engineering
+
+#7cb26af6
+台大 => NTU
+農藝 => Agronomy
+
+#65489ea0
+基本上 => So I basically
+跟台清交成 => at NTU, NTHU, NYCU, or NCKU
+的電資 => at EE or CS
+無緣了 => had no chance
+不過 => But
+清交 => at NTHU and NYCU
+APCS組 => the APCS groups
+和 => and the
+成大電機 => at NCKU EE
+普渡雙聯組 => Purdue dual degree group
+還可以 => I could still
+拚一下 => fight for
+所以最後 => So
+決定 => I decided
+還是同時 => at the same time
+準備指考 => to prepare for the AST (the other entrance exam, in July)
+和 => and
+個人申請 => the personal application
+到時候 => then
+如果有上 => If I got in somewhere
+再決定 => I’d decide
+要不要 => if I still wanted
+指考 => to take the exam
+
+#c03c0427
+最後 => These are
+我填的 => I put down
+六個志願 => the six
+如下 =>
+
+#7c090434
+台大 => NTU
+資工 => CS
+APCS組 => APCS group
+
+#d497440d
+可以提一下 => and
+我選 => I picked
+成大電機的 => at NCKU EE
+普渡雙聯組 => the Purdue dual degree
+而非資工 => not CS
+的原因 =>
+主要是因為 => mainly because
+成大電機 => EE
+一階 => through the first stage
+篩的 => lets
+人比較多 => more people
+上的機率 => so the chance
+比較大 => is higher
+而且我 => I also
+對電磁學等等 => like electromagnetism
+物理 => physics
+並不排斥 => don’t mind
+所以 => so
+就決定填 => I went with
+電機而不是資工 => EE
+
+#a07bbc5a
+篩選 => First stage
+結果 => results
+
+#6bb8248c
+最後 => the first stage
+有過的 => I passed
+有四個系 => at four of them
+
+#216fb29c
+未 => Not
+通過的 => passed
+
+#ff79197d
+清大 => NTHU
+電資學院 => EECS
+學士班 => undergraduate program
+未通過 => didn’t pass
+總級分 => on total levels
+超額篩選 => the tiebreak
+英 => English
+數 => Math
+自 => Science
+43 => 43
+
+#1655c7ea
+台大 => NTU
+資工 => CS
+APCS組 => APCS group
+未通過 => didn’t pass
+數學 => on Math
+超額篩選 => the tiebreak
+13級分 => 13
+這個組 => this group
+我最後 => in the end
+聽說好像 => I heard that
+要 => needed
+英數自 => in English, Math, and Science
+APCS => of APCS
+觀念實作 => plus both parts
+滿級分 => full marks
+有點誇張 => which is kind of crazy
+
+#7714929
+備審 => Application
+資料 => materials
+
+#6c118434
+備審的格式 => For the format
+我主要 => I mainly
+參考 => followed
+韋詠祥 => 韋詠祥
+學長 => an older student
+的備審 => the one by
+而因為 => so
+我對於資訊 => in computer science
+這方面經歷 => I’ve done
+算多 => quite a lot
+所以要寫出 => to fill it
+豐富的備審 => with content
+對我來說 => for me
+不難 => it wasn’t hard
+但我就 => but I
+沒有很細的 => didn’t
+去修 => polish
+裡面的字句了 => every sentence
+備審的PDF => the PDFs
+可以在 => at
+jayin92/110-GSAT-resume => jayin92/110-GSAT-resume
+找到 => You can find
+
+#11e4af51
+字體部份 => For fonts
+我都是使用 => I used
+思源黑體 => the Source Han Sans
+系列 => family
+Noto Sans CJK TC => Noto Sans CJK TC
+標題 => for titles
+採用Medium => Medium
+字級 => and
+內文則為 => for the text
+Regular字級 => Regular
+
+#fc361863
+面試 => Interviews
+
+#5245008c
+這四個系 => Of these four
+除了 => except
+清大資工 => at NTHU CS
+人工智慧組 => the AI group
+不需要面試 => have
+以外 =>
+其餘都 => all
+需要面試 => an interview
+
+#8601967d
+準備 => Preparation
+
+#580a4e92
+成大電機普渡雙聯組 => This group
+是與普渡大學 => with Purdue University
+進行雙聯學制 => is a dual degree
+所以 => so
+面試 => the whole interview
+是採全英文 => is in English
+一開始 => First
+需要自我介紹 => you introduce yourself
+2分鐘 => for 2 minutes
+後面則是 => and then
+教授 => the professors
+Q&A => ask questions
+六分鐘 => for six minutes
+Q&A部份 => answer
+如果 => If you
+真的沒辦法 => really can’t
+用英文回答 => in English
+可以改用 => you can switch to
+中文 => Chinese
+不過我覺得 => but I think
+如果真的改用中文 => that
+應該會 => would
+滿扣分的 => cost you quite a few points
+
+#f18e90ee
+自我介紹 => My introduction
+我主要是以 => mainly went like this
+介紹姓名 => my name
+學校 => and school
+個人特質 => my personality
+以例子佐證 => with examples
+得到獎項 => my awards
+申請動機 => why I’m applying
+最後 => In the end
+大概長這樣 => it looked like this
+
+#4040ac47
+面試題目 => questions
+的部份 => For the
+我只有 => I only
+準備一點 => prepared a little
+像為什麼 => like why
+申請電機系 => EE
+而非資工系 => and not CS
+大學 => in college
+主要有什麼目標 => what my main goals
+如果上 => if I got into
+清交資工 => CS at NTHU or NYCU
+還會來念嗎 => are, if I’d still come here
+用英文 => in English
+描述 => and how to describe
+專題在做什麼 => my research project
+
+#603504c0
+面試 => of the interview
+當天 => The day
+
+#8eeb4f09
+我是 => I
+當天才 => that same day
+搭高鐵 => took the high-speed rail
+下去台南 => down to Tainan
+我是 => I was
+倒數第二個 => the second to last one
+面試的 =>
+所以 => so
+沒有很趕 => I wasn’t in a rush
+
+#fcfc968e
+面試有 => There were
+三個教授 => three professors
+人都 => all
+蠻不錯的 => pretty nice
+他們當天 => They
+問的 => asked
+問題 => questions
+大致 => roughly
+如下 => these
+
+#9aacace8
+你對 => do you
+普渡大學 => about Purdue University
+有甚麼 => What
+了解 => know
+
+#18690a2
+得到 => from getting
+旺宏獎 => the Macronix Award
+有甚麼 => What did you
+心得 => learn
+
+#f27e4e37
+你要怎麼 => How do you
+確認 => check if
+神經網路 => a neural network
+的好壞 => is good or bad
+我會用 => I compute
+ground truth => against the ground truth
+跑 L1 Loss => the L1 loss
+
+#8e80ffe
+你用 => Do you
+同一個資料集 => on the same dataset
+進行測試 => test
+分 => I split it into
+train/test => train/test
+
+#a7c47a81
+對於調整 => about tuning
+神經網路 => of a neural network
+的超參數 => the hyperparameters
+有甚麼 => What have you
+心得 => learned
+
+#476646d1
+你覺得 => do you think
+國內大學 => universities in Taiwan
+和國外大學 => and abroad
+有甚麼 => How
+分別 => are different
+如 => like
+讀書環境等等 => the study environment
+
+#e9c9f32e
+請 => Please
+解釋一下 => explain
+導數 => what a derivative is
+derivative =>
+
+#9182438b
+你在專題 => in the research project
+擔任 => was your
+主要 => main
+從事 => What
+角色 => role
+
+#1de035e
+你有 => did you
+申請 => apply to
+什麼 => Which
+校系 => departments
+
+#fc224c60
+你有 => Do you have
+甚麼問題 => any questions
+想問我們的 => for us
+
+#266249b6
+我覺得 => I think
+這幾個問題 => these questions
+都還好 => were all okay
+有準備 => If you prepare
+就不會 => won’t be
+回答的 => your answers
+太差 => too bad
+倒是 => But
+突然問我 => suddenly being asked
+導數 => about derivatives
+讓我有點 => a bit
+嚇到 => did scare me
+
+#b615ff84
+清大資工 => The NTHU CS
+面試 => interview
+分成 => has
+兩個場次 => two rounds
+第一場次 => In the first
+是用投影片 => with slides
+自我介紹 => you introduce yourself
+5分鐘 => for 5 minutes
+然後 => and then
+教授 => the professors
+問答 => ask questions
+5分鐘 => for 5 minutes
+第二場次 => The second
+是10分鐘 => is 10 minutes
+演算法題目 => of algorithm problems
+
+#e6af54d7
+因為 => and
+我對 => I know
+我的專題 => my research project
+很熟 => really well
+不太會 => it’s hard
+被問倒 => to stump me on it
+所以 => so
+中文面試 => for the Chinese interview
+我沒有 => I didn’t
+在額外準備 => prepare extra
+問題 => questions
+就把 => I just
+簡報做一做 => made the slides
+背一下稿 => and memorized what to say
+就結束了 =>
+
+#24323589
+面試 => There were
+兩個場次 => round
+分別 => in each
+有兩個教授 => two professors
+總共 => in total
+有四個教授 => so four
+
+#767cf50b
+教授 => with the professors
+Q&A => Q&A
+
+#62652327
+學校 => at your school
+先前 => before
+沒有 => Were there no
+資訊相關 => computer science
+社團嗎 => clubs
+
+#68520e4c
+為甚麼 => Why did you
+APCS => in APCS
+實作 => implementation
+只有 => only get
+4級分 => level 4
+
+#14fccc3f
+你的專題 => on your research project
+是不是有 => Did you
+跟其他人 => with other people
+合作 => work
+
+#6fa46fdc
+還有 => There were
+其他問題 => other questions too
+不過 => but
+我忘記了 => I forgot them
+我以為 => I thought
+會問 => they would ask
+很多 => a lot
+專題 => about the project
+結果 => but
+好像 => it seems
+沒有 => they didn’t
+當下 => At that moment
+就覺得 => I felt that
+好像不太妙 => something was wrong
+感覺教授 => The professors
+好像對專題 => in it
+不太 => didn’t seem that
+感興趣 => interested
+
+#d9758465
+演算法 => The algorithm
+相關問題 => problem
+
+#5d031ed4
+給定 => Given
+空間上 => in space
+n 個點 => n points
+請你用 => with
+k 顆球 => k balls
+把這些點 => them
+包起來 => cover
+同時使 => so that
+這 k 顆球 => of the k balls
+聯集 => of the union
+體積 => the volume
+最小 => is the smallest
+
+#8eec78af
+因為這題 => This was
+有點 => a bit
+太難 => too hard
+所以教授 => The professors
+看我 => saw
+面有難色 => the look on my face
+就說 => and said
+那我們先考慮 => let’s just consider
+二維平面上 => on a 2D plane
+的點就好 => points
+不過我 => But I
+還是只能 => could still only
+唬爛 => BS
+說把點 => saying we split the points
+分成 k 群 => into k groups
+然後 => and
+要怎麼分 => how to split them
+我也不知道 => I didn’t know
+教授就又說 => Then they said
+那我們考慮 => let’s just consider
+k = 1 => k = 1
+的情況就好 => then
+k = 1 => That
+基本上就 => basically
+變成 => turns it into
+最小包覆圓 => the smallest enclosing circle
+的問題 => problem
+不過我當時 => but I
+還是 => still
+沒有想到 => couldn’t think of
+很好的方式 => a good way
+算出 => to compute
+最小包覆圓 => it
+所以就只能 => so I just
+一直唬爛 => kept BSing
+這關 => in this round
+分數 => My score
+應該 => should be
+蠻低的 => pretty low
+不過 => but
+就這樣吧 => whatever
+
+#9f2f8ff0
+交大資工 => The NYCU CS
+面試 => interview
+只有 => has only
+一個場次 => one round
+7分鐘 => 7 minutes
+含 => including
+1分鐘 => a 1-minute
+自我介紹 => introduction
+
+#5bd9965f
+準備就 => you need
+自我介紹 => the introduction
+背一下 => Memorizing
+就差不多了 => is about all
+不過因為 => But since
+演算法問題 => the algorithm problem
+被清大 => at NTHU
+嚇到 => scared me
+所以 => I
+這次面試前 => this time
+有很認真 => really seriously
+準備 => prepared for
+相關的題目 => that kind of problem
+
+#36db8790
+面試當天主要有 => There were
+三個教授 => three professors
+不過 => but
+只有兩個教授 => only two of them
+在問我 => asked me
+問題 => questions
+
+#bcb2669a
+科學班 => in the science class
+課業 => is the schoolwork
+是怎樣 => How
+繁重 => heavy
+兩年 => in two years
+要把 => we have to
+三年的課程 => three years of classes
+上完 => finish
+
+#9fb1c6f
+那你覺得 => Do you think
+這樣 => that’s
+好嗎 => good
+
+#b3db16ee
+你覺得 => do you think
+得到 => you got
+旺宏獎 => the Macronix Award
+的因素是甚麼 => Why
+
+#c68d995d
+為甚麼會 => Why did you
+想到 => think of
+使用 => using
+地形資料 => terrain data
+來訓練 => to train
+模型 => a model
+
+#9c001f77
+高度圖 => height maps
+在不同 => at different
+高度下 => heights
+會不會 => Do
+產生 => cause
+問題 => problems
+
+#eedd4f4e
+可以 => Can you
+簡單 => briefly
+說明一下 => explain
+專題嗎 => your research project
+
+#a813eb33
+為甚麼 => Why did you
+後來還要 => later
+增加 => add
+VAE => a VAE
+
+#97acaba
+你在 => are your
+交大 => at NYCU
+有甚麼 => What
+計畫 => plans
+
+#9c2a837f
+結果當天 => In the end
+全部問 => all the questions
+有關專題的問題 => were about my project
+桌上 => on the table
+雖然 => but
+好像有 => There seemed to be
+演算法的問題 => algorithm problems
+不過也沒有 => they didn’t
+叫我抽 => ask me to draw one
+可能 => Maybe
+知道 => they knew
+我不是 => I’m not
+在打競賽的 => a competitive programming person
+整體來說 => Overall
+比面試情況 => it went
+比清大 => than NTHU
+好很多 => much better
+
+#f3f442b7
+放榜 => Final
+結果 => results
+
+#53c77386
+清大 => NTHU
+資工 => CS
+APCS 組 => APCS group
+備取 => on the waitlist
+3 => No. 3
+
+#d396fc30
+清大 => NTHU
+資工 => CS
+丙組 => Group C
+備取 => on the waitlist
+3 => No. 3
+
+#3d2e6897
+交大 => NYCU
+資工 => CS
+APCS 組 => APCS group
+備取 => on the waitlist
+1 => No. 1
+
+#56f3896
+成大 => NCKU
+電機 => EE
+普渡 => Purdue
+雙聯 => dual degree
+組 => group
+正取 => admitted
+3 => No. 3
+
+#be968aa6
+這幾個校系 => At all of these
+面試分數 => my interview score
+都比資料 => than the score for my materials
+高 => higher
+蠻多的 => was much
+這讓我 => That surprised me
+有點意外 => a bit
+因為 => because
+我自認 => I thought
+備審 => my materials
+做的 => were
+還不錯 => pretty good
+可能是 => Maybe I
+學習歷程 => in the part about my learning
+廢話 => nonsense
+寫太多了 => wrote too much
+
+#7b9a56a1
+第一志願 => My first choice
+目前 => right now
+是 => is
+交大資工 => NYCU CS
+應該也有 => should be
+蠻大的 => pretty high
+機率 => and the chance
+會上 => of getting in
+
+#e4fa0491
+心得 => What I learned
+
+#f9e6763a
+個人申請 => The personal application
+的過程 => process
+還滿有趣的 => is pretty interesting
+可以讓自己 => It makes you
+回想起 => think back on
+高中三年 => in three years of high school
+做了什麼事 => what you did
+在其中 => from it
+有什麼省思 => and what you learned
+
+#633f1bd3
+對於 => If you’re
+同時 => at the same time
+準備 => preparing for
+個人申請 => the personal application
+和指考 => and the AST
+的學生 =>
+我建議 => I suggest that
+落點分析完 => after you do the predictions
+填完 => and send in
+一階志願後 => your first stage choices
+就先不要管 => you forget about
+備審那些的 => the application materials
+先 => for now
+專心在 => and focus on
+指考 => the exam
+等到 => when
+一階結果 => the first stage results
+公佈 => come out
+再開始準備 => to start
+也不遲 => It’s not too late
+
+#6755a1b4
+最後 => In the end
+我應該會 => I’ll probably
+選擇去 => choose
+交大資工 => NYCU CS
+雖然自己 => I
+目前 => so far
+兩次 => on both
+指考 => for the AST
+模擬考 => mock exams
+都算考得不錯 => did pretty well
+不過我覺得 => but I don’t think
+為了再往上 => just to go
+一個志願 => one choice higher
+讓自己痛苦 => suffering
+兩個月 => for two more months
+不太值得 => it’s worth
+而且也不能 => and there’s no
+保證 => guarantee that
+指考當天 => on the day
+會不會 => I won’t
+失常 => mess up
+希望 => I hope
+這篇文章 => this post
+對於要準備 => preparing for
+以上校系 => these departments
+的學生 => students
+有幫助 => helps
+如果有 => If you have
+問題想問的 => questions
+可以 => you can
+私訊我的 => message me on
+Facebook => Facebook
+或 => or
+Telegram => Telegram
+
+#55a3d2d7
+這篇文章 => This post
+主要 => is mainly
+分享自己在 => about my
+個人申請 => personal application
+的過程和 => and what
+心得 => I learned from it
+希望 => I hope
+會對有要 => it helps
+申請 => applying
+跟我 => to the
+相同 => same
+校系的 => departments
+有幫助 => people

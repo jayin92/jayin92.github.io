@@ -1,0 +1,135 @@
+#aff6545b
+有關 => About
+謝爾賓斯基 => the Sierpinski
+三角形 => Triangle
+aka Sierpinski triangle =>
+
+#303b945c
+在上一篇文章中 => In the last post
+我們知道 => we learned that
+Barnsley Fern => the Barnsley fern
+與 => and
+這次介紹的 => which this post is about
+謝爾賓斯基 => the Sierpinski
+三角形 => triangle
+都是 => are both
+碎形 => fractals
+
+#9b17c5ae
+照慣例 => As usual
+XD => XD
+我們 => let’s
+再次 => again
+引用 => quote
+Wikipedia => Wikipedia
+的內容 =>
+
+#bd6b3af6
+謝爾賓斯基 => The Sierpinski
+三角形 => triangle
+英語 =>
+Sierpinski triangle =>
+是一種 => is a
+碎形 => fractal
+由波蘭 => by the Polish
+數學家 => mathematician
+謝爾賓斯基 => Sierpinski
+在1915年 => in 1915
+提出 => described
+它是 => It is
+自相似集 => of a self-similar set
+的例子 => an example
+From Wikipedia => From Wikipedia (translated from the Chinese page)
+
+#2e25e9af
+我們這次 => in this post
+所介紹的 =>
+繪圖方法 => the drawing method
+維基百科 => Wikipedia
+把它稱作 => calls
+Chaos Game => the Chaos Game
+也就是 => which means that
+隨機的 => it’s a random
+方法 => method
+
+#59dd896e
+主要的 => It
+方法 => goes
+如下 => like this
+
+#72b84a3e
+隨便 => any
+畫個 => Draw
+三角形 => triangle
+原始的 => the original
+謝爾賓斯基 => Sierpinski
+三角形 => triangle
+為正三角形 => is an equilateral one
+
+#cbd665d
+在三角形 => the triangle
+內部 => inside
+隨便 => any
+找一個 => Pick
+點P => point P
+
+#30517014
+從三角形 => of the
+三個頂點 => three vertices
+隨機 => Randomly
+找 => pick
+一個頂點 => one
+
+#dad047f3
+點出 => Draw
+點P => of P
+跟 => and
+選定的 => that
+頂點 => vertex
+的中點 => the midpoint
+
+#5a1230bf
+把 => Use
+那個中點 => that midpoint
+當作 => as
+新的 => the new
+點P => P
+
+#cf360e19
+重複 => Go back to
+3 => 3
+
+#8340f3d3
+以下是 => Here is
+執行的結果 => the result
+
+#d1cac929
+可以 => You can
+很清楚的 => clearly
+看到 => see that
+這個圖形 => the whole picture
+是用點 => dots
+點出來的 => is made of
+
+#ac3f800b
+程式碼介紹 => The code
+
+#89463540
+這次的 => this time
+程式 => The code
+簡單到 => is so simple that
+可以直接 => I can just
+全部 => all of it here
+貼上來 => paste
+
+#eb544e8c
+https://zh.wikipedia.org/wiki/謝爾賓斯基三角形 => https://zh.wikipedia.org/wiki/謝爾賓斯基三角形 (in Chinese)
+
+#b818be57
+https://www.youtube.com/watch?v=kfXl5fsVBVY => https://www.youtube.com/watch?v=kfXl5fsVBVY
+中文 => with Chinese
+翻譯 => translation
+
+#48ced7a4
+https://www.youtube.com/watch?v=kbKtFN71Lfs => https://www.youtube.com/watch?v=kbKtFN71Lfs
+原片 => original

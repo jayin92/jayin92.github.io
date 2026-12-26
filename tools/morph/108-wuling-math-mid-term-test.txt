@@ -1,0 +1,277 @@
+#df5bbaa1
+武陵高中 => Wuling
+108學年度第一學期 => Fall 2019
+二年級 => 11th Grade
+科學班 => Science Class
+數學科 => Math
+第二次 => Second
+段考 => Midterm
+
+#75dc6902
+多重 => Multiple
+選擇 => choice
+題 => (one or more correct answers)
+
+#ce9b0abd
+已知 => Let
+為 => be a
+三次 => cubic
+實係數 => with real coefficients
+多項式 => polynomial
+試問 => Which of
+下列 => the following
+敘述 => statements
+何者 => are
+正確 => correct
+
+#f8165226
+( C ) => ( C ) If
+， => divided by
+
+#8c716afa
+( D ) => ( D ) If
+則 => then
+恰有 => has exactly
+3個 => 3
+實根 => real roots
+
+#401c4a14
+( E ) => ( E )
+若 => If
+不等式 => of the inequality
+的解 => the solution
+為 => is
+或 => or
+則 => then
+對任意 => for any
+實數 => real number
+恆 => always
+成立 => holds
+
+#f78572c7
+設 => Let
+三次 => be a cubic
+實係數 => with real coefficients
+多項式 => polynomial
+除以 => when divided by
+所得 => whose
+餘式 => remainders
+依次 => in order
+為 => are
+且令 => and let
+二次 => the quadratic
+多項式 => polynomial
+試問 => Which of
+下列 => the following
+何者 => are
+正確 => correct
+
+#579eff6a
+( B ) => ( B )
+
+#2733a6b9
+填充 => Fill in
+題 => the blanks
+
+#6977b20e
+， => are in the same plane
+若 => If
+試問 => how many
+面積 => the area of
+為 => is
+的 => the area of
+幾倍 => times
+
+#682dcfe5
+， => is the common perpendicular segment of
+且點 => with
+分別 => respectively
+在 => on
+上 => and
+兩方向向量 => between the direction vectors of
+的一夾角 => One of the angles
+為 => is
+今在 => on
+上取 => Take
+一點 => a point
+使 => such that
+試求 => Find
+到 => to
+的距離 => the distance from
+
+#4c39a1c5
+有一 => A
+長方形 => rectangular
+紙板 => piece of cardboard
+沿著 => along
+對角線 => the diagonal
+折起 => Fold
+使得 => so that
+兩平面 => between the planes
+與 => and
+的兩面角 => the dihedral angle
+為 => is
+試求 => Find
+之長 => the length of
+
+#cd12026e
+若 => If the solution of
+方程組 => the system
+
+#c3b75351
+之解為 => is
+試求 => find the solution of
+方程組 => the system
+
+#737c5392
+設 => Let
+為 => be
+之垂心 => the orthocenter of
+已知 => with
+令 => Let
+求 => Find
+數對 => the pair
+
+#44ae6b2e
+若 => If
+且 => and
+方程式 => the equation
+恰有 => has exactly
+3個 => 3
+不同的 => different
+整數 => integer
+解 => solutions
+試求 => find
+之值 => the value of
+
+#876a8de7
+如圖 => in the figure
+所示 => As shown
+已知 => a
+直 => right
+圓柱 => circular cylinder
+底 => has base
+半徑 => radius
+為 => and
+高 => height
+為 => and
+是 => are
+兩底面 => of the two bases
+的圓心 => the centers
+兩點 => The points
+分別 => respectively
+在 => are on
+兩底面 => of the two bases
+的圓周上 => the circles
+又 => and
+試求 => Find the distance
+直線 => between the line
+
+#c82d5c4
+若 => Let
+， => and let the angle between
+若 => If
+且 => with
+試求 => find
+一切 => by all such
+點 => points
+軌跡 => formed
+所成之 => of the
+圖形 => figure
+面積 => the area
+
+#39382258
+若 => Let
+已知 => If
+對任意 => for any
+實數 => real number
+恆 => always
+成立 => holds
+且 => and
+試求 => find
+實數 => of the real number
+m之範圍 => the range
+
+#a2708c95
+如圖 => As shown in the figure
+有一 => there is a
+邊長為 => with side length
+的正立方體 => cube
+今置 => Place
+頂點 => vertex
+於空間 => at
+座標系中 => of the coordinate system
+之原點 => the origin
+置頂點 => and vertex
+於正 => on the positive
+軸上 => -axis
+試求 => Find
+頂點 => of vertex
+之 => the
+座標 => -coordinate
+
+#d305b7f6
+計算 => Calculation
+證明題 => and proofs
+
+#2e187d33
+空間中 => in space
+不共平面 => that are not coplanar
+的三向量 => be three vectors
+試證明 => Prove that
+由 => by
+所決定 => determined
+的平行六面體 => of the parallelepiped
+之體積 => the volume
+為 => is the absolute value of
+三階 => the third-order
+行列式 => determinant
+
+#d69aff4e
+的絕對值 =>
+11分 => 11 points
+
+#3305f3fc
+(1) => (1)
+敘述 => State
+牛頓 => Newton’s test
+整係數 => with integer coefficients
+一次因次 => for linear factors
+檢驗法 => the rational root theorem
+7分 => 7 points
+
+#1597115c
+(2) => (2)
+因次分解 => Factor
+成 => into
+整係數 => with integer coefficients
+的多項式 => of polynomials
+乘積 => a product
+5分 => 5 points
+
+#182f746
+函數 => Let
+其中 => where
+試問 =>
+
+#65f3be90
+(1) => (1)
+若 => If
+且 => where
+均為 => are both
+正數 => positive and
+試求 => find
+等號 => equality
+成立時 => when
+數對 => the pair
+8分 => 8 points
+
+#e33cdd68
+(2) => (2)
+求 => Find
+的最大值 => the maximum of
+及 => and
+此時 => at that point
+的 => of
+值 => the value
+8分 => 8 points

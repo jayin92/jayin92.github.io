@@ -1,0 +1,638 @@
+#2e70878a
+這篇 => this
+其實是 => I actually
+為了 => for
+資訊讀書會 => a computer science study group
+打的 => wrote
+打完之後 => After I finished
+發現 => I realized that
+可以 => it could also
+充文章數 => count as a blog post
+所以就 => so
+把它打進來了 => here it is
+
+#562a85dd
+這篇 => This post
+主要介紹 => is mainly about
+P => P
+NP => NP
+NP Complete => NP-complete
+和 => and
+NP Hard => NP-hard
+還有 => and
+一些 => some
+已經被證明是 => that are proven to be
+NP Complete => NP-complete
+的問題 => problems
+
+#99fcfc12
+時間 => Time
+複雜度 => complexity
+
+#38837638
+就是 => It’s just
+一個函數 => a function
+描述 => that describes
+一個演算法 => an algorithm
+的執行 => runs
+時間 => how long
+
+#86773e4
+簡單來說 => Simply put
+假設 => say
+有一個 => there is
+演算法 => an algorithm
+你給 => and you give
+這個演算法 => it
+一個大小為 => of size
+n => n
+的輸入 => an input
+它最多要 => If it takes at most
+的時間 => time
+才能執行完畢 => to finish
+我們就說 => we say
+這個演算法的 => its
+時間複雜度 => time complexity
+是 => is
+這個 => this
+我們稱作 => We call
+大O符號 => big O
+Big O notation => notation
+又叫做 => or
+漸進符號 => asymptotic notation
+它是用 => It uses
+另一個 => another
+通常 => usually
+更簡單的 => simpler
+函式 => function
+來描述 => to describe
+一個函式 => a function
+數量級 => on how fast
+的漸近 => an asymptotic
+上界 => upper bound
+
+#60cbe704
+還有 => There is also
+一個東西 => something
+叫做 => called
+最壞 => worst-case
+時間複雜度 => complexity
+Worst-case complexity =>
+記作 => written as
+
+#fc931cba
+排序演算法 => sorting algorithm
+的其中一種 => is a
+插入排序 => Insertion sort
+insertion sort =>
+的時間複雜度 => and its time complexity
+是 => is
+下面 => Below
+是 => is
+插入排序的 => insertion sort
+Python 程式 => in Python
+為什麼 => Can you see why
+這個演算法的是 => it’s
+嗎 =>
+
+#11d09acc
+我們 => We
+今天 => today
+不會 => won’t
+提到 => talk
+太多的 => much
+排序 => about sorting
+演算法 => algorithms
+因為 => because
+我們的主題 => our topic
+是 => is
+P => P
+vs => vs
+NP => NP
+
+#951bd912
+P => P
+代表的是 => stands for
+Polynomial => polynomial
+多項式 =>
+若有 => If
+一個問題 => a problem
+可以在 => can be
+多項式時間 => in polynomial time
+polynomial time =>
+複雜度 =>
+皆為 => are all
+多項式時間 => polynomial time
+複雜度 =>
+解決 => solved
+則我們說 => we say that
+此問題為 => it’s a
+P類問題 => P problem
+
+#22a6836d
+最大值 => The maximum
+問題 => problem
+
+#159ea0bb
+給定 => Given
+一個整數 => of integers
+集合 => a set
+求 => what is
+此集合 => its
+最大值 => maximum
+
+#2fb06998
+這個問題 => This
+顯然是 => is obviously
+所以 => so
+我們 => we
+可以說 => can say
+
+#c53f9a24
+NP => NP
+並不是 => is not
+non-polynomial => for non-polynomial
+的縮寫 => short
+而是 => It’s short for
+non-deterministic => non-deterministic
+非決定性 =>
+polynomial => polynomial
+多項式 =>
+
+#34d03e7f
+如果 => If
+一個問題 => to a problem
+可以 => we can
+在多項式時間內 => in polynomial time
+確定 => check
+一個解 => something
+是不是 => whether
+這個問題的解 => is a solution
+則我們就說 => we say that
+這個問題是 => it’s an
+NP類問題 => NP problem
+
+#266537c2
+很顯然的 => Obviously
+所有 => every
+P => P
+的問題 => problem that is
+一定也 => must also be
+NP => NP
+所以 => so
+P => P
+NP => NP
+
+#9f6e60e1
+最大值 => The maximum
+問題 => problem
+顯然 => is obviously
+NP => NP
+確定 => Checking
+其解的 => a solution
+時間複雜度為 => takes
+
+#5d2266ce
+中位數 => The median
+問題 => problem
+
+#43a55cf6
+給你 => Given
+一個序列 => a sequence
+求 => find
+其 => its
+中位數 => median
+
+#b742867c
+這個 => This
+問題 => problem is
+P => P
+時間複雜度 => the time complexity
+為 => is
+且也 => and also
+NP => NP
+時間複雜度 => the time complexity
+為 => is
+
+#ff8daa0e
+NP Hard => of NP-hard
+的非正式 => The informal
+定義 => definition
+是 => is
+至少 => at least
+和NP中 => problems in NP
+最難的問題 => as the hardest
+一樣難 => as hard
+更正式一點的 => A more formal
+定義 => one
+是 => is
+如果 => if
+所有 => every
+NP問題 => NP problem
+都可以 => can be
+在多項式時間 => in polynomial time
+歸約 => reduced
+Reduction =>
+到 => to
+某一個 => some
+問題H => problem H
+則我們就說 => we say that
+問題H => H
+是 => is
+NP Hard => NP-hard
+NP 困難 =>
+的 =>
+
+#f6d842a1
+如果 => If
+一個問題X => a problem X
+可以 => can be
+在多項式時間內 => in polynomial time
+歸約成 => reduced to
+問題Y => a problem Y
+我們可以 => we can
+記作 => write
+所以 => So
+只要 => as long as
+解出 => we solve
+問題Y => Y
+我們就可以 => we can
+利用 => use
+這個解 => its solution
+去解 => to solve
+問題X => X
+
+#a72775c7
+注意一下 => Note that
+NP Hard => an NP-hard problem
+不一定 => not necessarily
+是 => is
+NP問題 => an NP problem
+喔 =>
+
+#f3eeef0d
+像 => For example
+等等 => soon
+會提到的 => which we will talk about
+子集和 => the subset
+加總 => sum problem
+和 => and
+3-SAT問題 => 3-SAT
+就是 => are
+NP Hard問題 => NP-hard
+
+#7061f722
+若一個 => If a
+問題 => problem is
+NP => NP
+且也 => and also
+NP Hard => NP-hard
+這我們稱 => we call
+這個問題 => it
+為 =>
+NP完全問題 => NP-complete
+NP Complete =>
+這類問題 => These problems
+是 => are
+最不可能 => the least likely
+被化簡 => to be reduced
+為P的集合 => to P
+很多人 => A lot of people
+一開始 => at first
+會把 =>
+NP的概念 => NP
+與 => and
+NP Complete概念 => NP-complete
+搞在一起 => mix up
+所以 => so
+要注意一下 => be careful
+
+#ee78935a
+子集合 => The subset
+加總 => sum
+問題 => problem
+
+#8c2131df
+給定 => Given
+一個有限數量的 => a finite
+整數集合 => set of integers
+找出 => find
+任何一個 => any
+此集合的 =>
+非空 => non-empty
+子集 => subset
+且此子集內 => that
+合為 => sums to
+零 => zero
+
+#32c02fb1
+暴力法 => of brute force
+複雜度 => The complexity
+為 => is
+
+#b07309f8
+DP算法 => of the DP algorithm
+複雜度 => The complexity
+為 => is
+其中 => where
+是 => is
+這個整數集合 => in the set
+所有 => of all
+正數 => the positive numbers
+的和 => the sum
+為 => is
+所有 => of all
+負數 => the negative ones
+的和 => the sum
+
+#58f346fe
+假設 => Say
+有一堆 => we have a bunch of
+boolean => booleans
+布林值 => a boolean
+可以 => you can
+簡單想成 => think of
+只有 => that only has
+1 => 1
+True => True
+和 => and
+0 => 0
+False => False
+的資料型態 => as a data type
+然後 => and
+將這些 => we put
+boolean => them
+組成 => together
+CNF => in CNF
+Conjunctive Normal Form => Conjunctive Normal Form
+的形式 =>
+
+#e42dec72
+3-SAT 問題 => The 3-SAT problem
+就是問說 => asks
+有沒有 => if there is
+一種 => a
+布林值的 => of boolean values
+組合 => combination
+使得 => that makes
+這些 => this
+由一大堆 => whole
+boolean所組成的 =>
+CNF => CNF
+的最終結果 =>
+為True => True
+很顯然 => Obviously
+我們可以 => we can
+在跟式子 => of the formula
+長度 => to the length
+成正比的 => proportional
+時間內 => in time
+就驗證 => check whether
+一組數值 => a set of values
+是否為 => is
+3-SAT問題 => to 3-SAT
+的解 => a solution
+所以它 => so it’s
+NP => NP
+但 => But
+我們 => we
+目前 => right now
+沒有 => have no
+一個演算法 => algorithm
+可以 => that can
+在多項式時間 => in polynomial time
+搞定 => solve
+這個問題 => it
+目前 => we know
+唯一的 => The only
+算法 => way
+只有 => is
+將所有組合 => all the combinations
+列出來 => to list
+一個一個 => one by one
+帶入原式 => and plug them in
+這樣的 => of this
+時間複雜度 => The time complexity
+為 => is
+為 => which is
+指數時間 => exponential time
+所以 => so
+3-SAT問題 => 3-SAT
+而且 => also
+我們 => We will
+等等 => soon
+會提到 => see
+幾個 => some other
+NP問題 => NP problems
+的例子 =>
+我們會 => and we will
+發現 => find that
+3-SAT問題 => 3-SAT
+可以 => can be
+在多項式時間 => in polynomial time
+歸約到 => reduced to
+這些問題 => all of them
+
+#94d4dbd3
+綜合以上 => Putting this together
+3-SAT => 3-SAT
+是一個 => is an
+NP Complete => NP-complete
+問題 => problem
+
+#ad78f1a6
+描述 => of
+P => P
+NP => NP
+NP完全 => NP-complete
+以及 => and
+NP困難 => NP-hard
+之間關係的 =>
+歐拉圖 => An Euler diagram
+
+#68600cc1
+P/NP問題 => The P/NP problem
+是在 => is
+理論 => a part of theoretical
+資訊學中 => computer science
+計算複雜度 => in computational complexity
+理論領域裡 => theory
+至今 => still
+未被解決 => unsolved
+的問題 =>
+也是 => It’s also
+克雷數學研究所 => of the Clay Mathematics Institute
+七個 => of the seven
+千禧年大獎 => Millennium Prize
+難題 => Problems
+之一 => one
+
+#418db89b
+但 => But
+這個問題 =>
+從 => since
+1971年 => in 1971
+被 =>
+史提芬·古克 => Stephen A. Cook
+Stephen A. Cook =>
+和 => and
+Leonid Levin => Leonid Levin
+提出後 => brought it up
+到目前 => there has been
+仍沒有 => no
+解答 => answer
+
+#6e21373b
+剛剛提到的 => we just talked about
+問題 => of the problems
+有些 => Some
+NP => NP
+但 => but
+目前暫時 => for now
+P => P
+P=NP問題 => the P=NP problem
+想要問的 => What
+就是 => asks is
+是不是 => are
+所有 => all
+NP => NP
+的問題 => the problems that are
+都 => also
+P => P
+換句話說 => In other words
+P => P
+這個集合 => the set
+是否 => is
+等於 => equal to
+NP => NP
+
+#ea460885
+我們 => which we
+剛剛提到 => just talked about
+NP Complete => NP-complete
+在這個問題的 => for this
+證明 => proof
+非常有用 => is really useful
+因為 =>
+只要 => As long as
+任何一個 => any one
+NP Complete => NP-complete
+問題 => problem
+被證明出來 => is proven to be
+P => P
+基本上 =>
+就能確定 => we basically know that
+P=NP => P=NP
+
+#5d6f75ab
+很不幸的 => Unfortunately
+現在 => now
+有 => there are
+一堆 => a lot of
+問題 => problems
+屬於 =>
+NP Complete => NP-complete
+但 => but
+沒有一個問題 => none of them
+被證明出來 => has been proven to be
+P => P
+
+#3f542078
+接下來 => Next
+會 => I will
+介紹 => introduce
+一些 => some
+NP問題 => NP problems
+還有 => and
+3-SAT問題 => 3-SAT
+怎麼 => how
+在多項式時間 => in polynomial time
+轉換 => is converted
+歸約 => reduced
+成它們 => to them
+
+#412373b4
+CLIQUE => The CLIQUE
+問題 => problem
+
+#451b27e
+給你 => Given
+一個圖 => a graph
+給定 => and
+一個數字k => a number k
+問是否可以 => can you
+在這張圖 =>
+找到 => find
+一個子圖 => a subgraph
+其節點數 => nodes
+恰好 => with exactly
+為k => k
+且為 => that is
+全連接圖 => fully connected
+
+#2af75803
+3-SAT問題 => 3-SAT
+可以被 => can be
+歸約成 => reduced to
+CLIQUE問題 => CLIQUE
+也就是說 => In other words
+3-SAT => 3-SAT
+CLIQUE => CLIQUE
+
+#3ad1e32c
+Independent Set => The Independent Set
+問題 => problem
+
+#aeadaecf
+給定 => Given
+一個圖 => a graph
+與 => and
+一個數字 => a number
+問是否可以 => can you
+找到 => find
+個 =>
+不相鄰 => that are not adjacent to each other
+且 =>
+相異的 => different
+點 => nodes
+
+#4f84e4be
+同樣的 => Again
+3-SAT問題 => 3-SAT
+可以被 => can be
+歸約成 => reduced to
+Independent Set問題 => Independent Set
+也就是說 => In other words
+3-SAT => 3-SAT
+Independent Set => Independent Set
+
+#d5236c6
+Vertex Cover => The Vertex Cover
+問題 => problem
+
+#a0005cb7
+給定 => Given
+一個圖 => a graph
+與 => and
+一個數字k => a number k
+問是否可以 => can you
+找到 => find
+k個 => k
+相異 => different
+點 => nodes
+使 => that
+這k個點 =>
+可以覆蓋到 => cover
+此圖中 => in the graph
+所有的 => all
+邊 => the edges
+
+#12a0116c
+同樣的 => Again
+3-SAT問題 => 3-SAT
+可以被 => can be
+歸約成 => reduced to
+Vertex Cover問題 => Vertex Cover
+也就是說 => In other words
+3-SAT => 3-SAT
+Vertex Cover => Vertex Cover

@@ -1,0 +1,430 @@
+#bb23e138
+大一 => of Freshman Year
+下 => for the Second Semester
+目標 => My Goals
+
+#9078fdff
+暑假 => in the summer
+上 => Become
+系計中 => at the CS department’s computer center
+助教 => a TA
+
+#110d210b
+暑假 => in the summer
+去考 => Take
+第一次 => my first
+托福 => TOEFL
+
+#1071c080
+成功 => Get
+投上 => a paper into
+頂刊 => a top journal
+or => or
+頂會 => a top conference
+
+#aab40849
+過 => Pass
+GPE => the GPE
+
+#b36d067a
+盡量 => Try
+不要 => not to
+期中 => in the middle of the semester
+退選 => drop any class
+
+#96c132e2
+選到 => Get into
+無人機 => the drone class
+or => or
+CCNA => CCNA
+
+#703a43f3
+開始 => Start
+準備 => preparing for
+托福 => the TOEFL
+找 => find
+口說 => for speaking
+模板 => templates
+和寫作模板 => and writing
+
+#6c86ea07
+每科 => in every class
+都至少 => At least
+A+ => an A+
+
+#c77667f6
+每天 => every day
+早睡 => Go to bed early
+早起 => and get up early
+
+#47f72946
+養成 => Make
+健身的 => working out
+習慣 => a habit
+
+#eb390230
+精進 => Get better at
+攝影技巧 => photography
+Added at => Added at
+2021.02.10 => 2021.02.10
+
+#332e907d
+英文 => English
+
+#a0cee63c
+開始 => Start
+背 => memorizing
+單字 => vocabulary
+準備 => and prepare for
+中高級 => the high-intermediate GEPT
+和托福 => and the TOEFL
+可能會 => I may
+去修個 => take
+英文寫作 => an English writing class
+練 => to practice
+寫作能力 => writing
+不過 => , but
+托福 => TOEFL
+寫作 => writing
+似乎 => seems
+滿模板的 => pretty template-based
+也不確定 => so I’m not sure
+會不會 => if it
+用到 => will help
+
+#d505e420
+口說能力 => Speaking
+可能 => probably
+還是 => still
+要靠 => depends on
+平常 => all the time
+練習 => practicing
+希望 => I hope
+可以找到 => I can find
+人陪我 => someone
+講英文 => to speak English with me
+
+#1e1a0bcf
+專題 => Research project
+
+#a131bc8a
+目前 => current
+這個 => our
+專題 => project
+可能會 => We may
+投 => submit
+SIGGRAPH => to SIGGRAPH
+但感覺 => , but I feel
+過的 => of getting in
+機率 => the chance
+偏小 => is pretty small
+如果沒過的話 => If it doesn’t get in
+就是繼續 => we’ll keep
+改善 => improving it
+投 => and submit it
+其他 => to another
+頂刊 => top journal
+或頂會吧 => or conference
+
+#650fb1df
+如果 => If
+順利 => it does
+accept 的話 => get accepted
+可能要 => I may need
+思考一下 => to think about
+接下來 => next
+要做甚麼了 => what to do
+我一直 => I’ve always
+覺得 => felt that
+找到 => finding
+好的題目 => a good topic
+比 => than
+做題目本身 => working on one
+還難 => is harder
+QQ => QQ
+而且題目 => And the topic
+其實 => really
+決定 => decides
+這個作品 => whether the work
+到底 => is
+好不好 => good or not
+選到 => If you pick
+爛題目 => a bad topic
+就算能力 => how
+再強 => strong you are
+也沒用 => it doesn’t matter
+另外 => also
+我也 => I’m
+不確定 => not sure
+繼續待在 => if staying in
+做 IoT 的 => that does IoT
+實驗室 => a lab
+對我來說 => for me
+好不好 => is good
+雖然學長人 => The older students
+超讚 => are super nice
+而且 => and
+經費 => funding
+其實還 => there’s actually
+滿多的 => quite a lot of
+但感覺 => but I feel
+我應該 => I should
+去 => go to
+更 specific 的 => a more specific
+實驗室 => lab
+可能還要 => I may need
+再 => more
+想一下 => to think about it
+
+#b3bdb02d
+修課 => Classes
+
+#22266a1e
+之前 => first
+預排 => My
+根本是 => plan was
+亂排的 => a total mess
+我把 => because I
+有興趣的 => I was interested in
+全部 => everything
+排上去了 => just put in
+剛剛 => I just
+重排了一下 => redid it
+應該會 => , and it should be
+在 => around
+25 ~ 27 => 25 ~ 27
+左右 => credits
+我覺得 => I think
+應該是一個 => I can
+可以負擔的量 => handle that
+如果 => If
+期初 => at the beginning of the semester
+發現 => something feels
+不對 => wrong
+再退就好 => I’ll just drop it
+
+#691b9a37
+目前 => I
+還是 => still
+希望 => hope
+每一科 => in every class
+都能夠 => to get
+A+ 啦 => an A+
+如果 => If
+順利的話 => things go well
+大一上 => from last semester
+計概 => intro to computers
+計網概 => intro to networks
+物理 => and physics
+應該是 => I should be
+都能穩 => able to get
+A+ => an A+ in
+其他 => The others
+可能要看 => depend on
+期末報告 => the final reports
+跟考試怎麼樣了 => and exams
+希望 => I hope
+大一下 => next semester
+每堂課 => every class
+也能 => too
+這樣順利 => goes this well
+
+#467cb8f
+感覺 => It feels like
+自己 => I
+大一上 => last semester
+過得 => had it
+好像有點 => a bit
+輕鬆 => easy
+但我 => , but I
+其實也修了 => did take
+23 學分 => 23 credits
+
+#78bc112e
+競程 => Competitive programming
+
+#6cb1ba72
+老實講 => To be honest
+我自己 => I’m
+並不是一個 => not someone
+喜歡 => who likes
+動腦的人 => to use my brain
+只要一個 => If
+題目 => a problem
+對我來說 => for me
+太難 => is too hard
+或 => or
+我認為 => I think
+思考下去 => that thinking more
+不會有 => won’t lead
+好的結果 => anywhere
+我就會 => I just
+放棄 => give up
+這也是 => That’s also
+我高中 => in high school
+競賽 => in competitions
+打的 => I didn’t do
+沒有很好 => that well
+的原因 => why
+學測後 => After the GSAT
+花了 => I spent
+一點時間 => some time
+爬到 => climbing to
+藍人 => blue
+但有 => , but
+學長 => an older student
+跟我說 => told me
+靠手速 => you get from typing speed
+上的 ranking => that a ranking
+都是假的 => is fake
+其實自己實際上 => and that I
+並沒有 => hadn’t
+明顯的 => really
+進步 => gotten better
+
+#f78f36e6
+因為自己 => I’m
+現在 => Now
+有一個隊 => on a team
+如果都只靠 => if I just let
+隊友 => my teammates
+carry 我 => carry me
+也不太好意思 => and I’d feel bad
+總覺得 => I think
+要自己 => I should
+排一下 => make
+題單 => a list of problems
+每天 => every day
+固定寫個 => and do
+幾題 => a few
+但我自己 => , but I
+覺得 => feel
+我可能 => I’d
+寫個兩個禮拜 => after about two weeks
+就會開始 => start
+耍廢了 => slacking off
+哈哈 => haha
+
+#f854385c
+希望 => I hope I
+大一下 => next semester
+我的競賽程式 => at competitive programming
+可以有 => get
+明顯的 => clearly
+進步 => better
+這樣 => Then
+大二上的 => in the first semester of sophomore year
+演算法概論 => the algorithms class
+應該會 => should be
+修的比較輕鬆吧 => easier
+
+#94480493
+好啦 => Okay
+雖然 => even though
+前面說 => I said
+自己不喜歡 => I don’t like
+動腦 => using my brain
+但其實 => I do
+有時候 => sometimes
+還是滿喜歡 => really like
+自己 => by myself
+想到 => of coming up with
+解法 => a solution
+的感覺 => the feeling
+
+#5588699a
+活動 => Activities
+
+#779edefe
+大一上 => in my first semester
+參加 => I joined
+一堆活動 => a lot of activities
+認識 => and met
+一堆人 => a lot of people
+抓馬盃 => at 抓馬盃
+認識 => I met
+資工系 => from CS
+一群猴子 => a bunch of monkeys
+寒桃 => at 寒桃
+認識外系 => from other departments
+另外 => , and another
+一群猴子 => bunch of monkeys
+自己 => I
+在活動裡面 => in every activity
+好像都 => always
+莫名其妙 => Somehow
+變成 => end up as
+那個活動最忙的人 => the busiest people
+之一 => one of
+有點 => which is a bit
+小慘 => sad
+
+#857b5db1
+累歸累 => It was tiring
+但我 => , but I
+還是 => still
+玩得滿開心的 => had a lot of fun
+我其實 => I actually
+滿喜歡 => really like
+認識人的 => meeting people
+但感覺 => But I feel like
+自己 => I
+認識 => know
+一堆人 => a lot of people
+然後 => and
+每個人 => with any of them
+都沒有 => I’m not
+很熟 => that close
+這 => that’s
+可能 => Maybe
+也是 => one of
+我的缺點之一吧 => my weaknesses
+QQ => QQ
+
+#dd2c3c3f
+愛情 => Love
+
+#edd4f8e1
+我覺得 => I think
+我 => I’m
+對自己 => in myself
+滿沒有 => not very
+自信的 => confident
+有時候 => Sometimes
+會 => I
+莫名其妙 => for no reason
+說出 => say
+一些 => things
+貶低自己的話 => that put myself down
+這點好像 => I think
+從高中 => since high school
+就這樣了 => I’ve been like this
+可能 => I probably
+還是要 => still need to
+想辦法 => find a way
+改吧 => to change it
+
+#ace93208
+大一上 => in my first semester
+整體 => Overall
+過得 => I was
+滿開心的 => pretty happy
+雖然 => It’s
+跟我原本 => from what I
+想像的 => imagined
+不太一樣 => a bit different
+但 => , but
+整體來說 => on the whole
+還是好的啦 => it was good
+希望 => I hope
+大一下 => next semester
+我可以 => I can
+成為 => become
+更好的人 => a better person
+找到 => find
+自己 => my
+真正的 => real
+目標 => goal
+然後 => , and
+往那個目標 => toward it
+邁進 => move

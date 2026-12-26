@@ -1,0 +1,757 @@
+#526b5dd1
+搞什麼飛雞 => Flappy Bird
+補充 => Extra
+教材 => Material
+陽明交大 => NYCU
+探索體驗營 => Winter Camp
+
+#7d4ac45f
+因為這次 => this time
+上課的時間 => class time
+比較短 => We had less
+沒有辦法 => so I couldn’t
+把 Flappy Bird => Flappy Bird
+裡面用到的 => used in
+語法 => the syntax
+全部 => all
+教給大家 => teach you
+所以我把 => I put
+比較進階的 => the more advanced
+概念 => ideas
+放在 => here
+補充教材中 => as extra material
+有興趣的人 => if you are interested
+可以看看 => so take a look
+主要是 => It’s mainly about
+陣列 => arrays
+for 迴圈 => for loops
+和類別 => and classes
+
+#6d0790aa
+另外我也 => I also
+在最前面 => at the beginning
+放了 => put
+Processing => Processing
+中一些 => some
+比較常用的 => commonly used
+函數 => functions
+和它們的用法 => with how to use them
+裡面也有 => and
+一些 => some
+小範例 => small examples
+如果 => If
+寫到一半 => while coding
+忘記 => you forget
+語法 => the syntax
+也可以 => you can
+在這邊 => here
+找一下 => look it up
+但 => But
+鼓勵大家 => I encourage you
+直接 => directly
+看 => to read
+Processing => Processing
+官方的 => the official
+參考文件 => reference
+我覺得 => I don’t think
+英文 => the English
+不會太難 => is too hard
+可以 => so
+嘗試一下 => give it a try
+裡面寫的 => It’s
+也比較 => also a bit more
+完整一點 => complete
+
+#4ee1a429
+上課 => Class
+教材 => material
+
+#2cd262a3
+Github => on GitHub
+程式碼 => Code
+
+#23fee0d4
+簡報 => Slides (in Chinese
+
+#eaacae85
+Processing => Processing
+官方 => Official
+參考文件 => reference
+
+#da43ab09
+補充 => Extra
+教材 => material (this post
+
+#2fd0eb16
+常用 => Common
+函數 => functions
+
+#bc16ac62
+用來設定 => Sets
+畫面背景 => the background
+參數 => The arguments
+可以為 => can be
+r, g, b => r, g, b
+也可以為 => or
+圖片 => an image
+PImage => PImage
+
+#2b89f641
+用來繪製 => Draws
+長方形 => a rectangle
+
+#8cbdec99
+rect(a, b, c, d) => rect(a, b, c, d)
+其中 (a, b) => (a, b)
+為 => is
+長方形的 => of the rectangle
+位置座標 => the position
+具體為 => Whether it’s
+左上角 => the top left
+座標 => corner
+或是 => or
+中央座標 => the center
+則由 => depends on
+rectMode => rectMode
+設定的值為準 =>
+
+#2920f67f
+(c, d) => (c, d)
+則為 => is
+長方形的 => of the rectangle
+長 => the width
+和寬 => and height
+
+#967aedc9
+設定 => Sets
+rect() => rect()
+函數中 => in
+a, b => a, b
+代表的 => stands for
+位置 => what position
+
+#2f21ba98
+可以為 => It can be
+rectMode(CORNER) => rectMode(CORNER)
+或 => or
+rectMode(CENTER) => rectMode(CENTER)
+
+#ff76b61d
+CORNER => CORNER
+代表 => the
+左上角 => top left
+位置 => corner
+
+#6e6e6a0a
+CENTER => CENTER
+代表 => the
+中央位置 => center
+
+#e3b2a425
+具體 => Here is
+程式範例 => an example
+如下 =>
+
+#7713734
+用來繪製 => Draws
+直線 => a line
+
+#c5d5a517
+line(a, b, c, d) => line(a, b, c, d)
+其中 (a, b) => (a, b)
+為 => is
+直線的 => of the line
+第一個點 => the first point
+(c, d) => and (c, d)
+為直線的 => is
+第二個點 => the second one
+
+#7f7eb2ec
+線的 => of the line
+寬度 => The width
+及 => and
+顏色 => color
+分別由 => by
+strokeWeight() => strokeWeight()
+和 => and
+stroke() => stroke()
+控制 => are controlled
+
+#7c0c5d77
+控制 => Controls
+直線 (line) => of lines
+及 => and
+圖形的 => of shapes
+外框 => the outline
+顏色 => the color
+
+#af73c825
+stroke(r, g, b) => stroke(r, g, b)
+r, g, b => r, g, b
+分別代表 => are
+紅 => red
+綠 => green
+藍 => and blue
+都必須 => They must all
+介於 => be between
+0 => 0
+和 => and
+255 => 255
+之間 =>
+
+#2114f954
+stroke(grayscale) => stroke(grayscale)
+grayscale => grayscale
+代表 => is
+灰階度 => how gray it is
+0 => 0
+為 => is
+黑色 => black
+255 => and 255
+為 => is
+白色 => white
+
+#ae670f87
+控制 => Controls
+直線 (line) => lines
+及 => and
+圖形的 => of shapes are
+外框 => the outline
+粗度 => how thick
+
+#63ee9af4
+strokeWeight(w) => strokeWeight(w)
+w => w
+代表 => is
+線的 => of the line
+寬度 => the width
+單位為 => in
+pixel => pixels
+
+#46e0271f
+控制 => Controls
+圖形的 => of shapes
+填充 => the fill
+顏色 => color
+
+#835ec5f3
+fill(r, g, b) => fill(r, g, b)
+r, g, b => r, g, b
+分別代表 => are
+紅 => red
+綠 => green
+藍 => and blue
+都必須 => They must all
+介於 => be between
+0 => 0
+和 => and
+255 => 255
+之間 =>
+
+#179191e8
+fill(grayscale) => fill(grayscale)
+grayscale => grayscale
+代表 => is
+灰階度 => how gray it is
+0 => 0
+為 => is
+黑色 => black
+255 => and 255
+為 => is
+白色 => white
+
+#3710a89c
+圖形內 => the shape
+不填充 => Doesn’t fill
+任何顏色 => with any color
+
+#3c24df59
+直接 => Just
+呼叫 => call
+noFill() => noFill()
+即可 =>
+
+#1839b63
+用來存放 => that stores
+圖片的 => an image
+物件 => An object
+可以想成 => You can think of it
+一種 => as a
+資料型態 => data type
+
+#bcadd524
+配合 => with
+loadImage() => loadImage()
+一起 => together
+使用 => It’s used
+
+#3ebb6358
+讀取 => Loads
+圖片 => an image
+並將 => and
+圖片 => it
+儲存於 => stores
+PImage 中 => in a PImage
+
+#cb8aefc
+將 PImage => in a PImage
+的圖片 => the image
+繪製 => Draws
+在畫面上 => on the screen
+
+#dda136f0
+image(img, a, b, c, d) => image(img, a, b, c, d)
+img => img
+為 => is
+PImage => a PImage
+物件 => object
+(a, b) => (a, b)
+為圖片 => of the image
+座標 => is the position
+此座標代表 => Whether it’s
+左上角 => the top left corner
+或是 => or
+中間位置 => the center
+是由 => on
+imageMode() => imageMode()
+決定 => depends
+(c, d) => (c, d)
+為 => is
+圖片的 => of the image
+長 => the width
+和寬 => and height
+
+#8157f227
+設定 => Sets
+image() => image()
+函數中的 => in
+(a, b) => (a, b)
+代表 => stands for
+甚麼位置 => what position
+
+#ce217464
+可以為 => It can be
+imageMode(CORNER) => imageMode(CORNER)
+或 => or
+imageMode(CENTER) => imageMode(CENTER)
+
+#e73bedd3
+陣列 (Array) => Arrays
+和 => and
+for 迴圈 => for loops
+
+#8f0edb5a
+在課堂中 => In class
+我們寫了 => we wrote
+一個 => a
+小畫家 => small paint program
+可以做到 => that can
+畫出 => draw
+線條 => lines
+和 => and
+擦掉 => erase
+筆畫的功能 => them
+那如果 => What if
+我們想要 => we want to
+將滑鼠的 => the mouse
+鼠標 => cursor
+換成 => change
+像 => like in
+小畫家 => Paint
+一樣的 => to
+十字 => a cross
+應該怎麼寫呢 =>
+
+#72f4ed79
+有人 => Some of you
+可能覺得 => may think
+簡單 => easy
+那就 => just
+畫 => draw
+兩條線 => two lines
+讓這兩條線的 => that
+中央位置 => cross
+落在 => at
+(mouseX, mouseY) => (mouseX, mouseY
+就好了 =>
+如果這樣寫的話 => would
+程式碼 => The code
+大概會長 => look something
+下面這樣 => like this
+
+#fe3d9422
+可以試試看 => Try
+把上面這段 => above
+程式碼 => the code
+複製到 => copying
+Processing 中 => into Processing
+看看 => and see
+會發生什麼事 => what happens
+
+#5fd772a9
+會發現 => You will see that
+畫面 => the screen
+變成了 => becomes
+這樣 => this
+
+#3ba29ca5
+可以發現 => up
+雖然十字 => The cross
+確實有 => does
+顯示 => show
+在畫面上 => on the screen
+但因為 => But
+畫面 => the screen
+沒有 => we never
+清空的關係 => clear
+所以一旦 => so once
+十字 => a cross
+顯示在畫面上 => is drawn
+就不會 => it never
+消失了 => goes away
+這當然不是 => This is of course not
+我們預期的 => we want
+結果 => what
+所以 => So
+有些人 => some of you
+可能又想 => may think
+或許 => maybe
+我可以 => I can
+每次都 => every time
+把畫面 => the screen
+清空 => clear
+於是 => Then
+程式碼 => the code
+變成 => becomes
+下面這樣 => this
+
+#def8cc15
+執行 => If you run
+上面的 => this
+code => code
+會發現雖然 =>
+十字 => the cross
+會跟著 => follows
+滑鼠 => the mouse
+跑了 =>
+且不會 => and doesn’t
+重複顯示了 => repeat anymore
+但如果 => But when
+要畫 => we want to draw
+線的話 => a line
+會因為 => so
+每次 => every time
+畫面 => the screen
+都會清空的關係 => is cleared
+讓我們 => our
+畫的線 => lines
+沒辦法 => can’t
+保留 => stay
+在畫面上 => on the screen
+
+#d0417991
+所以 => So
+這時候 => now
+要怎麼辦呢 => what should we do
+
+#cce7b4a0
+沒錯 => That’s right
+我們可以 => we can
+把滑鼠 => the mouse
+經過的 => has passed through
+坐標的 => the coordinates
+存下來 => save
+在畫面 => After the screen
+被清空後 => is cleared
+就利用 => we use
+這些 => this
+歷史紀錄 => history
+把畫面 => everything
+重新 => again
+畫出來 => to draw
+
+#1213f11e
+但 => But
+滑鼠 => the mouse
+經過的 => passes through
+坐標 => points
+非常多 => a lot of
+可能 => maybe
+多達 => tens of
+上萬個點 => thousands
+一個座標 => One coordinate
+需要 => needs
+兩個變數 => two variables
+才可以存起來 =>
+這樣是要 => so do we have to
+宣告 => declare
+10000 個變數 => 10000 variables
+從 => from
+int x1 => int x1
+到 => to
+int x10000 => int x10000
+和 => and from
+int y1 => int y1
+到 => to
+int y10000 => int y10000
+嗎 =>
+
+#c212a152
+不用 => No
+我們可以 => we can
+利用 => use
+所有 => every
+程式語言 => programming language
+都有的 => has
+結構 => something that
+陣列 => arrays
+
+#e3777f43
+陣列 => Arrays
+
+#52de2f97
+如果 => If
+我們想要 => we want to
+宣告 => declare
+五個 => five
+整數變數 => integer variables
+在不使用 => without
+陣列 => an array
+的情況下 =>
+可以 => we can
+寫成 => write
+這樣 => this
+
+#a536b387
+現在 => now
+只有 => We only have
+五個 => five
+變數 => variables
+但如果 => but if
+我們需要 => we need
+10000 個 => 10000
+整數變數 => integer variables
+不可能 => we can’t
+寫成 => write
+10000 行 => 10000 lines
+這樣 => That’s
+太累了 => too tiring
+所以這時候 => This is where
+陣列 => arrays
+就派上用場了 => come in
+
+#f44dbe78
+在 Processing 中 => In Processing
+陣列 => an array
+宣告的方式 => you declare
+長下面這樣 => like this
+
+#2b2a8d5f
+值得注意的是 => Note that
+我們可以 => we can
+用 => use
+方括弧 [] => square brackets []
+來拿到 => to get
+陣列中的 => in an array
+變數 => the variables
+像在上面的 => above
+例子中 => In the example
+x[0] => x[0]
+就是 => is
+陣列中 => in the array
+第一個 => the first
+整數 => integer
+x[1] => x[1]
+就是 => is
+第二個 => the second one
+以此類推 => and so on
+x[i] => x[i]
+就是 => is
+第 i+1 個 => the i+1-th
+整數 => integer
+
+#55d308d2
+for => for
+迴圈 => loops
+
+#bebf67c
+陣列 => Arrays
+很常 => are often
+搭配 => with
+for 迴圈 => for loops
+一起 => together
+使用 => used
+下面是 => Here is
+for 迴圈的 => of a for loop
+語法 => the syntax
+
+#1f864ee
+結合 => With
+剛剛的 => from before
+陣列 => the array
+通常的 => it’s usually
+使用方法 => used
+長這樣 => like this
+
+#26fcadd9
+把東西 => it all together
+拼起來 => put
+吧 => Let’s
+
+#3f73f31d
+有了 => With
+上面的知識 => what we just learned
+我們 => we
+現在可以 => can now
+宣告 => declare
+四個 => four
+陣列 => arrays
+分別儲存 => to store
+pmouseX => pmouseX
+pmouseY => pmouseY
+mouseX => mouseX
+mouseY => and mouseY
+四個變數的 => of
+歷史紀錄 => the history
+程式碼 => The code
+長下面這樣 => looks like this
+
+#85250166
+可以發現 => You may notice that
+這段 => this
+程式碼 => code
+沒有 => doesn’t have
+橡皮擦的功能 => an eraser
+有興趣的人 => If you are interested
+可以試著 => try to
+實做看看 => write one yourself
+
+#6efb5c54
+類別 Class => Classes
+
+#b142c650
+Processing => Processing
+其實 => is actually
+核心 => at its core
+是使用 Java => in Java
+來撰寫 => written
+Processing 的 => Processing
+程式碼 => code
+會先 => is first
+轉成 => turned into
+Java 的 => Java
+程式碼 => code
+再交由 => and then
+Java => Java
+來編譯 => compiles it
+成執行檔 => into an executable
+
+#53ce3492
+而 Java => Java
+是一個 => is a
+高度 => highly
+物件導向 (Object-Oriented) => object-oriented
+的程式語言 => programming language
+基本上 => Basically
+所有 => every
+變數 => variable
+都可以 => can
+視為 => be seen as
+一個物件 (Object) => an object
+
+#e1bb5d8c
+那在 Processing 中 => In Processing
+創造 => to create
+一個新的 => a new
+物件的方式 => kind of object
+是利用 => we use
+class => class
+這個關鍵字 => the keyword
+
+#dbe444d1
+而在一個物件中 => An object
+我們會有 => has
+很多 => many
+成員 (Member) => members
+這些成員 => A member
+可以是 => can be
+變數 => a variable
+物件 => an object
+或是 => or
+函數 => a function
+如下面的 => like in this
+程式碼 => code
+
+#3db43b96
+xPos => xPos
+這個小數型態的變數 => The float
+就是一個 => is a
+成員變數 (member variable) => member variable
+而 => and
+void move() => void move()
+就是一個 => is a
+成員函數 (member function) => member function
+成員函數 => A member function
+可以自由 => can freely
+修改 => change
+成員變數 => the member variables
+和物件 => and objects
+
+#5a113499
+而在物件中 => in an object
+有一個 => There is
+很特別的存在 => something special
+建構子 (constructor) => the constructor
+建構子是 => It’s
+一個用來 => and it’s used
+新建 => to create
+物件的 => a new object
+類似 => a bit like
+函數的存在 => a function
+但其 => But
+和函數的 => from a function
+宣告方法 => it’s declared
+不太一樣 => a bit differently
+
+#34bc73d3
+那個 => That
+bird(float init_xPos) => bird(float init_xPos)
+就是 => is
+建構子 => the constructor
+值得注意的是 => Note that
+它 => for it
+不用寫 => you don’t write
+回傳的 => a return
+變數型態 => type
+所以 => so
+和一般的 => from normal
+函數 => functions
+不一樣 => it’s different
+
+#99c07da5
+我們在 => When we
+宣告 => declare
+物件的時候 => an object
+就可以 => we can
+利用 => use
+建構子 => the constructor
+新建物件 => to create it
+像下面這樣 => like this
+
+#3ee57efe
+那如果 => If
+我們要 => we want to
+在外界 => from the outside
+也就是 => that is
+非 => not
+class 的 => the class
+定義 => definition
+範圍內 => inside
+呼叫 => call
+一個函數 => a function
+或 => or
+改變 => change
+一個函數的值 => a value
+我們可以 => we can
+使用 => use
+. 這個符號 => .

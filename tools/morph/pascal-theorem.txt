@@ -1,0 +1,140 @@
+#e1e6a02f
+證明 => Proving
+巴斯卡 => Pascal's
+定理 => Rule
+
+#747cdc7b
+介紹 => Introduction
+
+#9410fcc0
+大家都 => Everyone
+知道 => knows that
+巴斯卡 => Pascal’s
+公式 => rule
+是 => is
+排列組合中 => in combinatorics
+一個十分 => a very
+有用的 => useful
+公式 => formula
+都叫做 => And since it’s called
+巴斯卡 => Pascal’s
+公式了 => rule
+可想而知 => you can guess that
+一定跟 => it has
+巴斯卡 => with Pascal’s
+三角形 => triangle
+有關係 => something to do
+
+#a0536aed
+其實 => actually
+巴斯卡 => Pascal’s
+三角形 => triangle can
+也可以 => also be
+被寫成 => written
+以下形式 => like this
+
+#51decc98
+巴斯卡 => Pascal's
+三角形 => triangle
+組合 => with combinations
+形式 => written
+
+#4f5f79f2
+大家都 => Everyone also
+知道 => knows that
+巴斯卡 => Pascal’s
+三角形 => triangle
+有以下 => has this
+性質 => property
+
+#24b7ed56
+巴斯卡 => of Pascal's
+三角形的 => triangle
+性質 => The property
+
+#6d8c4e24
+於是 => So
+我們可以 => we can
+利用 => use
+巴斯卡 => Pascal’s
+三角形 => triangle
+推導出 => to get
+以下 => this
+等式 => equation
+
+#b93d4552
+舉個例子 => For example
+來說的話就是 =>
+
+#117dc027
+這個例子 => this example
+可以 => You can
+上面的 => above
+巴斯卡三角形的 => in the triangle
+組合 => with combinations
+形式中 => written
+找到 => find
+
+#51dc1376
+從 => starting from
+結果 => the result
+推導出的 =>
+證明 => Proof
+
+#46b131f1
+組合的 => of a combination
+定義 => The definition
+
+#12c0ca40
+故 => So
+(1) => (1)
+可 => can be
+改寫為 => rewritten as
+
+#c0cb3c66
+開始 => start
+推導 => Let’s
+
+#4cb0c391
+等號兩邊 => Both sides
+相等 => are equal
+故 => so
+巴斯卡 => Pascal’s
+公式 => rule
+成立 => holds
+
+#8b87fab
+但是 => But
+我認為 => I don’t think
+這個證法 => this proof is
+不夠 => enough
+精確 => precise
+我已經先 => I first
+假設 => assumed that
+巴斯卡 => Pascal’s
+公式 => rule
+成立 => is true
+再去 => and then
+證明 => proved
+它的確成立 => that it is
+正確的 => A correct
+證法 => proof
+應該要 => should
+從源頭 => from the very beginning
+來下手 => start
+
+#1bd06949
+從源頭 => from the beginning
+推導出 => Deriving
+巴斯卡 => Pascal’s
+公式 => rule
+
+#ef528ee8
+我認為 => I think
+這個證明 => this proof
+有點 => takes a bit of
+曲折 => a detour
+希望 => I hope
+有 => there is
+更好的 => a better
+證法 => one

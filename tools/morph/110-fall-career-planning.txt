@@ -1,0 +1,110 @@
+#80134764
+交大 => NYCU
+資工 => CS
+修課 => Course
+心得 => Review
+生涯 => Career
+規劃 => Planning
+與導師 => and Mentor's
+時間 => Hours
+孫春在 => Chuen-Tsai Sun
+
+#3166c669
+基本上 => Basically
+就 => just
+兩個 => two things
+
+#2df70d2b
+演講 => Talks
+
+#4770cb1c
+導師 => your mentor
+晤談 => Meeting
+
+#4785b9c9
+演講 => talks
+的部分 => For the
+前幾次 => first few
+是會邀請 => they invite
+四個 => of the four
+資工所 => CS graduate institutes
+的所長 => the directors
+和系主任 => and the department chair
+演講 => given
+後面幾次 => The later ones
+則是 => are
+助教 => by the TA
+本人 => in person
+和 => and
+外面的 => from outside
+教授的演講 => professors
+
+#dae6f6a5
+導師 => your mentor
+晤談 => Meeting
+則是 => means
+期中 => around the midterm
+期末 => and the final
+去找 => going to
+導師 => with your mentor professor
+聊天 => chat
+這個部分 => part
+最困難的 => The hardest
+是和 => is
+教授 => with the professor
+聯絡上 => getting in touch
+像我 => me
+就連絡了 => It took
+兩個禮拜 => two weeks
+才成功 => to finally reach mine
+
+#7f2b3138
+如果 => If
+那週 => that week
+有演講 => there is a talk
+會事先 => in advance
+公布 => it’s announced
+在 e3 上 => on e3 (the course website)
+準時 => on time
+進去 => join
+Microsoft Teams => Microsoft Teams
+就好了 => and you just
+助教那邊 => The TA
+會自動 => automatically
+點名 => takes attendance
+所以 => so
+其實 => you can actually
+直接 => just
+掛著也沒差 => leave it running
+
+#19dfccff
+有 => There are
+兩次 => two
+小作業 => small assignments
+主要就是 => mostly
+調查 => looking up
+職業徵才 => job openings
+和學程 => of the study programs
+主題 => and the topics
+大概 => in about
+兩小時 => two hours
+可以 => You can
+做完的份量 => finish them
+
+#9e608c59
+就 => It’s a
+很一般 => very normal
+的生涯規畫 => career planning
+課 => class
+演講內容 => and the talks
+還行啦 => are okay
+成績部分 => As for the grade
+基本上 => you basically
+有交 => if you hand in
+作業 => the homework
+就不會 => won’t
+被當了 => fail
+反正 => anyway
+這是一堂 => It’s a
+0 學分 => 0-credit
+的課 => class

@@ -1,0 +1,401 @@
+#b51d23e3
+In Between => In Between
+在 ETH => in ETH's
+Computer Graphics => Computer Graphics
+課程中 => Course
+從零 => from Scratch
+打造 => Building
+Physically-Based => a Physically-Based
+Renderer => Renderer
+
+#e214a247
+tl;dr => tl;dr
+在 ETH => at ETH
+修 => I took
+Computer Graphics => Computer Graphics
+時 => When
+以課程的 => the course's
+Nori 2 => Nori 2
+框架 => framework
+為基礎 => on top of
+實作了 => I built
+一個 => It
+支援 => supports
+Heterogeneous => heterogeneous
+Participating Media => participating media
+Rendering => rendering
+Equiangular => equiangular
+Sampling => sampling
+和 => an
+Environment Map => environment map
+Emitter => emitter
+等功能 => and more
+的物理式 => a physically-based
+渲染器 => renderer
+並以 => with
+In Between => In Between
+為主題 => the theme
+渲染出 => We used it to render
+期末作品 => our final image
+
+#ecab4272
+這篇 => In this
+blog post => blog post
+主要是 => I mainly
+想要 => want
+講一下 => to talk about
+當初在 ETH Zürich => at ETH Zürich
+交換 => my exchange
+的時候 => during
+修了 => in
+Computer Graphics => the Computer Graphics
+這門課 => course
+的時候做的 => I made
+Physically-Based => the physically-based
+Renderer => renderer
+
+#fdd936f7
+Computer Graphics => Computer Graphics
+這堂課 => course
+規劃的 => planned
+很好 => is a really well
+會讓學生 => you
+在一學期內 => In one semester
+以課程提供的 => from the course
+教育用 => an educational
+光線追蹤 => ray tracing
+框架 => framework
+Nori 2 => Nori 2
+為基礎 => start from
+透過 => through
+四次的 => four
+個人作業 => individual assignments
+和最後的 => and a
+final project => final project
+一步一步 => step by step
+用 C++ => in C++
+實作出 => and build
+一個完整的 => a complete
+physically-based => physically-based
+renderer => renderer
+期末專題 => The final project
+則是 => is
+課程的 => of the course
+重頭戲 => the big thing
+除了 => You not only
+要 => have to
+自行 => your own
+擴充 => add
+渲染器的 => to the renderer
+功能之外 => features
+還要 => but also
+用自己寫的渲染器 => use it
+根據 => based on
+當年公布 => of that year
+的主題 => the theme
+渲染出 => to render
+一張 => an
+參加 => for
+rendering competition => the rendering competition
+的作品 => image
+
+#d56e77e7
+這個 => this
+專題 => project
+是我 => I
+和那時候認識的 => who I met there
+王瑋學姊 => with 王瑋
+兩人一起 => together
+完成的 => did
+從功能 => the features
+分工 => From splitting up
+場景 => the scene
+建模 => and modeling
+到最後 => to
+熬夜 => staying up late
+調參數 => tuning parameters
+還有渲染 => and rendering
+這個作品 => on it
+是兩個人共同 => both of us
+努力的成果 => worked hard
+在這裡特別 => Special
+感謝 => thanks
+王瑋學姊 => to 王瑋
+
+#4cd98f2f
+最終 => Final
+作品 => image
+In Between => In Between
+
+#74c3e6ba
+當年的 => that year
+競賽 => of the competition
+主題 => The theme
+是 => was
+In Between => In Between
+那時候 => I had
+剛好 => just
+跟朋友 => with friends
+一起去冰島玩了 => been to Iceland
+兩個禮拜 => for two weeks
+有去到 => and we visited
+Seljalandsfoss => called Seljalandsfoss
+這個瀑布 => a waterfall
+覺得 => I felt that
+從瀑布裡面 => behind the waterfall
+的洞穴 => from the cave
+看出去的感覺 => looking out
+滿符合 => really fits
+In Between => In Between
+這個主題 => the theme
+我們那時候的想法 => Our idea
+是 => was
+捕捉 => to capture
+從已知 => from the known
+走向 => of going
+未知 => to the unknown
+的瞬間 => the moment
+場景 => The scene
+由洞穴 => from a cave
+向平原 => to a plain
+過渡 => goes
+瀑布 => and the waterfall
+像一道 => is like a
+天然的 => natural
+簾幕 => curtain
+將觀者 => the viewer
+置於 => that puts
+冒險的 => of an adventure
+關鍵 => at the key
+時刻 => moment
+然後黎明的 => at dawn
+光線 => The light
+同時帶有 => both
+黑暗 => darkness
+與光明 => and light
+的雙重象徵 => stands for
+水霧 => and the mist
+則讓 => makes
+兩個世界 => the two worlds
+之間 => between
+有了連續的 => a smooth
+過渡 => transition
+而且那時候 => I also
+想要 => wanted
+實作 => to implement
+heterogeneous => heterogeneous
+participating media => participating media
+然後瀑布 => and a waterfall
+就剛好 => was just
+很適合 => perfect
+當作測試的對象 => for testing it
+雖然 => Although
+最後 => in the end
+最滿意 => I’m most happy
+的是 => with
+左上角 => in the top left corner
+的雲 => the cloud
+XD => XD
+那個 => That’s
+不是 => not
+environment map => an environment map
+是 => it’s
+貨真價實 => really
+render 出來的 => rendered
+嘿嘿 => hehe
+
+#25ae0c88
+最終 => Final
+渲染結果 => render
+In Between => In Between
+
+#bdd06288
+我們 => we
+實作了 => implemented
+哪些功能 => What
+
+#b775e785
+期末 => final
+專題 => project
+的評分方式 => For the
+是從 => from
+一張 => a
+功能清單 => list of features
+中選擇 => you pick
+要實作 => to implement
+的項目 => what
+每個功能 => Each feature
+都需要附上 => needs
+實作說明 => a write-up
+與驗證 => and a validation
+例如 => for example
+和 Mitsuba 的 => what Mitsuba
+渲染結果 => renders
+比對 => comparing it with
+我們的 => we
+分工 => split the work
+如下 => This is how
+
+#a3611536
+我那時候 => I
+主要負責了 => mainly did
+下面這幾個 => these
+
+#d98fa380
+Directional Light => Directional Light
+平行光 => with parallel rays
+光源 => a light source
+
+#f0f02020
+Henyey-Greenstein => Henyey-Greenstein
+Phase Function => Phase Function
+各向異性 => an anisotropic
+相位函數 => phase function
+
+#25c428a3
+Windowed Sinc => Windowed Sinc
+Filter => Filter
+額外的 => an extra
+影像 => image
+重建 => reconstruction
+濾波器 => filter
+
+#db3b4d8c
+場景 => Scene
+建模 => modeling
+最終 => of the final
+場景的 => scene
+mesh => the meshes
+建模 => modeling
+
+#2d563298
+Heterogeneous => Heterogeneous
+Participating Media => Participating Media
+非均質參與介質 =>
+雲、 => clouds
+霧 => and fog
+的體積 => volume
+渲染 => rendering of
+
+#f2a93609
+Equiangular => Equiangular
+Sampling => Sampling
+針對 => for
+單次 => single
+散射 => scattering
+的等角 => equiangular
+取樣 => sampling
+
+#fbd50471
+Environment Map => Environment Map
+Emitter => Emitter
+環境貼圖 => an environment map
+光源 => as a light source
+
+#70f7cc97
+我覺得 => I think
+最難的 => the hardest
+功能 => one
+是 => was
+Heterogeneous => Heterogeneous
+Participating Media => Participating Media
+那個功能我記得 => I remember
+我應該看了 => reading
+三四篇 => three or four
+paper => papers
+和網路上的 => online
+教學 => and tutorials
+才弄出來 => to get it to work
+那時候的 => at that time
+coding agent => The coding agents
+還沒 => were not
+強到 => strong enough
+可以完成 => to do
+這種 => this kind of
+task => task
+QQ => QQ
+但我猜 => I guess
+現在 => now
+肯定是 => they definitely
+可以的 => can
+但自己 => but
+用手 => by hand
+刻出來 => writing it
+還是很 => was still really
+有成就感 => rewarding
+而且 => and
+學到 => I learned
+很多東西 => a lot
+
+#fc0fcabb
+完整 => Full
+報告 => report
+與簡報 => and slides
+
+#23da6ca0
+完整的 => The full
+期末 => final
+報告 => report
+包含 => has
+每個功能 => of every feature
+的實作 => the implementation
+細節 => details
+驗證比較 => and validation
+有互動式的 => with interactive
+before/after => before/after
+比較滑桿 => sliders
+可以直接 => that you can
+拉動 => drag
+比較 => to compare
+有興趣 => you are interested
+的話 => If
+可以 => you can
+在這裡 => here
+閱讀 => read it
+
+#463d73dd
+另外這是 => These are
+我們當時 => we
+在 rendering competition => at the rendering competition
+上 presentation 用的 => used
+簡報 => the slides
+裡面有 => They have
+每個功能 => of each feature
+的重點整理 => the key points
+和渲染結果 => and renders
+
+#d9c090c7
+Rendering => Rendering
+Competition => Competition
+Presentation => Presentation
+簡報 => Slides
+PDF => PDF
+
+#4877f909
+可惜 => Unfortunately
+因為 ETH => ETH
+規定 => us to make
+專題 => of the project
+的原始碼 => the source code
+不能 => doesn’t allow
+公開 => public
+所以 => so
+沒辦法 => I can’t
+分享給大家看 => share it
+但報告 => but the report
+本身 => itself
+是可以 => can
+公開的 => be public
+如果 => If
+你對 => you are
+課程本身 => in the course
+或申請 => or in applying
+交換 => for an exchange
+有興趣 => interested
+也可以 => you can also
+看看 => read
+我之前寫的 => my posts
+交換 => for the exchange
+申請心得 => about applying
+還有 => and
+交換期間的學習心得 => my exchange

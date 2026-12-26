@@ -1,0 +1,11 @@
+#e6c65f90
+證明 => Proof of the
+Second => Second
+(Partial) => (Partial)
+Derivative => Derivative
+Test => Test
+
+#64a9d022
+中央大學 => from National Central University
+微積分 => Calculus
+講義 => notes

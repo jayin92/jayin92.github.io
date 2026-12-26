@@ -1,10 +1,10 @@
 {{- /* A post's picture in the home list. Args: page, large (the newest post, across the whole column).
-       Which one, first match: the post's front matter `cover: /image/...`, data/covers.toml, the first photograph in the
+       Which one, first match: the post's front matter `cover: /image/...` or `teaser:`, data/covers.toml, the first photograph in the
        post (a local JPEG or WebP at least 1000px wide). None of these, or `false` in covers.toml:
        the post is a line of text. */ -}}
 {{- $page := .page -}}
-{{- $src := $page.Params.cover -}}
-{{- if not $src }}{{ range $page.Translations }}{{ with .Params.cover }}{{ $src = . }}{{ end }}{{ end }}{{ end -}}
+{{- $src := $page.Params.cover | default $page.Params.teaser -}}
+{{- if not $src }}{{ range $page.Translations }}{{ with .Params.cover | default .Params.teaser }}{{ $src = . }}{{ end }}{{ end }}{{ end -}}
 {{- $key := $page.File.TranslationBaseName -}}
 {{- if and (not $src) (isset site.Data.covers $key) -}}
   {{- $src = index site.Data.covers $key -}}

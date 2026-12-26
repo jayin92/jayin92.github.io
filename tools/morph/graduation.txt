@@ -1,0 +1,269 @@
+#b150f04c
+一個 => A
+新的 => New
+開始 => Beginning
+
+#416ec231
+開端 => How it started
+
+#b47ed080
+國中時 => In junior high
+我報考了 => I applied for
+武陵 => at Wuling
+科學班 => the science class
+當初認為 => I thought
+我大概 => I was probably
+只是來 => just there
+陪竣程 => to keep 竣程 company
+考的 => at the exam
+結果 => But
+很幸運的 => I was lucky
+在物理 => in physics
+表現的不錯 => and did well
+讓我 => so
+以高 => above
+錄取分數 => the cutoff
+一分 => just one point
+的成績 => with a score
+進入了 => I got into
+武陵 => Wuling’s
+科學班 => science class
+
+#625d6196
+暑輔 => of summer classes
+的第一天 => On the first day
+我心中 => I was
+充滿 => full of
+不安 => worry
+因為 => because
+我知道 => I knew that
+在這個班 => in this class
+幾乎 => almost
+所有人 => everyone
+都比我 => than me
+強 => was better
+如果 => at least
+以入學考來看 => by the entrance exam
+我害怕 => I was afraid that
+我在這個班 => I
+無法 => couldn’t
+生存 => survive
+適應 => or fit in
+於是我 => so I
+盡可能 => tried my best
+融入 => to join
+班上每個 => every
+話題 => conversation
+大家 => When people
+在聊 => talked about
+微積分 => calculus
+我就跟著 => I
+進去 => joined
+討論 => the discussion
+大家 => When people
+在聊 => talked about
+LoL => LoL
+我也索性 => I
+加入 => joined that too
+
+#a6f4d91f
+高一時 => in 10th grade
+我其實 => I was actually
+蠻 => pretty
+迷茫的 => lost
+我雖然 => I’ve been
+從小 => since I was little
+就對資訊 => computers
+很有興趣 => really into
+也有 => I had
+一點 => a bit
+自以為的 => and I thought
+天賦 => of talent
+但 => But
+在我認清 => once I realized
+資奧 => the Informatics Olympiad is
+的難度後 => how hard
+發覺 => I saw that
+進入 => getting into
+選訓 => the training camp
+並不是 => wouldn’t be
+一件簡單的事 => easy
+我其實 => and I
+有點 => kind of
+陷入了 => gave up
+半放棄的狀態 => half
+我不知道 => I didn’t know
+自己該 => if I should
+專注 => focus
+在課業上 => on schoolwork
+還是 => or
+放手一搏 => go all in
+去挑戰資奧 => on the olympiad
+最後 => In the end
+我可能 => I think
+選擇了 => I picked
+兩者都不是的 => that was neither of the two
+道路吧 => a road
+
+#5872140c
+機緣 => Luck
+
+#7afb233b
+高二 => In 11th grade
+我和 => and I
+品奕 => 品奕
+開始 => started
+進行專題研究 => our research project
+能跟品奕 => with 品奕
+一起 => to me
+做研究 => Doing research
+可能是 => may be
+我高中生活 => in high school
+最幸運的 => the luckiest
+事 => thing that happened
+品奕 => 品奕
+對事物 => things
+有著 => that
+我沒有的 => I don’t
+觀察力 => notices
+也會 => and
+蹦出 => comes up with
+幾個很 => really
+有趣的 => interesting
+idea => ideas
+讓 => that kept
+我們的專題 => our project
+繼續發展 => going
+
+#6ce1114
+我們 => We went
+很順利的 => smoothly
+從市科展 => from the city science fair
+一路打到了 => all the way
+全國科展 => to the national one
+最後 => in the end
+也拿下 => and got
+不錯的 => a pretty good
+名次 => place
+我後來 => Later I
+自己 => myself
+報名 => signed up for
+旺宏科學獎 => the Macronix Science Award
+很幸運的 => Luckily
+我們的作品 => our work
+剛好 => was just
+很中評審的 => what the judges
+胃口 => liked
+讓我 => and I
+拿到了 => got
+旺宏獎 => the Macronix Award
+如果沒有 => Without
+旺宏獎 => it
+我可能 => I might
+還沒 => not
+上岸吧 => have gotten into a university yet
+
+#1553b36b
+回首 => Looking back
+
+#e67f4a2
+學測 => the GSAT
+結束後 => After
+我有時候 => I sometimes
+靜靜 => quietly
+回想 => thought about it
+發現自己 => and realized that I
+在高一 => in 10th
+高二的時候 => and 11th grade
+浪費了 => wasted
+許多時間 => a lot of time
+在不必要的 => on unnecessary
+事情上 => things
+但 => But
+這或許 => maybe
+就是 => that’s
+人生 => life
+人生 => There are
+總是 => always
+需要做 => you have to do
+點不必要的 => some unnecessary
+事情 => things
+
+#77f1f5ff
+高中 => of high school
+這三年 => In these three years
+我和 => and I
+303的 => in class 303
+同學們 => my classmates
+一同 => together
+完成 => finished
+許多任務 => a lot of things
+如 => like
+科推 => science outreach
+成發 => our research presentation
+資讀 => and the CS study group
+也 => and
+一起 => together too
+創造了 => we made
+回憶 => memories
+不得不說 => I have to say
+這三年 => these
+是 => were
+我人生中 => of my life
+過得 => the
+最充實 => fullest
+也 => and
+最開心的 => happiest
+三年 => three years
+我對 => I’m
+班上 => in the class
+所有人 => to everyone
+都相當 => really
+感謝 => thankful
+在這篇文 => in this post
+感謝 => Thanking
+所有人 => everyone
+似乎 => seems
+有點 => a bit
+不切實際 => unrealistic
+或許 => so maybe
+我再找 => I’ll find
+一天 => a day
+私訊 => to message
+所有人好了 => all of them
+
+#43dbc617
+在這三年中 => In these three years
+我也 => I also
+因為 => because
+自己的 => I was
+愚蠢 => stupid
+和 => and
+幼稚 => childish
+毀掉了 => ruined
+幾段 => a few
+人際關係 => relationships
+但 => But
+我還是會 => I’ll still
+想辦法 => try to
+縫合的 => fix them
+
+#82b19496
+新 => A new
+頁 => page
+
+#2cc72601
+期待 => I’m looking forward
+在交大資工 => in NYCU CS
+的四年 => to my four years
+我能 => I hope I can
+繼續 => keep
+向目標 => toward my goals
+前進 => moving
+而 => and
+在前進的路上 => along the way
+偶而 => once in a while
+也停下來 => stop
+看看 => to look at
+路途中的 => the
+美景 => beautiful view

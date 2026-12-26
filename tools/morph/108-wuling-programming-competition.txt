@@ -1,0 +1,248 @@
+#864316ae
+108學年度 => 2019
+武陵 => from Wuling's
+資訊學科 => Programming
+能力競賽 => Contest
+上機考題目分享 => Problems
+
+#2bf43a3e
+pA => pA
+十八啦 => Four dice
+
+#efcf2ad2
+輸入 => Input
+
+#fd654a5e
+四顆 => four
+骰子 => dice
+的點數 => The numbers
+情形 => on
+
+#c2ef0e88
+輸出 => Output
+
+#73616ae8
+若 => If
+四顆 => of the four
+骰子中 => dice
+只有 => only
+其中兩顆 => two
+骰子點數 => number
+相同 => have the same
+則輸出 => output
+另外 => of the other
+兩顆 => two
+骰子 => dice
+之點數和 => the sum
+
+#6ee1747b
+若 => If
+四顆 => the four
+骰子中 => dice
+有 => form
+兩組 => two
+相同點數的話 => pairs
+則輸出 => output
+點數和 => the sum
+較大 => of the larger
+的那一組 => pair
+
+#9ff15e38
+若 => If
+四顆 => all four
+骰子 => dice
+的點數 => number
+皆相同 => have the same
+則輸出 => output
+WIN => WIN
+
+#ffdbc2a6
+若 => If
+只有 => only
+三顆 => three of
+骰子 => the dice
+的點數 => number
+相同 => have the same
+或 => or
+四顆 => all four
+骰子點數 => are
+都不同 => different
+則輸出 => output
+R => R
+
+#4f061b65
+範例 => Sample
+輸入 => input
+及 => and
+輸出 => output
+
+#4b25d11
+範例 => Sample
+輸入 => input
+
+#6a8c9b79
+範例 => Sample
+輸出 => output
+
+#178fc952
+pB => pB
+線段 => a segment
+分割 => Cutting
+
+#6c17491
+一個 => A
+正整數 => positive integer
+
+#9e1a92af
+對於輸入 => you can
+正整數 => the integer into
+之不重複 => with no two pieces the same
+切割方案 => cut
+之最大 => The largest
+分割數 => number of pieces
+
+#4cf6d1e3
+Hint => Hint
+
+#be656ca8
+pC => pC
+迴文 => Palindrome
+判斷 => check
+
+#5e22b6c4
+我們說 => We call
+一個字串 => a string
+是一個 => a
+迴文字串 => palindrome
+的意思是 => if
+這個字串 => it
+經過 => after
+反轉後 => you reverse it
+會 => looks
+與原字串長 => the same
+一模一樣 => exactly
+
+#7cf7afd2
+例如 => For example
+AABBAA => AABBAA
+baab => baab
+aba => aba
+12321 => 12321
+12a21 => and 12a21
+都是 => are all
+迴文字串 => palindromes
+apple => and apple
+則不是 => is not
+
+#4625b12
+很多個 => A lot of
+字串 => strings
+
+#3073e594
+如果 => If
+這個字串 => the string
+是一個 => is a
+迴文字串 => palindrome
+那就輸出 => output
+YES => YES
+反之 => Otherwise
+則輸出 => output
+NO => NO
+
+#7f0a3d6c
+pD => pD
+螺旋 => Spiral
+矩陣 => matrix
+
+#f4370fb9
+我們稱 => We call
+下面 => below
+這個東西 => the thing
+叫一個 => a
+寬度為7 => of width 7
+的順時針 => clockwise
+螺旋 => spiral
+矩陣 => matrix
+
+#517aff59
+這個 => And this one
+則為 => is a
+寬度為7 => of width 7
+的逆時針 => counterclockwise
+螺旋 => spiral
+矩陣 => matrix
+
+#44f11d8
+兩個 => Two
+正整數 => positive integers
+
+#cad6d462
+代表 => is
+螺旋 => of the spiral
+矩陣 => matrix
+的寬度 => the width
+
+#70dedabb
+代表 => is
+螺旋 => of the spiral
+矩陣 => matrix
+的方向 => the direction
+時為 => when
+順時針 => clockwise
+時為 => when
+逆時針 => counterclockwise
+
+#e7e77519
+用逗號 => by commas
+分隔的 => separated
+螺旋 => spiral
+矩陣 => matrix
+且要 => with
+用0 => with 0
+將每個 => every
+數字 => number
+補成 => padded
+三位數 => to three digits
+注意 => Note that
+行尾 => at the end of a line
+不能有 => there can’t be
+逗號 => a comma
+
+#97edbbd2
+pE => pE
+分數 => fractions
+加法 => Adding
+
+#831a143c
+輸入 => Given
+兩個 => two
+分數 => fractions
+將這兩個分數 => them
+相加 => add
+並將 => and
+結果 => the result
+化為 => reduce
+最簡分數 => to its simplest form
+
+#f73caaa2
+a/b => a/b
+c/d => c/d
+a, b, c, d => a, b, c, d
+都為 => are all
+正整數 => positive integers
+
+#3400438c
+評論 => Comments
+
+#d58e9332
+武陵 => in Wuling’s
+資訊學科 => informatics
+能競 => competition
+的題目 => the problems
+不意外的 => No surprise
+相當 => are pretty
+簡單 => simple
+能前五 => To get into the top five
+的應該 => you probably
+都要 => need to
+破台 => solve all of them

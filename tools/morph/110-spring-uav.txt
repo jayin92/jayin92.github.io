@@ -1,0 +1,49 @@
+#ef679388
+交大 => NYCU
+資工 => CS
+修課 => Course
+心得 => Review
+無人機 => Drones
+自動飛航 => Autonomous
+與 => and
+電腦視覺 => Computer Vision
+概論 => Introduction to
+陳冠文 => Kuan-Wen Chen
+
+#269b8015
+2026/10/03 => 2026/10/03
+Update => Update
+笑死 => LOL
+結果 => I still
+到現在都沒有 => haven’t
+更新 => updated this
+我應該 => I should
+有空 => when I have time
+再寫 => write it
+如果有人 => If anyone
+真的 => is really
+很好奇 => curious
+可以 => you can
+在下面 => below
+留言區 => in the comments
+催稿 => push me
+
+#ea20e676
+放 => Here is
+一張 => a
+奶龍 => Nailong
+表示 => to say
+我的抱歉 => sorry
+
+#2c519b12
+因為 => Because of
+疫情關係 => COVID
+後來 => in the end
+只剩下 => were left
+11 次 => only 11
+lab => labs
+原先 => and of
+期中期末的 => the midterm and final
+競賽 => competitions
+剩下 => was left
+期中競賽 => only the midterm one

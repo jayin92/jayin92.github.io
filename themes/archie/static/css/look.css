@@ -228,6 +228,26 @@ code { background-color: var(--wash); }
 .tldr { margin: 1.2em 0 1em; font-size: 1.0625rem; }
 .tldr:lang(zh) { text-align: justify; }
 
+/* A picture across the top of a post (partials/teaser.html) */
+.teaser { margin: 0 0 1.8em; }
+.teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: min(60vh, 460px); object-fit: cover; }
+.teaser figcaption { margin-top: 0.5em; text-align: right; }
+.teaser figcaption p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+
+@media screen and (max-width: 768px) {
+  .teaser { width: calc(100% + 2 * var(--gutter)); max-width: none; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
+  .teaser img { border-radius: 0; }
+  .teaser figcaption { padding: 0 var(--gutter); }
+}
+
+/* "Cite this post" (partials/cite-this.html) */
+.cite-this { margin-top: 3em; }
+.cite-this h2 { font-size: 1.125rem; margin: 0 0 0.8em; }
+.cite-this .highlight { margin: 0.7em 0; }
+.cite-this .highlight pre { font-size: 0.8125rem; line-height: 1.6; }
+.cite-this .highlight:first-of-type pre { white-space: pre-wrap; font-family: var(--serif); font-size: 0.9375rem; }
+.cite-this .highlight:first-of-type code { font: inherit; }
+
 /* End of the page */
 .post-nav { margin-top: 3em; padding-top: 1.4em; border-top: 1px solid var(--line); }
 .post-nav-title { border-bottom: 0; }
@@ -528,12 +548,9 @@ html.search-open { overflow: hidden; }
 @keyframes settle { from { opacity: 0; translate: 0 8px; } }
 @keyframes nod { 30% { rotate: -7deg; } 65% { rotate: 5deg; } }
 
-/* From one language to the other (js/lang-morph.js): the words both versions share, on their way */
+/* From one language to the other (js/lang-morph.js): the words, on their way on a canvas */
 :root[data-morph] main { opacity: 0; }
 .morph { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
-.morph > .morph { position: absolute; }
-.morph > div:not(.morph) { position: absolute; width: 0; height: 0; }
+.morph :is(canvas, img) { position: absolute; max-width: none; transform-origin: 0 0; }
+.morph canvas { inset: 0; }
 ::highlight(morph) { color: transparent; }
-.morph i { font-style: inherit; }
-.morph i.over { position: absolute; left: 100%; }
-.morph :is(span, img) { position: absolute; max-width: none; white-space: nowrap; translate: -50% -50%; }

@@ -1,4 +1,4 @@
-{{- /* The image link previews use for a page. For a post: its first local /image/... picture that
+{{- /* The image link previews use for a page. For a post: its teaser (partials/teaser.html), or its first local /image/... picture that
        exists, as a JPEG at most 1200px wide (some scrapers don't take WebP; JPEGs are auto-oriented
        first, like partials/responsive-image.html). Otherwise the site icon, or params.og_image.
        Returns a dict: url, width, height (0 if unknown), post (true when it's the post's own picture),
@@ -6,7 +6,9 @@
        cards need ~600×315). */ -}}
 {{- $out := dict -}}
 {{- if .IsPage -}}
-  {{- range findRESubmatch `(?:src=["']?|\]\()\s*(/image/[^"'\s)<>]+\.(?i:png|jpe?g|webp))` .RawContent -}}
+  {{- $text := .RawContent -}}
+  {{- with .Params.teaser }}{{ $text = printf "](%s) %s" . $text }}{{ else }}{{ range .Translations }}{{ with .Params.teaser }}{{ $text = printf "](%s) %s" . $text }}{{ end }}{{ end }}{{ end -}}
+  {{- range findRESubmatch `(?:src=["']?|\]\()\s*(/image/[^"'\s)<>]+\.(?i:png|jpe?g|webp))` $text -}}
     {{- if not $out -}}
       {{- with resources.Get (strings.TrimPrefix "/" (index . 1)) -}}
         {{- $img := . -}}

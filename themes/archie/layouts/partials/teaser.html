@@ -1,0 +1,15 @@
+{{- /* A picture across the top of a post, above its title. Front matter (one language is enough):
+         teaser: /image/some-post/view.webp
+         teaserCaption: "optional, **Markdown** ok"
+       It is then also the post's picture in the home list (partials/cover.html, unless `cover` names
+       another) and in link previews (partials/page-image.html). */ -}}
+{{- $src := .Params.teaser -}}
+{{- $caption := .Params.teaserCaption -}}
+{{- if not $src }}{{ range .Translations }}{{ with .Params.teaser }}{{ $src = . }}{{ end }}{{ end }}{{ end -}}
+{{- with $src }}
+<figure class="teaser">
+	{{ partial "responsive-image.html" (dict "src" . "alt" ($caption | default $.Title | $.RenderString | plainify)) | replaceRE `loading="lazy"` `fetchpriority="high"` | safeHTML }}
+	{{- with $caption }}
+	<figcaption><p>{{ . | $.RenderString }}</p></figcaption>{{ end }}
+</figure>
+{{- end -}}

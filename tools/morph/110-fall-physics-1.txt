@@ -1,0 +1,196 @@
+#bfc7af1
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+物理 => Physics
+(一) => (I)
+李威儀 => Wei-I Lee
+
+#35fdec71
+基本上 => basically
+就是 => It’s
+高中 => high school
+物理 => physics
+我甚至覺得 => I even think
+比高中 => than high school
+物理 => physics
+還簡單 => it’s easier
+大致 => roughly
+內容 => what it covers
+條列如下 => Here is
+
+#1ef554b9
+物理 => of physics
+發展 => The development
+與 => and
+物理量 => physical
+簡介 => quantities
+
+#cb726f4d
+向量 => Vectors
+
+#a1392c85
+等 => constant
+加速度 => acceleration
+運動 => Motion with
+
+#84c6aa92
+牛頓 => Newton’s
+定律 => laws
+
+#7f6cebf5
+功 => Work
+能量 => energy
+及功率 => and power
+
+#e50481f2
+動量 => Momentum
+與碰撞 => and collisions
+
+#b9545e4f
+轉動 => Rotation
+與圓周 => and circular
+運動 => motion
+
+#32db63a2
+轉動 => Rotational
+動力學 => dynamics
+
+#4ac45366
+熱力學 => Thermodynamics
+與 => and the
+氣體 => of gases
+動力學 => kinetic theory
+
+#a23970fc
+振盪 => Oscillations
+
+#47efaa2a
+波動 => Waves
+
+#30e073c7
+波的 => of waves
+干涉 => Interference
+
+#64af92ac
+電磁學 => Electromagnetism
+
+#4ec48f1d
+其實 =>
+李威儀的 => of Wei-I Lee’s
+物理課 => physics class
+網路上 => online
+應該 => There should already be
+滿多 => quite a few
+心得文的 => reviews
+不過我還是 => but I’ll still
+稍微 => a bit
+講一下 => talk about it
+上課方式 => You
+其實就是看 => just watch
+ewant 平台上 => on ewant (an online course platform)
+教授 => that the professor
+大概 200x 年 => around 200x
+錄的 => recorded
+影片 => the videos
+雖然說 => They’re
+有點年代了 => a bit old
+但其實 => but
+影片品質 => the quality
+不差 => is not bad
+可以很清楚的 => and you can clearly
+知道 => follow
+教授的 => the professor
+上課 => is teaching
+內容 => what
+但教授 => The professor
+可能是為了 => maybe to
+講話的 => talks
+清晰度 => be clear
+語速 => so
+其實滿慢的 => pretty slowly
+建議 => I suggest
+可以用 2 倍速 => at 2x speed
+看 => watching
+我自己覺得 => I think
+這樣的速度 => that’s
+差不多 => about right
+
+#7948bb29
+沒有 => There is no
+作業 => homework
+但助教 => the TA
+會每兩個禮拜 => but every two weeks
+放 => puts
+建議的 => suggested
+課本 => textbook
+習題 => problems
+到 e3 上 => on e3
+
+#3a048e3e
+至於 => There is
+小考 => a quiz
+主要是兩個禮拜考一次 => every two weeks
+考試的內容 => on what
+就是那兩周 => in those two weeks
+上課的內容 => was taught
+基本上有 => If you
+認真 => really
+看完影片 => watch the videos
+和做完習題 => and do the problems
+基本上 => basically
+每次 => every time
+都可以 => you can
+拿滿 => get full marks
+這學期 => this semester
+考了五次 => There were five quizzes
+但只取 => and only
+最高的四次 => the best four count
+共佔總成績 => of the grade
+20 % => for 20%
+由於 => so
+我前面四次 => on the first four
+都拿滿 => I got full marks
+所以我最後一次 => to the last one
+就沒有去考了 => I didn’t go
+
+#815fb2eb
+大考部分 => There is
+就期中 => one midterm
+期末各一次 => and one final
+各佔 => each
+40 % => 40%
+基本上 => basically
+就是 => They’re
+考古 => past exams
+和課本 => and textbook
+習題 => problems
+準備方式 => Preparing
+非常簡單 => is very simple
+就把 => Just
+這個資料夾裡面的 => in this folder
+東西 => everything
+看完就好 => go through
+有背熟 => If you know it by heart
+我覺得 => I think
+基本上 => you’ll
+80 分 => 80
+起跳 => get at least
+
+#1a87163b
+如果你是 => If you’re
+資工系的 => in CS
+請優先 => please
+選李威儀 => pick Wei-I Lee first
+你不會 => You won’t
+後悔的 => regret it
+我總成績 => My total score
+是 95.6 => was 95.6
+供大家參考 => for your reference
+但物理(二) => Physics (II)
+聽說 => I heard
+就沒有 => is not
+那麼友善了 => that friendly
+不過 => though
+我也還沒 => but I haven’t
+修過 => taken it yet

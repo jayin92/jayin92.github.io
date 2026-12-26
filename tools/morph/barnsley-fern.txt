@@ -1,0 +1,290 @@
+#71e0314e
+有關 => About the
+Barnsley => Barnsley
+Fern => Fern
+
+#7b2b4794
+翻譯成中文 => From Wikipedia
+大概就是 =>
+Barnsley => The Barnsley
+Fern => fern
+是一個 => is a
+由一位 => named after
+英國 => the British
+數學家 => mathematician
+Michael => Michael
+Barnsley => Barnsley
+在他所寫的 => in his
+書 => book
+Fractals => Fractals
+Everywhere => Everywhere
+中所描述的 => who first described it
+一種碎形 => fractal
+
+#26a92842
+那 => So
+甚麼是 => what is
+碎形呢 => a fractal
+我們 => Let’s
+再次 => again
+引用 => quote
+Wikipedia => Wikipedia
+不過這次 => this time
+是中文版 => the Chinese one
+我懶得翻譯阿 =>
+
+#8f4b02db
+碎形 => A fractal
+英語 =>
+Fractal =>
+又稱 =>
+分形 =>
+殘形 =>
+通常 => is usually
+被定義為 => defined as
+一個 => a
+粗糙 => rough
+或 => or
+零碎的 => fragmented
+幾何 => geometric
+形狀 => shape
+可以 => that can be
+分成 => split
+數個部分 => into parts
+且每一部分 => each of which
+都 => is
+至少 => at least
+近似地 => approximately
+是整體 => of the whole
+縮小後的 => a reduced-size
+形狀 => copy
+即 => which means
+具有 => that it is
+自相似的性質 => self-similar
+From => From
+Wikipedia => Wikipedia (translated)
+
+#ee15b3
+有名的 => Some famous
+碎形 => fractals
+有 => are
+科赫 => the Koch
+雪花 => snowflake
+與 => and
+謝爾賓斯基 => the Sierpinski
+三角形 => triangle
+有關 => about
+謝爾賓斯基 => the Sierpinski
+三角形 => triangle
+可以參考 => I have
+部落格的 =>
+另外一篇 => another
+文章 => post
+https://jayin92.github.io/posts/sierpinski-triangle/ =>
+
+#57315dbb
+科赫 => Koch
+雪花 => snowflake
+
+#2cba5ac4
+謝爾賓斯基 => Sierpinski
+三角形 => triangle
+
+#a397cf33
+我們可以 => It’s
+很容易的 => easy
+看到說 => to see that
+不管 => no matter
+你把一個碎形 => on a fractal
+放大 => you zoom in
+多少倍 => how much
+它所呈現的 => it
+圖形會 => looks
+跟原本 => as the original
+一模一樣 => exactly the same
+這就是 => This is
+碎形 =>
+自相似的 => what self-similar
+性質 => means
+
+#6c3a3b35
+不過 => But
+我們今天 => today
+不會 => we won’t
+太深入 => go too deep
+去講碎形 => into fractals
+因為 => because
+其實我 => I
+也不太 => don’t really
+會 => understand them either
+😭 => 😭
+
+#d60ffd51
+Barnsley => the Barnsley
+Fern => fern
+介紹 => About
+
+#7e2de799
+其實 => actually
+Barnsley => the Barnsley
+Fern的 => fern
+描繪過程 => How
+可以由 => is drawn is
+下面 => by this
+方程組 => set of equations
+Transmotions => transformation
+functions => functions
+變換函數 =>
+決定 => decided
+
+#6ec846ad
+其中 => Here
+代表 => is
+此方程式 => each equation
+在此方程組的 =>
+發生 => is picked
+機率 => the probability that
+
+#1d4bc70b
+而 =>
+主要 => mainly
+生成 => draws
+Barnsley => of the Barnsley
+Fern => fern
+中的梗的部分 => the stem
+
+#25787931
+為 => draws the
+小的 => small
+散葉 => leaflets
+
+#91dd0a45
+為 => draws
+左邊的 => on the left
+葉子 => the leaves
+
+#cfa9108b
+為 => draws
+右邊的 => on the right
+葉子 => the leaves
+
+#a3818677
+利用 => with
+Python => Python’s
+內建的 => built-in
+Turtle => Turtle
+庫 => library
+畫出 => Drawing
+Barnsley => the Barnsley
+Fern => fern
+
+#7b151dbf
+不過 =>
+在 => In
+電腦科學裡 => computer science
+我們可以 => we can
+利用 => by
+迭代 => iteration
+遞迴 => recursion
+的方式 =>
+來繪出 => draw
+Barnsley => the Barnsley
+Fern => fern
+
+#2849d919
+所以 => So
+我們可以 => we can
+利用python => in Python
+寫出 => write
+上面 => above
+四個 => the four
+方程式 => equations
+函數 => the functions
+傳入值 => take
+及 => and
+回傳值 => return
+皆為tuple => tuples
+
+#8a70a9d6
+然後 => Then
+我們用 => I use
+一個非常 => a very
+沒有效率的 => inefficient
+方法 => way
+來決定 => to set
+方程式的 => of each equation
+發生機率 => the probability
+
+#4fdfd564
+然後 => Then
+利用 => use
+random => random
+來 => to
+從choices => from choices
+隨機取出 => pick
+1 => 1
+2 => 2
+3 => 3
+4 => 4
+四個值 => one of
+
+#9a13cb64
+drawdot => drawdot
+為 => is
+利用turtle => with turtle
+寫成的 => I wrote
+繪點 => that draws a dot
+函數 => a function
+回傳值 => returns
+及 => and
+傳入值 => it takes
+皆為tuple => tuples
+所以 => So
+我們可以 => we can
+利用 => use
+無限迴圈 => an infinite loop
+不斷 => to keep
+迭代 => iterating
+來繪出 => and draw
+Barnsley => the Barnsley
+Fern => fern
+
+#5be9cb9e
+這是 => Here is
+畫出的 =>
+結果 => the result
+
+#abf0ae6f
+可以 => You can
+明顯 => clearly
+看到 => see that
+這張圖 => this picture
+是全部 => is all
+用點點 => of dots
+出來的 => made
+謝爾賓斯基 => The Sierpinski
+三角形 => triangle
+也會 => can be
+利用類似 => in a similar
+方法 => way
+產生 => drawn
+
+#9165148f
+參考資料 => References
+
+#ab65446c
+https://zh.wikipedia.org/wiki/分形 => https://zh.wikipedia.org/wiki/分形 (in Chinese)
+
+#b2e6f2d7
+原始 => Source
+碼 => code
+
+#cfaf054c
+請執行 => Run
+leaves.py => leaves.py
+
+#f364017e
+引用 => Here is
+英文版Wikipedia => how Wikipedia
+對Barnsley Fern => the Barnsley fern
+的介紹 => describes

@@ -5,6 +5,7 @@
 	<script defer src="{{ partial "asset-url.html" "js/reading-progress.js" }}"></script>
 	{{- end }}
 	<article>
+		{{- partial "teaser.html" . }}
 		<div class="title">
 			<h1 class="title">{{ .Title }}</h1>
 			<div class="meta">{{ i18n "posted_on" }} <time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_format") .Date }}</time>
@@ -43,6 +44,7 @@
 			{{- partial "footnotes.html" . }}
 			{{- partial "references.html" . }}
 		</section>
+		{{- partial "cite-this.html" . }}
 		{{- if findRE `class="(footnote-ref|cite)"` .Content 1 }}
 		<script defer src="{{ partial "asset-url.html" "js/notes.js" }}"></script>
 		{{- end }}

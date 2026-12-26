@@ -1,0 +1,1091 @@
+#185eebd3
+ETH Zurich => ETH Zurich
+教戰手冊 => Survival Guide
+
+#e5d4b48d
+Authors => Authors
+李杰穎 => Jie-Ying Lee (李杰穎)
+謝育萱 => 謝育萱
+
+#d4872a6c
+交換 => the exchange
+前 => Before
+
+#c56b5bfe
+簽證 => Visa
+
+#60858e07
+需要準備的 => you need
+文件 => What
+
+#bade179b
+Type D visa => Type D visa
+application form => application form
+用瀏覽器 => in your browser
+填完之後 => fill it in
+印出來 => and print it
+
+#7f019d93
+護照正本 => Your passport
+和 => and
+影本 => a copy of it
+
+#be47a899
+身分證正本 => Your Taiwanese ID card
+和 => and
+影本 => a copy of it
+
+#ca2e7f45
+兩張 => Two
+護照大頭貼 => passport photos
+一張 => one of them
+貼在 => glued to
+Application form 上 => the application form
+
+#c3b98258
+Visa Authorization => of the Visa Authorization
+影本 => A copy
+學校 => the school
+會寄 email => will email it
+給你 => to you
+
+#13c682c
+準備好 => you have
+以上文件 => all of these
+後 => When
+打電話到 => call
+瑞士商務辦事處 => the Trade Office of Swiss Industries in Taipei
+02-2720-1001 => 02-2720-1001
+預約 => and book
+簽證辦理 => for your visa
+時間 => a time
+
+#4c93a1d4
+當天 => On the day
+直接到 => just go to
+世貿大樓 => of the Taipei World Trade Center building
+31 樓 => on the 31st floor
+3101 室 => room 3101
+繳交文件 => hand in the documents
+就 OK 了 => and that’s it
+辦事處 => The office
+會把護照收過去 => keeps your passport
+等簽證 => When the visa
+辦好 => is ready
+貼在護照上 => and glued into your passport
+後會再郵寄 => they mail it
+回去 => back to you
+大概會等 => It takes about
+一週左右 => a week
+
+#4c7cc121
+費用 => Cost
+100 台幣 => 100 NTD
+吧 => I think?
+包含 => including
+郵寄費用 => postage
+
+#d65b9684
+住宿 => Housing
+
+#d81e5c99
+ETH => ETH
+校內 => on campus
+沒有宿舍 => has no dorms
+而是由一個叫 => called
+WOKO 的 => WOKO
+組織 => An organization
+去管理 => manages
+包含 => for both
+ETH 和 UZH => ETH and UZH
+的學生宿舍 => the student dorms
+他們 => They
+會在 Zurich 附近 => around Zurich
+找 => look for
+適合作為 => that works as
+宿舍的 => a dorm
+housing => housing
+交換生 => Exchange students
+一般都一定會 => basically always
+有宿舍 => get a room
+不需要 => so you don’t need to
+特別擔心 => worry too much
+
+#6b9931f7
+最近幾年 => In the last few years
+都是 => everyone
+住在 => has lived
+Zollikon 的 => in Zollikon
+Beugi => in Beugi
+原本是 => It used to be
+一棟老人安養中心 => a nursing home
+後來 => and then
+被 WOKO => WOKO
+租下來 => rented it
+變成 => and turned it into
+學生宿舍 => a student dorm
+走路 => on foot
+2 分鐘 => two minutes away
+就有 => There is
+一個公車站 => a bus stop
+大約 15 分鐘 => about 15 minutes
+可以到 => It takes
+Zurich 市中心 => to downtown Zurich
+大約 40 分鐘 => and about 40 minutes
+到 ETH Zentrum 校區 => to the ETH Zentrum campus
+大部分都 => most
+在這邊 => are here
+上課 => classes
+
+#b8205c8d
+宿舍 => The dorm
+有一個 => has a
+滿大的 => pretty big
+share kitchen => shared kitchen
+有四組 => with four sets of
+爐子 => stove
+烤箱 => oven
+一組爐子 => Each stove
+有四塊 => has four
+陶瓷 => ceramic
+加熱板可以用 => heating plates
+
+#b6d8ec70
+因為這間宿舍 => live in this dorm
+很多人 => A lot of people
+所以一定會 => so there will always
+有人 => be someone who
+沒有好好收拾 => doesn’t clean up
+沒有收拾好 => If the kitchen is not clean
+會被 WOKO => WOKO will
+罰錢 => fine you
+所以 => So
+建議 => I suggest
+可以組一個 => forming a
+廚房清潔 => kitchen cleaning
+小隊 => team
+不然 => Otherwise
+WOKO => WOKO
+一天到晚 => all day
+寄信 => will keep emailing you
+很煩 => which is really annoying
+
+#aa656079
+宿舍 => the dorm
+內部 => Inside
+
+#92cc2fbb
+宿舍 => the dorm
+外部 => Outside
+
+#e76dbe9c
+申請 => Applying for a room
+
+#5c8d3092
+學校 => The school
+一樣 => too
+會寄 email => will email
+過來 => you about this
+以秋季班 => For the fall semester
+舉例 => for example
+收到信的 => of the emails
+timeline => the timeline
+是 => was
+
+#d1ebce8
+4/9 => 4/9
+通知 => You are told
+需要填寫 => to fill in
+線上表單 => an online form
+申請 => to apply
+住宿房間 => for a room
+一定要 => You must
+記得 => remember
+填表單 => to fill it in
+不然 => or
+會沒有 => you won’t have
+房間 => a room
+
+#14b943a7
+7/1 => 7/1
+收到 => You get
+Room offer => a room offer
+需要 => You need to
+回信 => reply
+確認 => to say
+是否 => whether
+接受 offer => you accept it
+並且 => and
+繳費 => pay
+
+#c08f98ea
+剩下的 => else
+東西 => Everything
+例如 => like
+通知管理員 => telling the caretaker
+抵達 => you will arrive
+宿舍的 => at the dorm
+時間 => when
+信裡面 => in the emails
+都會寫清楚 => is written clearly
+
+#81aebfd2
+到宿舍後 => When you get to the dorm
+管理員 => the caretaker
+會給你 => gives you
+兩張合約 => two contracts
+簽完名後 => After signing them
+其中一張 => one
+記得交到 => remember to bring
+市中心 => downtown
+WOKO 的辦公室 => to the WOKO office
+
+#4d6badbf
+費用 => Cost
+
+#c9215a53
+每一間房間的 => Every room
+費用 => costs
+都不太一樣 => a bit differently
+我舉 => Here is
+自己這間 => mine
+為例 => as an example
+
+#88f00b70
+租期 => Rental period
+2024/09/01 => 2024/09/01
+2025/01/30 => 2025/01/30
+
+#5a605ed7
+費用 => Cost
+3640 CHF => 3640 CHF
+含 => including a
+220 CHF 的 => 220 CHF
+清潔費用 => cleaning fee
+
+#196a3790
+押金 => Deposit
+500 CHF => 500 CHF
+
+#d20f6194
+雖然不太便宜 => It’s not that cheap
+但老實說 => but to be honest
+這間的 => it’s a
+生活機能 => place to live
+很不錯 => really convenient
+走路五分鐘 => five-minute walk
+以內 => within a
+就有 => There are
+兩間超市 => two supermarkets
+Coop 和 Migros => Coop and Migros
+離公車站 => The bus stop
+也很近 => is close
+附近 => and the area
+也很安全 => is really safe
+Zollikon => Zollikon
+是 => is a
+富人區 => rich area
+
+#c128aaa3
+選課 => Choosing courses
+
+#bfbe6f65
+學校 => The school
+到時候 => will
+會寄信 => email you
+上面會寫清楚 => 
+選課的時間 => the dates
+和步驟 => and the steps
+基本上 => You basically
+會在 => do everything in
+一個叫 => called
+MyStudies 的 => MyStudies
+系統上 => a system
+操作 => to use
+操作上 => and it
+應該不會有 => shouldn’t be
+什麼大問題 => a big problem
+
+#fff6db3f
+比較特別 => special thing
+是 => One
+這邊 => here
+選課是 => is that you
+允許 => can register for
+衝堂的 => courses that overlap
+而且因為 => so
+授課節數 => hours
+很多 => Courses also have a lot of
+所以如果 => if you
+選四堂課以上 => take four or more
+就會很容易 => they will easily
+衝堂 => overlap
+不過 => But
+這邊的課程 => the hours
+有分成 => are split into
+V => V
+lecture => lecture
+教授 => by the professor
+上課 => taught
+和 U => and U
+exercise => exercise
+助教 => by TAs
+上課 => taught
+通常會是 => usually
+lab => a lab
+或是 => or
+習題講解 => going through the exercises
+而且 ETH => ETH
+通常 => usually
+不點名 => doesn’t take attendance
+大課 => and big courses
+還都會有 => also have
+課程錄影 => lecture recordings
+所以 => So
+如果真的 => if
+有兩堂 => two courses
+很想修的課 => you really want to take
+衝堂 => overlap
+可以 => you can
+先 => first
+選起來 => register for both
+
+#1d651138
+代號 => Code
+
+#a530755e
+意思 => Meaning
+
+#c37e75f
+如果 => If
+想要知道 => you want to see
+課程評價 => course reviews
+可以查查看 => check
+這個網站 => this site
+
+#cf16bca6
+交換 => the exchange
+中 => During
+
+#30c98688
+交通 => Getting around
+
+#f24adc34
+tl;dr => tl;dr
+先裝 => Install
+ZVV 和 SBB app => the ZVV and SBB apps first
+再去 HB => then go to HB
+辦 => and get
+SwissPass => a SwissPass
+和 => and
+Half-fare Card => a Half-fare Card
+
+#5ae418d6
+蘇黎世的 => in Zurich
+交通工具 => of public transportation
+可以分成 => There are
+幾種 => a few kinds
+
+#38418c37
+火車 (train) => Train
+
+#7c49654e
+有軌電車 (tram) => Tram
+
+#b4423596
+公車 (bus) => Bus
+
+#c5a6e245
+船 (boat) => Boat
+
+#9300b959
+每一種的 => for all of them
+票 => tickets
+都可以在 => You can
+ZVV 的 app 上 => in the ZVV app
+買 => buy
+ZVV 上面的 => Its
+路線規劃 => route planning
+也會 => is also
+比 => than
+Google Maps => Google Maps
+好 => better
+
+#163a5930
+瑞士的 => in Switzerland
+每一個交通工具 => on any public transportation
+都沒有 => There are no
+閘門 => gates
+但會有 => but
+查票員 => inspectors
+不定時 => from time to time
+查票 => check tickets
+如果 => If
+被查到 => they catch you
+逃票 => without a ticket
+會被罰 => the fine is
+超級多錢 => super high
+一定要 => so always
+記得 => remember
+買票 => to buy one
+
+#c03682ab
+SwissPass => The SwissPass
+是 => is
+瑞士的 => of Switzerland
+交通卡 => the transportation card
+是一張 => It’s a
+實體的卡 => physical card
+需要 => and you need
+到 HB 的 => in HB
+ticket office => at the ticket office
+申請 => to apply for it
+申請的時候記得 => Remember
+帶 => to bring
+
+#71778d9c
+護照 => Your passport
+
+#fcb1f50a
+optional => optional
+證件照 => A passport photo
+
+#90543936
+沒有 => without
+這張卡 => this card
+是不能買 => You can’t buy
+Half-fare Card 的 => a Half-fare Card
+
+#512c745d
+在申請 => when you apply
+SwissPass 的時候 => for the SwissPass
+可以順便買 => You can buy
+Half-fare Card => the Half-fare Card
+申請當下 => on the spot
+會先發給你 => They give you
+一張臨時的 => a temporary
+憑證 => certificate
+如果 => if
+被查票 => someone checks your ticket
+就可以 => and you can
+出示 => show
+那張憑證 => that
+
+#cb884de4
+Half-fare Card => the Half-fare Card
+雖然 => but
+一次買 => You have to buy
+就是一年 => for a full year
+但是每一次搭 => every ride
+都可以 => is
+半價 => half price
+就算 => Even if
+只待 => you only stay
+半年 => for half a year
+也是一定要 => you must
+買 => buy it
+省太多 => It saves so much
+錢了 => money
+
+#2b4eb9c9
+ZVV => ZVV
+路線圖 => route map
+
+#144d4444
+ZVV => ZVV
+是 => runs
+蘇黎世州的 => in the canton of Zurich
+交通局 => the public transportation
+他們 => They
+也有提供 => also have
+Monthly Travel Pass => a Monthly Travel Pass
+只要買了 => With it
+就可以 => you can
+在當月 => that month
+無限 => as much as you want
+搭 => take
+任何交通工具 => any public transportation
+也不用 => without
+特別買票 => buying tickets
+非常適合 => It’s perfect for
+懶人 => lazy people
+跟 => and
+常常出門的 => who go out a lot
+人 => people
+但有點小虧的 => The bad part
+是 => is that
+我們宿舍 => our dorm
+所在的 => where
+Zollikon => Zollikon
+和 Zurich City => from Zurich City
+是 => is, is
+不同 zone => in a different zone
+所以 => so
+要買 => you have to buy
+跨三個 zone 的 => for three zones
+月票 => a pass
+110 Zone => zone 110
+算 => counts as
+兩個 Zone => two
+25 歲 => 25
+以下 => if you are under
+一個月 => a month
+90 CHF 左右 => It’s about 90 CHF
+可以評估一下 => so think about
+自己 => you
+會不會 => whether
+很常出門 => will go out a lot
+
+#a3f0f3ee
+情境題 => Scenario
+一下飛機 => right after I land
+要怎麼 => how do I
+到宿舍 => get to the dorm
+
+#312fcf13
+If 有 => If you have
+兩件以上的 => two or more
+行李 => bags
+or 行李 => or your bags
+很重 => are really heavy
+
+#15052909
+直接搭 => Just take
+Uber => an Uber
+
+#add0be26
+搭火車 => Take the train
+到 Bahnhof Tiefenbrunnen => to Bahnhof Tiefenbrunnen
+千萬不要 => never
+搭到 => go to
+Bahnhof Zollikon => Bahnhof Zollikon
+會有一個 => There is a
+超級長的 => super long
+上坡 => uphill
+拖行李 => and dragging your bags
+上去 => up there
+會死人 => will kill you
+
+#b7997e1b
+到 => Take
+912/916 公車 => bus 912/916
+到 Beugi, Zollikon => to Beugi, Zollikon
+
+#c2fcae45
+SIM 卡 => SIM cards
+
+#e22c3c09
+比較便宜的 => Some cheaper
+選擇有 => choices
+
+#4f581844
+學生證 => Student card
+
+#18269880
+帶著 => Bring
+護照 => your passport
+去 => to
+ETH HG => the ETH HG
+exchange office => exchange office
+floor F24.3 => floor F24.3
+領取 => to pick it up
+
+#7cbbfaa1
+ETH HG => of the ETH HG
+exchange office => exchange office
+開放時間 => Opening hours
+星期一、四 => Monday and Thursday
+11:00~13:00 => 11:00~13:00
+
+#5560cccb
+建議 => I suggest
+早點 => early
+去拿 => getting it
+這樣 => because
+學餐 => at the cafeteria
+才有 => you need it
+打折 => for the discount
+
+#2e5facc5
+居留證 => Residence permit
+
+#4ec95d54
+下飛機後 => after you land
+1 個月內 => Within 1 month
+需 => you need
+到當地 => to go to the local
+戶政事務所 => residents’ office
+辦理 => and apply for
+resident permit => a resident permit
+
+#eccb53a6
+蘇黎世的 => in Zurich
+戶政事務所 => For the one
+需 => you need
+預約 => to book a time
+zollikon 的 => in Zollikon
+戶政事務所 => of the one
+地址 => The address
+點這裡 => is here
+
+#acf9ebae
+需攜帶 => What to bring
+護照 => passport
+信用卡 => credit card
+需 => it costs
+182 CHF => 182 CHF
+租屋合同 => rental contract
+兩份 => and two
+eth 文件 => ETH documents
+Gesuch um Aufenthaltsbewilligung => Gesuch um Aufenthaltsbewilligung
+Extended confirmation of matriculation => Extended confirmation of matriculation
+
+#83009453
+注意 => Check
+上班時間 => the opening hours
+瑞士 => Switzerland
+很多 => has a lot of
+節日休假 => holidays
+
+#8496b9c3
+拿著 => Take
+護照 => your passport
+及 => and
+戶政事務所給的 => from the residents’ office
+預約單 => the appointment slip
+在指定日期 => on the given date
+到移民局 => to the migration office
+採指紋 => and give your fingerprints
+
+#624f3931
+移民局 => The migration office
+會 mail => will mail
+resident permit => the resident permit
+給你 => you
+記得 => Remember
+到郵局 => at the post office
+拿 => to pick it up
+
+#bddfe781
+錢錢 => Money
+
+#12ffd1ae
+UBS => a UBS account
+開戶 => Opening
+
+#790a99c5
+建議 => I suggest
+可以開個戶 => opening an account
+超賺 => It’s a great deal
+Zollikon 附近 => near Zollikon
+有一間 UBS => There is a UBS
+可以直接去 => where you can
+預約 => book a time
+開戶 => to open one
+學生開戶 => for students
+不用錢 => It’s free
+還會送你 => and they even give you
+50 CHF 的 => worth 50 CHF
+點數 => points
+可以 => which you can
+換成 => turn into
+Migros/Coop 的 => a Migros/Coop
+Gift card => gift card
+開戶基本上 => You basically
+就帶 => need to bring
+
+#d73cefe3
+臨時 => Your temporary
+居留證 => residence permit
+紙本 => on paper
+
+#bb664d24
+ETH => Your ETH
+學生證 => student card
+證明 => to prove
+學生身份 => that you are a student
+
+#22d25f84
+開完 => After opening
+銀行帳戶 => the account
+就可以 => you can
+請家人 => ask your family
+匯款 => to send money
+進去這個戶頭了 => to it
+
+#77e0df6d
+國內 => from Taiwan
+信用卡 => Credit cards
+
+#e9953737
+注意 => Check
+是否 => if
+可以 => you can
+國外 => abroad
+ATM => at ATMs
+提領 => use it
+
+#59011cdc
+注意 => Check
+獻唱刷卡 => when you pay online
+收取 => you get
+otp => the OTP
+方式 => how
+有些 => With some
+sim 卡方案 => SIM card plans
+不能 => you can’t
+國外 => abroad
+收簡訊 => receive texts
+
+#9c6cbdcc
+國內 => in Taiwan
+信用卡 => from a credit card
+不能 => You can’t
+轉帳 => transfer money
+到國外 => abroad
+信用卡 => to a credit card
+
+#f902155c
+購物 => Shopping
+
+#c7259aa6
+超市 => Supermarkets
+
+#240d1d38
+便宜 => Cheap
+貴 => expensive
+Lidl => Lidl
+Aldi => Aldi
+Denner => Denner
+Migros => Migros
+Coop => Coop
+Globus => Globus
+Jelmoli => Jelmoli
+
+#93fc432a
+建議 => I suggest
+辦會員 => becoming a member
+到處 => everywhere
+都有 => They are
+
+#62ef0bde
+建議 => I suggest
+辦會員 => becoming a member
+到處 => everywhere
+都有 => They are
+菜 => and the vegetables
+較新鮮 => are fresher
+
+#ccea6fc8
+商品 => things
+大多 => Most
+較便宜 => are cheaper
+窮學生 => of poor students
+好朋友 => A good friend
+
+#5ac08000
+亞洲 => An Asian
+超市 => supermarket
+很棒 => It’s great
+
+#974649b
+便宜的 => Cheap
+生活 => for daily life
+用品 => things
+
+#d5c866ff
+剩食 => for leftover food
+平台 => An app
+可以 => You can
+花少少的錢 => with a little money
+買到 => buy
+多多的 => a lot of
+東西 => stuff
+
+#b2dc1b3b
+記得 => Remember
+把 App Store => your App Store
+切到 => to switch
+瑞士 => to Switzerland
+
+#4962a28e
+網購 => Online shopping
+
+#a7e031d4
+Amazon.de => Amazon.de
+德國的 => the German
+Amazon => Amazon
+但其實 => but
+寄過來 => to ship
+瑞士 => to Switzerland
+也不會 => it doesn’t take
+很久 => that long
+
+#df9925
+SHEIN => SHEIN
+超便宜的 => super cheap
+中國 => Chinese
+電商 => online store
+品質 => The quality
+堪憂 => is worrying
+但 => but
+真的 => it’s really
+很便宜 => cheap
+
+#a68378d
+醫療 => Health
+保險 => insurance
+
+#de15e600
+可參考 => You can check
+學校 => the ETH
+網站 => website
+
+#3bccab6c
+保險 => Insurance
+比較表 => comparison
+
+#915191f
+必須 => You must
+在到瑞士 => after arriving in Switzerland
+前三個月內 => within the first three months
+買 => buy
+學生 => student
+醫療保險 => health insurance
+如上圖 => see the picture above
+並 => and
+到 SVA Zurich => to SVA Zurich
+上傳 => upload
+confirmation table => the confirmation table
+
+#fad9c8f6
+如 => If
+三個月內 => within three months
+沒有上傳 => you don’t upload
+保險證明 => the proof of insurance
+會強制 => you will be forced
+保 => to take
+compulsory health insurance => the compulsory health insurance
+超級貴 => super expensive
+不推 => not recommended
+
+#ed84be9e
+課程 => Courses
+
+#9241a44c
+日程表 => Schedule
+
+#b58d9b74
+第四周 => the fourth week
+以前 => until
+皆可 => You can
+加選 => add courses
+
+#6a24a9f2
+所以 => So
+可以 => you can
+瘋狂 => like crazy
+register course => register for courses
+
+#3286604
+第三~四周 => in weeks three to four
+註冊 => Register for
+考試 => exams
+
+#a059bf35
+如果 => If
+不註冊 => you don’t register
+考試的話 => for the exam
+就不會 => the course won’t
+出現在 => show up on
+成績單上 => your transcript
+基本上 => You are basically
+就是旁聽 => just sitting in
+
+#f745c5f6
+在考試舉行 => from an exam
+前8天 => up to 8 days before it
+可 => You can
+deregister exams => deregister
+
+#79fa43af
+考試 => Exam
+時間 => dates
+
+#4265d253
+end-of-semester exam => end-of-semester exam
+課程一結束 => after the course ends
+即開始考試 => right
+通常 => usually
+在聖誕節 => Christmas
+前 => before
+12 月 => December
+1 月初 => to early January
+
+#d0621fa8
+session exam => session exam
+課程結束 => the course ends
+過一個月 => one month
+後考 => after
+通常 => usually
+在聖誕節 => Christmas
+後 => after
+1 月底 => late January
+2 月 => to February
+
+#1134f32c
+可以 => You can
+向老師 => the professor
+申請 => ask
+是否可以提前 => early
+考試 => to take the exam
+通常 => but it usually
+不容易成功 => doesn’t work
+
+#f3969720
+考試 => of exams
+方式 => Types
+
+#b53ab50b
+可以 => You can
+向教授 => the professor
+詢問 => ask
+是否 => if
+可轉為 => you can take
+oral exam => an oral exam instead
+
+#5e060070
+聽說 => I heard that
+比較簡單 => it’s easier
+
+#dddaaa5d
+只有 => only
+因為 => for
+學術關係 => academic reasons
+才可 => You can
+向教授 => the professor
+詢問 => ask
+是否可改為 => for
+線上考試 => an online exam
+
+#35155eb6
+課外活動 => Activities
+
+#157b6de2
+在歐洲 => in Europe
+及 => and
+其他地區 => other places
+擁有 => It has
+眾多 => many
+地方分會 => local sections
+組織 => and organizes
+各種 => all kinds of
+活動 => activities
+如 => like
+城市導覽 => city tours
+派對 => parties
+旅行等 => and trips
+以幫助 => to help
+學生 => students
+建立聯繫 => get to know each other
+並 => and
+享受 => enjoy
+他們的 => their
+交換經歷 => exchange
+
+#33e0eca9
+入會方式 => How to join
+自備 => bring
+10 CHF => 10 CHF
+1 吋大頭照 => and a passport photo
+現場 => in person
+辦卡 => to get the card
+並 => and
+到官方網站 => on the official website
+註冊登記開卡 => register it
+
+#c16a14cf
+入會 => join
+優點 => Why
+
+#c0d98d59
+參加活動 => on activities
+可享會員優惠 => Discounts
+認識 => and you meet
+世界各地 => from all over the world
+新朋友 => new friends
+
+#b9bda73f
+在 => on
+Flixbus => Flixbus
+Ryanair => Ryanair
+Sixt => Sixt
+The Economist => The Economist
+等購票系統 => and more
+具折扣優惠 => Discounts
+
+#c85e820a
+瑞士的 => in Switzerland
+運動中心 => A sports center
+官方網站 => official website
+具 => with
+多項 => a lot of
+體育活動 => sports
+及訓練 => and training
+大多數 => mostly
+為免費 => free
+
+#d93f0934
+需先 => You need to
+註冊會員 => register as a member
+才能 => before you can
+進入 => go in
+
+#52b15404
+其他 => Others
+
+#a8a0aea0
+建議 => I suggest
+先辦 => getting
+whatsapp => WhatsApp first
+方便 => so it’s easy
+跟大家加好友 => to add people
+
+#b0ec2bc7
+Hauptbahnhof => Hauptbahnhof
+HB => HB
+main station => main station
+附近 => near
+有夜店 => There is a nightclub
+禮拜四 => on Thursday
+晚上 => nights
+可免費入場 => It’s free
+
+#6d3146d9
+Polyball => Polyball
+為 => is
+ETH 的 => of ETH
+學生舞會 => the student ball
+需 => You need
+購票參加 => to buy a ticket
+秋季班 => in the fall semester
+才有 => only
+
+#8557fd36
+只要是湖 => in any lake
+都能 => You can
+游泳 => swim
+想游 => If you want to swim
+記得 => remember
+帶 => to bring
+泳衣 => your swimsuit
+
+#9fee3e7d
+很多 => There are a lot of
+山 => mountains
+可以爬 => to hike
+風景 => and the views
+很漂亮 => are beautiful
+
+#954ef0c8
+延伸閱讀 => Further reading

@@ -1,0 +1,149 @@
+#ba341087
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+生涯規劃 => Advanced English
+與 => and
+導師 => Listening
+時間 => Discussion
+孫春在 => Michael P. Nicholas
+
+#662f88b0
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+物理 => Career Planning
+(一) => and Mentor's Hours
+李威儀 => Chuen-Tsai Sun
+
+#aa594e75
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+計算機 => Computer
+概論 => Introduction
+與 => to
+程式設計 => Networks
+黃敬群 => Hsu-Feng Hsiao
+
+#4e5a4a78
+下一頁 => Next
+→ => →
+
+#34981991
+所有 => All
+文章 => Posts
+
+#63746856
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+線性代數 => Physics (I)
+陳冠文 => Wei-I Lee
+
+#9b0558a8
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+進階英文 => Linear
+聽力與討論 => Algebra
+李麥德 => Kuan-Wen Chen
+
+#4a94bf09
+交大資工 => NYCU CS
+修課 => Course
+心得 => Review
+計算機 => Computers
+網路 => and Programming
+概論 => Introduction to
+蕭旭峰 => Ching-Chun Huang
+
+#f32bca42
+證明 => Proof of the
+Second => Second
+(Partial) => (Partial)
+Derivative => Derivative
+Test English => Test
+
+#56bc78a0
+Hi => Hi there
+我是 => I’m
+李杰穎 => Jie-Ying Lee
+現在 => I am currently
+在 Google => at Google
+Pixel Camera => working on Pixel Camera
+擔任 => a
+軟體工程師 => Software Engineer
+畢業於 => I earned my BS
+陽明交大 => from National Yang Ming Chiao Tung University, Taiwan
+資工系 => in Computer Science
+在大四 => of my senior year
+上學期 => the first semester
+到 => I spent
+蘇黎世 => at ETH Zürich
+交換 => on exchange
+
+#c2d51b01
+如果想要 => To
+了解 => know more
+我的研究主題 => about my research interests
+和之前 => and previous
+做的研究 => works
+請看 => please visit
+我的 => my
+個人網站 => personal page
+
+#a0ac1b6b
+無聊的 => some free
+時候 => time
+喜歡 => i also spent
+攝影 => on photography
+
+#f96a7329
+所有 => All
+標籤 => tags
+
+#b6dcf2b8
+在 ETH Zürich => at ETH Zürich
+交換期間 => during my exchange
+完成的 => I made
+Physically-Based Renderer => The physically-based renderer
+
+#edc7593b
+從 9/9 => 9/9
+一落地 => from landing on
+到 2/10 => 2/10
+離開 => to leaving on
+這五個月 => My five months
+在瑞士的生活 => in Switzerland
+
+#39bdec7a
+一些 => Some
+在 ETH Zurich => at ETH Zurich
+和 => and
+蘇黎世 => in Zürich
+生活的 => for living
+小 tips => small tips
+
+#57d8047
+紀錄 => How
+申請 => I applied
+成為 => to be
+蘇黎世聯邦理工學院 => at ETH Zurich
+CS => a CS
+交換學生 => exchange student
+
+#2469e5a9
+探索體驗營 => at a winter camp at NYCU
+教案 => for the class I taught
+補充教材 => Extra material
+
+#e5221925
+大學 => in college
+第一個 => of my first
+學期的 => semester
+紀錄 => A record
+
+#b99e2203
+發佈於 => Posted on
+

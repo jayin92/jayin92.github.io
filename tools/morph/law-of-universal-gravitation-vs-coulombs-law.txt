@@ -1,0 +1,363 @@
+#e171c05d
+萬有引力 => of Universal Gravitation
+定律 => The Law
+vs => vs
+庫侖 => Coulomb's
+定律 => Law
+
+#f67a6430
+引言 => Introduction
+
+#f00cc99a
+萬有引力定律 => The law of universal gravitation
+和 => and
+庫侖定律 => Coulomb’s law
+分別是 => are
+力學 => in mechanics
+及電學中 => and electricity
+重要的 => important
+定律 => laws
+我們 => We
+都知道 => all know that
+萬有引力定律 => the first one
+是由牛頓 => Newton
+歸納出的 => came up with
+而庫侖定律 => and Coulomb’s law
+顯然 => is obviously
+就是由庫侖 => from Coulomb
+萬有引力定律的 => The law of universal gravitation
+發表時間 => was published
+約早庫侖定律 => earlier
+100年 => about 100 years
+且 => and
+這兩條定律 => both of them
+都與 => are related to
+平方反比定律有關 => the inverse-square law
+這篇網誌 => This post
+主要描述 => is mainly about
+這兩條定律 => these two laws
+及 => and
+為了驗證 => to test
+這兩條定律 => them
+而發展出的 => built
+實驗 => the experiments
+
+#d908ee70
+萬有引力 => of universal gravitation
+定律 => The law
+
+#88086864
+萬有引力 => of universal gravitation
+定律 => the law
+是由牛頓 => Newton
+於1687年 => in 1687
+出版的 => in
+自然哲學的 => of Natural Philosophy
+數學原理 => Mathematical Principles
+首次發表的 => first published
+他描述了 => It says that
+任兩物體 => any two objects
+之間都會有 => each other
+吸引力 => attract
+且此吸引力 => The force
+正比於 => is proportional to
+此兩物體質量 => of their masses
+乘積 => the product
+反比於 => and inversely proportional to
+兩物體 => between them
+距離 => of the distance
+平方 => the square
+
+#6abbc128
+此定律 => This
+是由牛頓之 => that Newton
+歸納推理的 => by induction
+經驗觀察 => from observations
+得出的 => got
+一般 => is a general
+物理規律 => physical law
+若 => If
+萬有引力定律 => it
+不是現在這個形式 => had a different form
+則太陽系上的 => in the solar system
+行星 => the planets
+就不會 => would not
+以橢圓軌道 => in elliptical orbits
+運行了 => move
+
+#b3e2a8fc
+但 => But
+知道 => only knowing
+其正比關係 => the proportionality
+對實際的 => for actual
+計算 => calculations
+可說 => is
+一點用也沒有 => not useful at all
+因為 => because
+我們 => we
+並不能 => can’t
+計算出 => get
+實際的數值 => a real number out of it
+我們需要 => We need
+測量出 => to measure
+一個常數 => a constant
+使我們 => so that we
+能夠 => can
+定量的 => quantitatively
+計算出 => calculate
+兩物體 => two objects
+之間的 => between
+作用力 => the force
+
+#31b0f290
+這個常數 => This constant
+現在稱為 => is now called
+萬有引力常數 => the gravitational constant
+代號為G => G
+最早是由 => was the first
+物理學 => The physicist
+及化學家 => and chemist
+卡文迪西 => Cavendish
+於1797年 => in 1797
+間接 => indirectly
+測量出來 => to measure it
+
+#93f001ff
+卡文迪西 => The Cavendish
+扭秤 => torsion balance
+實驗 => experiment
+
+#9f245ea0
+卡文迪西 => Cavendish
+被稱作 => is called
+牛頓之後 => after Newton
+最偉大的 => of the greatest
+科學家 => scientists
+之一 => one
+因其 => He was
+首次 => the first
+發現 => to discover
+庫侖定律 => Coulomb’s law
+及歐姆定律 => and Ohm’s law
+但 => but
+都沒有公布 => he published neither
+且 => and
+精確的 => precisely
+測量了 => he measured
+地球的 => of the Earth
+密度 => the density
+透過這個實驗 => From this experiment
+我們可以 => we can
+間接 => indirectly
+算出 => calculate
+萬有引力常數G => the gravitational constant G
+
+#5468b347
+卡文迪西 => Cavendish
+是透過 => used
+一個稱作 => called
+扭秤的 => a torsion balance
+實驗工具 => a tool
+其構造 => which
+大概長這樣 => looks roughly like this
+由兩顆大球 => two big balls
+兩顆小球 => two small balls
+一條 => a
+已知 => with a known
+扭轉係數的 => torsion coefficient
+絲線 => wire
+光源 => a light source
+及精準的 => and a precise
+游標尺 => vernier scale
+所組成的 => It has
+
+#ac48b002
+因為 => Because of
+萬有引力 => gravity
+所以大小球 => the big and small balls
+之間就會有 => each other
+一個吸引力 => attract
+而這個吸引力 => This force
+就會對 => on
+中間的 => in the middle
+絲線 => the wire
+產生 => puts
+一個力矩 => a torque
+使絲線 => and
+扭轉 => twists it
+因為絲線 => wire
+本身被扭轉的時候 => The twisted
+也會產生 => also produces
+一個力矩 => a torque
+這個力矩的大小 => which
+就是 => is
+此時扭轉的 => it is twisted by
+角度 => the angle
+乘上 => times
+此絲線的 => its
+扭轉係數 => torsion coefficient
+直到 => At
+某個角度時 => some angle
+絲線產生的 => from the wire
+力矩 => the torque
+剛好 => is exactly
+與 => to
+萬有引力產生的 => from gravity
+力矩 => the torque
+相等時 => equal
+木棒 => and the rod
+就會停止 => stops
+轉動 => turning
+這時 => Then
+只要 => we only need
+測量 => to measure
+絲線扭轉的 => of the wire
+角度 => the angle
+就可以知道 => to know
+萬有引力產生的 => from gravity
+力矩 => the torque
+進而 => and from that
+反推 => we can work out
+吸引力 => the force
+我們就可以 => we can
+透過這個數值 => With this number
+測量出 => get
+地球的 => of the Earth
+重量 => the weight
+且因為 => And since
+當時的 => at that time
+人 => people
+已經知道 => already knew
+地球的 => of the Earth
+半徑 => the radius
+所以 => we
+也可以推出 => can get
+密度 => its density too
+
+#840a62f2
+後人 => People later
+用 => used
+卡文迪西的 => Cavendish’s
+數據 => data
+反推 => to work out
+萬有引力常數 => the gravitational constant
+發現其數值 => It is
+與2014年的 => from the 2014
+數據 => value
+差距 => off
+不到1% => less than 1%
+可以說是 => which is
+相當精準 => really precise
+
+#bc329c40
+庫侖 => Coulomb’s
+定律 => law
+
+#fdce8439
+庫侖定律 => Coulomb’s law
+是由 => by
+法國 => the French
+物理學家 => physicist
+查爾斯·庫侖 => Charles Coulomb
+於1785年 => in 1785
+發現 => was discovered
+其指出了 => It says that
+空間中 => between
+兩個 => two
+靜止的 => stationary
+點電荷 => point charges
+其交互作用力 => the force
+與電量 => of the charges
+乘積 => the product
+成正比 => is proportional to
+與其距離 => of the distance between them
+平方 => the square
+成反比 => and inversely proportional to
+
+#75a02a26
+不難 => It’s easy
+發現 => to see that
+其形式 => it has
+與牛頓的 => as Newton’s
+萬有引力 => of universal gravitation
+定律 => law
+形式 => form
+幾乎相等 => almost the same
+
+#8cfc93a1
+其實 => Actually
+在1770年代早期 => in the early 1770s
+卡文迪西 => Cavendish
+就利用 => had already used
+巧秒的 => a clever
+實驗 => experiment
+得出了 => to show that
+帶電體 => charged objects
+之間的 => between
+作用力 => the force
+依賴於 => depends on
+帶電量 => the charge
+與 => and
+距離 => the distance
+並得出 => He found that
+靜電力 => the electrostatic force
+與距離的 => the distance
+次方 => to the power of
+成反比 => is inversely proportional to
+只是 => just
+卡文迪什 => He
+沒有公布 => didn’t publish
+這個結果 => the result
+
+#59188493
+後來 => Later
+庫侖 => Coulomb
+在1785年 => in 1785
+使用 => used
+庫侖扭秤 => the Coulomb torsion balance
+發現 => and found that
+兩點電荷 => two point charges
+之間的 => between
+交互作用力 => the force
+也是 => also follows
+平方反比 => the inverse-square
+定律 => law
+
+#4261db2d
+庫侖 => The Coulomb
+扭秤 => torsion balance
+
+#7a6a8fe0
+庫侖扭秤 => The Coulomb
+torsion balance）示意圖 => torsion balance
+庫侖 => Coulomb
+使用扭秤 => used it
+來測量 => to measure
+兩個 => two
+點電荷 => point charges
+彼此互相作用的 => between
+靜電力 => the electrostatic force
+因此發現 => and discovered
+庫侖 => Coulomb's
+定律 => law
+
+#8340a996
+庫侖 => Coulomb
+使用 => used
+庫侖扭秤 => the Coulomb torsion balance
+測量 => to measure
+兩點電荷 => two point charges
+之間的 => between
+作用力 => the force
+因而 => and that’s how
+發現 => he discovered
+庫侖定律 => Coulomb’s law
+
+#70adf43a
+其原理 => It works
+與 => to
+卡文迪西的 => Cavendish’s
+扭秤 => torsion balance
+差不多 => in a similar way
+在此 => here
+不再贅述 => so I won’t repeat it

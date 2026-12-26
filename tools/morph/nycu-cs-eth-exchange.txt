@@ -1,0 +1,1227 @@
+#4514ff21
+2024/25 => for 2024/25
+交大 => My NYCU
+交換 => Exchange
+第一梯次 => First-Round
+申請心得 => Application
+蘇黎世聯邦理工學院 => ETH
+ETH Zurich => Zurich
+
+#7491ca06
+tl;dr => tl;dr
+在交大 => At NYCU
+大學部 => undergrads
+申請 => apply
+交換的 => for exchange
+人數 => many
+並不多 => not
+在校成績 => Your grades
+和英文成績 => and English score
+是最重要的 => matter the most
+但還是要 => but you should still
+認真寫 => put real work into
+自傳 => the autobiography
+和讀書計畫 => and the study plan
+
+#c901c9b9
+申請 => The
+結果 => result
+
+#6280a7d4
+先放上 => Let me start with
+申請結果 => the result
+我這次 => I
+是申請 => applied for
+第一梯次的 => in the first round
+秋季班 => the fall semester
+第一志願 => my first choice
+就是 => was
+ETH => and ETH
+
+#ada903ee
+申請 => The
+結果 => result (in Chinese)
+
+#fead7d3
+根據 => According to
+這篇 => this
+Dcard 貼文 => Dcard post (in Chinese)
+我的 => my
+交換總分 => total score
+應該算是 => should be
+高的 => on the high side
+大家也可以 => You can also
+參考 => compare
+文章中的 => in that post
+分數 => with the scores
+做參考 =>
+
+#ddfe74b9
+這邊 => Here
+也附上 => is also
+每個分項 => each part
+的 => counts
+總分 => how much
+
+#83499868
+分項 => each part
+佔 => counts (in Chinese)
+比 => How much
+
+#7ad66788
+其實還 => I was actually
+滿幸運 => pretty lucky
+有申請上 => to get in
+雖然今年的 => this year
+名額 => There were
+比往年 => than in past years
+多一個 => one more
+總共有 => two
+兩個名額 => slots
+而且只有 => and only
+資訊學院的 => in the College of Computer Science
+學生 => students
+包含大學部 => both undergrad
+和碩士班 => and master’s
+可以申請 => can apply for
+ETH => ETH
+不過 => But
+ETH => ETH
+往年都 => is usually
+滿熱門的 => really popular
+所以還是 => so I’m still
+很開心 => really happy
+有這個機會 => to have this chance
+到瑞士 => to Switzerland
+交換 => to go
+畢竟 => After all
+ETH => ETH
+在 CS 領域的 => in CS
+排名 => ranks
+是很高的 => really high
+而且那邊 => there
+也有幾個 => and some
+PhD => PhD students
+做的 => work on
+題目 => topics
+我很有興趣 => I’m really interested in
+而具體為何 => why
+最終 => in the end
+會選擇 => I chose
+ETH => ETH
+在這篇文章 => in this post
+我也會 => I will also
+提到 => explain
+
+#eb6f1b4a
+科普 => The basics
+
+#6672e754
+自己申請 => applying
+下來 => After
+覺得 => I felt that
+交大 => at NYCU
+申請交換的 => about applying for exchange
+相關資訊 => information
+有點少 => there is not much
+所以先來 => So let me
+科普 => first go
+交換的 => through
+相關流程 => the process
+和一些 => and some
+常見的 => common
+問題 => questions
+
+#84efedc7
+以下 => below
+資料 => everything
+都可以 => You can
+從 => on
+國際事務處 => of the Office of International Affairs (in Chinese)
+的網站 => the website
+找到 => find
+這邊介紹的 => This
+是 => is
+2024/25 => of 2024/25
+第一梯次的 => for the first round
+流程 => the process
+不保證 => I can’t promise
+每年 => every year
+流程都會 => it will be
+一樣 => the same
+請還是 => so please
+以當年 => of your year
+簡章 => the official guidelines
+為準 => check
+
+#99aba6a2
+可交換 => partner
+姐妹校 => schools
+列表 => List of
+
+#5a82a65b
+這個 => This
+spreadsheet => spreadsheet
+上面會列出 => lists
+所有 => every
+可以交換的 => you can go to
+姐妹校 => partner school
+包含 => with
+地區 => the region
+校名 => the name
+名額 => the number of slots
+身份限制 => who can apply
+檢定 => and the language
+和成績 => and grade
+門檻 => requirements
+從申請結果 => from the result
+可以看到 => You can see
+中國大陸地區 => for mainland China
+和其他地區的 => and for other regions
+評分標準 => that the scoring
+不一樣 => is different
+這點 => that
+也可以 => so keep
+注意一下 => in mind
+
+#a5399aac
+名額中 => the slots
+如果 => If
+有類似 => say something like
+2/semester => 2/semester
+是指 => it means
+一個學期 => per semester
+最多 => at most
+兩位 => two
+交換學生 => exchange students
+若是 =>
+3 sem. slots => 3 sem. slots
+則是 => means
+最多可以接受 => at most
+總共 => in total
+三個學期的 => three semesters
+交換名額 => of exchange
+所以如果 => so if
+有一位學生 => one student
+交換的 => goes
+時間 => for
+為一年 => a full year
+兩學期 => two semesters
+則這個學校 => the school
+就僅剩下 => only has
+一個學期的 => one semester
+交換名額 => left
+
+#219956cf
+第一 => First
+梯次 => round
+& => &
+第二 => second
+梯次 => round
+
+#fa8dfe01
+第一梯次和 =>
+第二梯次 =>
+一個最顯著的 => The biggest
+差別 => difference
+是 => is that
+第一梯次 => in the first round
+可以申請 => you can apply for
+秋季班 => the fall semester
+隔年 => of the next school year
+上學期 => the first semester
+或是 => or
+春季班 => the spring semester
+隔年 => of the next school year
+下學期 => the second semester
+但第二梯次 => In the second round
+僅能 => you can “only”
+申請 => apply for
+春季班 => the spring semester
+隔年下學期 =>
+
+#e56cbdee
+而且 => I think
+第一梯次和 => the
+第二梯次 => two rounds
+應該是共用 => share the same
+名額 => slots
+所以如果 => So if
+有一間學校 => a school
+在第一梯次 => in the first round
+就用罄 => runs out of
+名額 => slots
+那這間學校 => it
+就不會 => won’t be
+出現在 => on
+第二梯次的 => in the second round
+可交換列表中 => the list
+像是 => For example
+我這次申請的 => which I applied for
+ETH => ETH
+往年 => in past years
+都是 => has always been
+在第一梯次 => after the first round
+就沒有名額了 => full
+所以如果 => So if
+已經確定 => you already know
+自己想要去的 => you want to go to
+學校 => which school
+建議 => I suggest
+在第一梯次前 => before the first round
+就做好準備 => getting ready
+盡量 => and trying
+在第一梯次 => then
+送出申請 => to apply
+
+#96bc158c
+申請 => apply
+流程 => How to
+
+#a482a195
+其實 => is actually
+申請的流程 => The process
+沒有 => not
+很複雜 => that complicated
+
+#e4425f00
+準備 => Prepare
+校內徵選 => the
+文件 => documents
+
+#8d66de57
+線上 => online
+申請 => Apply
+今年 => this year
+第一梯次的 => the first round
+申請時間 =>
+是 => was
+2023/12/4 => 2023/12/4
+2024/1/5 => 2024/1/5
+
+#4e1377c7
+志願 => to a school
+分發 => Get matched
+2024/1/19 => on 2024/1/19
+公布 => came out
+分發結果 => the results
+
+#3c66c31a
+背景 => My background
+
+#7a0d4849
+我 => I’m
+目前 => currently
+就讀於 => student
+交大 => at NYCU
+資工 => CS
+大三 => a third-year
+
+#4cd8b6aa
+GPA => GPA
+4.23/4.3 => 4.23/4.3
+系 => in the department
+排 => rank
+8/177 => 8/177
+4.52% => 4.52%
+
+#77eb14b7
+社團 => Clubs
+桃友會 => of the Taoyuan Friendship Association
+會長 => president
+系學會 => in the student association of my department
+資訊長 => head of IT
+
+#d85a5ce6
+實習 => Internships
+Appier => Appier
+微軟 => Microsoft
+
+#34e1a5fd
+交換相關 => Exchange
+經歷 => experience
+高中 => in high school
+參加 => I joined
+桃園市 => by Taoyuan City
+全額補助的 => fully funded
+營隊 => a camp
+至美國 => the US
+參訪 => and visited
+一個月 => for a month
+
+#ab991ddf
+徵選相關 =>
+文件 => Documents
+
+#b9525410
+線上 => Online
+申請表 => application form
+
+#b1dc8a1c
+歷年成績單 => Transcript
+
+#c5fbdda9
+在學 => of enrollment
+證明 => Proof
+
+#ba277ab6
+自傳 => Autobiography
+
+#a1f44c70
+研修 => Study
+計畫 => plan
+
+#19fc6d4d
+語言能力 => Language
+成績 => test score
+
+#b903941a
+其他 => Other
+有利審查 => helpful
+文件 => documents
+
+#3c8f99dd
+簽核 => Approval
+表 => form
+
+#9652736
+這個就 => Just
+到系統上 => go to the system
+把基本資料 => your basic information
+填一填 => and fill in
+就好了 =>
+這邊 => here
+就會填 => You also fill in
+檢定成績 => your test score
+和志願序 => and your choice of schools
+所以可以 => so you can
+等英文檢定 => your English test
+考完 => until you finish
+再來填 => wait
+有一點 => One small
+可以稍微 =>
+注意一下 => thing
+如果你有 => if you have
+托福 => a TOEFL
+或是雅思的 => or IELTS
+成績 => score
+全民英檢 => GEPT (an English test in Taiwan)
+就可以不用 => you don’t need to
+填了 => fill in
+
+#4081fe6
+這個去 => in
+資訊中心 => the Information Technology
+裡面的 => Service Center
+自動服務機 => from the machine
+印 => Print it
+印中文 => The Chinese
+有精確 => with your exact
+排名的 => rank
+成績單 => transcript
+就好 => is fine
+成績 => It should cover your grades
+要到 => up to
+申請時 => you apply in
+那個學期的 => the one
+前一個 => before
+學期 => the semester
+
+#c58d8da1
+去學籍 => from the student
+成績系統 => records system
+下載 => download it
+就好了 => Just
+
+#346f1d0b
+自傳 => Autobiography
+PDF => PDF (in Chinese)
+
+#c68ccfae
+我主要是 => I mainly
+參考 => followed
+邱奕庭 => 邱奕庭
+學長的 => who applied before me
+格式 => the format of
+主要包含 => It has
+個人簡歷 => a short résumé
+和自傳 => and the autobiography
+其實寫起來 => Writing it
+跟學測個人申請 => applying to university in Taiwan
+有點像 => is a bit like
+就是 => You basically
+交代一下 => introduce
+自己的 => yourself
+個人資訊 =>
+
+#834cc1b0
+我的 => My
+個人簡歷 => résumé
+主要包含 => mainly has
+基本資料 => basic information
+課業 => grades
+與語言表現 => and languages
+課外 => activities
+與實習經歷 => and internships
+和校內外的 => in and outside of school
+獎項 => and awards
+
+#ebbdeb6f
+自傳部分 => the autobiography
+我是 => I
+分成 => split
+下面 => into these
+七段 => seven parts
+
+#7e43c944
+交換 => to go on exchange
+動機 => Why I want
+
+#7fbdc27e
+大學 => in university
+課業表現 => My grades
+
+#dbc241d0
+實習相關經驗 => Internships
+
+#93afa3d1
+研究 => Research
+和專題 => and projects
+
+#6f400663
+課外 => outside class
+活動 => Activities
+
+#43f8e299
+為何選擇 => Why
+ETH => ETH
+
+#5226cc84
+總結 => Summary
+
+#c119fcc3
+我覺得 => I think
+自傳的 => of the autobiography
+重點 => the key
+是要 => is to
+講述 => tell
+一個完整 => a complete story
+且合理的故事 => that makes sense
+描述 => Describe
+自己為什麼 => why you
+想要去 => want to go
+交換 => on exchange
+你的 => of your
+哪些 => and which
+特質 => qualities
+可以確保你 => will make sure
+在交換過程中 => that it
+是可以順利的 => goes well
+盡可能的 => as well as you can
+透過 => Use
+過去的經驗 => your past experience
+包裝自己 => to present yourself
+交大 => at NYCU
+優秀的學生 => great students
+那麼多 => There are so many
+必須要 => so you have to
+突出 => show
+自己的 => about you
+特點 => what is special
+讓自己可以 => so that you
+從一堆 => among all
+申請者中 => the applicants
+脫穎而出 => stand out
+最重要的 => Most importantly
+是讓學校 => make the school
+覺得 => feel
+推薦你 => that sending
+這位學生 => you
+到國外去交換 => abroad
+是可以發揮 => is
+最大利益的 => the best choice they can make
+
+#dba30bb2
+像我 => For example
+在最後一段 => in my last paragraph
+就有提到 => I wrote
+在交換結束後 => After the exchange
+我會 => I will
+與蘇黎世聯邦理工學院的 => at ETH Zurich
+實驗室 => with the lab
+繼續合作 => keep working
+也會 => and I will
+和同學 => with my classmates
+及學弟妹 => and younger students
+分享 => share
+本次旅程 => on this journey
+帶給我的 => what I
+收穫 => learned
+及想法 => and thought
+所以 => So
+我相信 => I believe that
+我已經 => I’m
+做好準備 => ready
+也有能力 => and that I’m able
+代表 => to represent
+陽明交大 => NYCU
+前往蘇黎世聯邦理工 => at ETH Zurich
+進行交換 =>
+這點 => The point
+就是想要 => is to
+說服 => convince
+學校 => the school
+我是 => that I’m
+到瑞士交換 => to go to Switzerland
+最合適的 => the best
+人選 => person
+當然 => Of course
+每個人 => everyone
+都可以 => can
+宣稱 => say
+這件事 => this
+但我覺得 => but I think
+真心寫出來的 => you really mean
+故事 => a story
+會比較 => is easier
+可信 => to believe
+
+#384e755d
+研修 => Study
+計畫 => plan
+PDF => PDF (in Chinese)
+
+#69b9ab33
+學校 => The school
+規定 => requires
+研修計畫 => the study plan
+必須包含 => to have
+申請動機 => your motivation
+和研修計畫 => and your plan
+都直接 => Just
+針對你的 => for your
+第一志願 => first choice
+做規劃 => write both
+就好 =>
+
+#f70e8e61
+申請動機 => Motivation
+
+#ce5af0c8
+我這邊 => I
+分為 => split this into
+
+#9e5ee4ce
+出國 => to go
+交換的 => on exchange
+原因 => Why I want
+
+#1d0c85f8
+選擇 => I chose
+ETH => ETH
+的原因 => Why
+
+#56f92a7b
+出國交換原因 => The first part
+就是比較 => is more
+high-level => high-level
+寫 => write
+我想 => I think
+大部分人 => most people
+寫的內容 => about
+不外乎 => the same things
+體驗 => seeing what
+名校 => at a famous school
+學術氛圍 => the academic atmosphere is like
+了解 => and getting to know
+當地 => the local
+風俗名情 => culture
+我其實 => I
+也沒有 => couldn’t really
+想到 => think of
+其他比較 => any other
+合理的 => that makes sense either
+動機 => motivation
+我主要就是 => I mainly
+提到 => wrote that
+之後可能會 => I may
+想要 => want to
+學術發展 => go into academia later
+想透過 => so I want to
+體驗 => see what
+不同地區的 => in different places
+學術氛圍 => the academic atmosphere is like
+了解自己 => and learn about
+之後 => in the future
+可能的 => I might
+讀書 => study
+環境 => where
+
+#4d79da8d
+而選擇 => For why I chose
+ETH => ETH
+的原因 =>
+我就直接 => I just
+沿用 => built on
+出國交換的原因 => the first part
+講述 => and explained
+為什麼 => why
+ETH 是 => ETH is
+這些原因的 => for those reasons
+best fit => the best fit
+寫比較 => with more
+細節的理由 => detail
+
+#e803b755
+其實就是讀書計畫 => it
+我以 => I planned
+近程 => in three stages: short-term
+交換前 => before the exchange
+中程 => mid-term
+交換時 => during the exchange
+遠程 => and long-term
+交換後 => after the exchange
+進行規劃 =>
+
+#5e5ed630
+近程 => The short-term part
+就是包含一些 => is about
+出國前的 => before going abroad
+準備 => getting ready
+語言 => like language
+和文化方面 => and culture
+
+#bccde228
+中程 => The mid-term part
+則是 => is
+整個讀書計畫的 =>
+重點 => the most important one
+這邊「必須」要 => You “must”
+提到 => write
+你預計要 => you plan to
+修習的 => take
+課程 => which courses
+我主要是 => I mainly
+參考 => with
+ETH 學生 => by ETH students
+整理的 => a site made
+CourseReview => CourseReview
+和自己的 => and by what
+興趣 => I’m interested in
+去選課 => picked mine
+如果 => If
+對 ETH 交換 => in going to ETH
+有興趣 => you are interested
+也可以 => you can
+參考 => check
+這個網站 => this site too
+
+#53e13ecc
+我遠程 => For the long-term part
+我主要是 => I mainly
+寫 => wrote about
+分享 => sharing
+交換的過程 => my exchange with others
+和準備 => and preparing
+碩博士班 => for a master’s or PhD
+
+#ba3c7a8b
+我最後 => at the end
+也有畫 => I also drew
+一張 => a
+心智圖 => mind map
+我自己覺得 => and I think
+效果 => it worked
+滿好的 => pretty well
+
+#5622486
+我自己是 => I
+考托福 => took the TOEFL
+至於托福的準備 =>
+我之後 => I
+應該會 => will probably
+再寫 => write
+一篇文章 => another post
+講述我怎麼 => about how I
+在兩個禮拜的 => in two weeks
+時間內 =>
+考到 => got
+103 分 => 103
+但我本身 => But my
+英文底字 => English
+就算 => was already
+不錯 => not bad
+而且因為 => and the
+交換 => for exchange
+對於英文 => English
+門檻 => requirement
+並不高 => is not high
+所以 => so
+考試的當下 => during the test
+並沒有 => I wasn’t
+很緊張 => really nervous
+但前一晚 => the night before
+很緊張 => but I was really nervous
+沒有 => and didn’t
+睡很好 => sleep well
+用平常心 => with a calm mind
+考試 => I just took it
+最後也 => and I was
+很幸運 => lucky
+可以考到 => to get
+很不錯的 => a pretty good
+分數 => score
+
+#e53be2cc
+我覺得 => I think
+托福本身 => the TOEFL
+算滿好 => is pretty easy
+準備 => to prepare for
+口說 => for speaking
+和寫作 => and writing
+有把模板 => the templates
+練 => If you practice
+熟 => well
+我覺得 => I don’t think
+分數 => your score
+就不會 => will look
+太難看 => too bad
+
+#7650eb31
+我 => I
+放了 => included
+
+#3c6ffc97
+兩封 => Two
+推薦信 => recommendation letters
+林一平 => Prof. Yi-Bing Lin
+和劉育綸 => and Prof. Yu-Lun Liu
+教授 =>
+
+#f4cf0615
+書卷獎 => for the Book Awards (for top grades)
+和核心課程 => and for core courses
+獎狀 => Certificates
+
+#ba74937f
+留學展 => to a study abroad fair
+參加 => that I went
+證明 => Proof
+
+#8fed2f2d
+這邊 => Here
+應該是 => you should just
+能放就放 => include
+有什麼就放什麼 => whatever you can
+但我自己 => I
+那時候 => At that time
+覺得 => felt
+應該是滿穩的 => pretty safe
+所以就 => so I
+沒有放 => didn’t include
+特別多 => that much
+但後來 => later
+看到 => But when I saw
+成績 => my scores
+其實這個分項 => for this part
+拿到的分數 => I
+很少 => only got
+2/5 => 2/5
+所以還是 => So I still
+建議 => suggest
+能放就放 => including as much as you can
+盡量放 => and making it
+多元一點 => diverse
+例如 => like
+國際志工 => volunteering abroad
+或是 => or other
+國際交流的 => international
+相關經驗 => experience
+
+#6dcdb489
+大學部 => Undergrads
+拿給 => by
+「導師」 => their “mentor”
+簽名 => get it signed
+碩士班 => and master’s students
+是給 => by
+「指導老師」 => their “advisor”
+簽名 =>
+最後再 => Then
+拿給 => give it to
+系辦 => the department office
+蓋 => to get
+系主任的 => the department chair’s
+章 => stamp
+
+#f18f564
+志願 => Getting
+分發 => matched
+
+#b99b2bf5
+把上面的 => above
+文件 => the documents
+全部 => all
+上傳後 => After uploading
+就可以等 => you just wait
+志願分發了 => to be matched
+當天 => that day
+下午三點 => at exactly 3 p.m.
+系統 => The system
+會準時公布 => releases
+分發結果 => the results
+滿刺激的 => It’s pretty exciting
+
+#3e5bbdd5
+常見 => Common
+問題 => questions
+
+#5cdfcbb7
+Q => Q
+獎學金 => Scholarships
+
+#85be6861
+A => A
+我也 => I’m
+還在 => still
+申請 => applying too
+還不太 => so I’m not
+確定 => sure
+最終 => in the end
+可以申請到 => I will get
+多少 => how much
+獎學金 =>
+之後 => later
+會再分享 => I will share it
+歡迎 => Feel free
+follow => to follow
+我的 IG => my IG
+x => x
+
+#f68ef033
+Q => Q
+推薦信 => recommendation letters
+到底 => Do
+重不重要 => matter
+
+#bcbd8ed1
+A => A
+我推薦信 => mine
+請了 => I asked
+兩個 => two
+資工教授 => CS professors
+幫忙寫 => to write
+分別是 =>
+林一平 => Prof. Yi-Bing Lin
+和劉育綸 => and Prof. Yu-Lun Liu
+教授 =>
+但最後 => But
+其他 => for the other
+有利項目 => helpful documents
+還是只有 => I still only
+拿 => got
+2 out of 5 => 2 out of 5
+我自己在猜 => My guess
+可能是 => is that it wasn’t
+多樣性 => diverse
+不太夠 => enough
+像是 => For example
+去年的 => last year
+學長 => someone
+有放 => included
+國際志工 => of volunteering abroad
+相關證明 => proof
+分數就多了 => and got
+一分 => one more point
+
+#3be8ba6b
+Q => Q
+為什麼選 => Why
+ETH => ETH
+
+#28f85d34
+A => A
+主要 => The main
+原因 => reason
+是我想 => is that I want
+到歐洲 => around Europe
+玩 => to travel
+就是感覺 => I feel like
+以後 => another
+沒有 => I won’t have
+機會 => chance
+到歐洲 => there
+玩半年了 => to spend half a year
+要的話 => or
+可能要 => I would have to
+等 => wait until
+退休了 => I retire
+所以如果 => So
+有機會 => would be
+在大學畢業前 => before I graduate
+把歐洲 => around Europe
+玩過一圈 => traveling
+很讚 => great
+ouob => ouob
+所以 => That’s why
+我在選的 => I chose
+幾間 => all the schools
+都是歐洲學校 => are in Europe
+除了 => Besides
+ETH 外 => ETH
+還有 => I also put
+德國的 => in Germany
+慕尼黑工業大學 => the Technical University of Munich
+和阿亨工業大學 => and RWTH Aachen
+後來決定 => I ended up
+去 ETH => choosing ETH
+是因為 => because
+有點想要 => I kind of want
+滑雪 => to ski
+跟看 => and see
+阿爾卑斯山 => the Alps
+另外一個 => Another
+最大的 => big
+原因 => reason
+我那時候 => at that time
+有申請 => is that I was applying
+ETH => at ETH
+一個 => for a
+暑期 => summer
+研究實習計畫 => research program
+ETH Student => ETH Student
+Summer Research => Summer Research
+Fellowship => Fellowship
+如果 => If
+有申請上 => I got in
+就可以 => I could
+從暑假 => in the summer
+就過去瑞士 => go to Switzerland
+做研究 => for research
+一路做到 => and stay until
+四上 => after the first semester of my fourth year
+交換 => the exchange
+結束 => ends
+而且 => I also
+看 paper => when reading papers
+滿常 => a lot
+看到 ETH 的 => see ETH
+某些 PhD => of some PhD students there
+做的題目 => the topics
+我也滿 => and I’m pretty
+有興趣的 => interested in
+所以 => So
+綜合以上 => putting all this together
+我最後才會 => I
+選擇 => chose
+在秋季班 => in the fall
+四上 => the first semester of my fourth year
+去 ETH => to go to ETH
+交換 =>
+雖然 => although
+最後 => in the end
+ETH SSRF => into ETH SSRF
+沒上 => I didn’t get
+QQ => QQ
+至於 => As for
+為什麼不去 => why not
+UIUC => UIUC
+一個 => the
+最直接的 => most direct
+理由 => reason
+就是去 UIUC => is that you
+要繳 => have to pay
+當地的 => their
+學費 => tuition
+= = => = =
+我不太懂 => I don’t really get
+為什麼 => why
+我是交換學生 => as an exchange student
+還要 => I have to
+同時繳 => pay
+交大 => to both NYCU
+和 UIUC => and UIUC
+的學費 => tuition
+重點是 => And
+UIUC => UIUC’s
+的學費 => tuition
+並不便宜 => is not cheap
+以我家的 => so my family
+經濟狀況 => really
+hold => afford it
+不太住 => can’t
+雖然 => although
+瑞士的 => in Switzerland
+生活費 => living
+也不便宜 => is not cheap either
+最後 => So in the end
+就沒有 => I didn’t
+選擇去 => choose
+UIUC => UIUC
+以我的 => With my
+成績 => scores
+應該是 => I should
+上的了 => have gotten in
+也可以 => in case
+大家做 => that’s
+參考 => useful for you
+
+#77dd30fc
+Q => Q
+為什麼 => Why
+選擇四上 => the first semester
+交換 => of your fourth year
+
+#cb65bd90
+A => A
+大部分人 => Most people
+好像都是 => seem to
+下學期 => in the second semester
+交換 => go
+因為 => because
+上學期 => in the first one
+要弄 => they have to deal with
+研究所 => grad school
+推甄 => applications
+或考試 => or exams in Taiwan
+和畢業預審 => and the graduation check
+但我自己 => But
+之後規劃 => I plan
+到國外 => abroad
+念研究所 => to go to grad school
+所以應該 => so I probably
+不會 => won’t
+推甄 => apply in Taiwan
+研究所推甄 => So that part
+對我來說 => for me
+應該還好 => should be fine
+畢業預審 => the graduation check
+我想 => and I think
+系辦 => the department office
+應該有 => should have
+配套措施 => some way to deal with
+吧 => right
+還有一個 => Another
+原因 => reason
+是大四下 => in the second semester of my fourth year
+卡一個 => is that
+交換 => an exchange
+感覺 => feels
+對做研究 => of doing research
+要發 paper => and publishing papers
+來說 =>
+有點不順 => a bit in the way
+因為我 => I
+在當兵前 => before my military service
+應該會 => will probably
+想辦法 => try to
+發 => publish
+一兩篇 => one or two
+paper => papers
+在台灣 => in Taiwan
+做研究 => and doing research
+對我來說 => for me
+會比較 => is a bit
+好一點 => better
+跟老師 => with my professor
+和同學 => and classmates
+比較沒有 => since there is no
+時差 => time difference
+
+#90a6f470
+其實我覺得 => I don’t think
+這些文件 => these documents
+準備起來 => to prepare
+不會到 => are
+太麻煩 => too much trouble
+自傳 => The autobiography
+和研修計畫 => and the study plan
+我大概花 => took me about
+兩個 => two
+整天 => full days
+就寫完了 =>
+要注意一下 => Pay attention
+往年 => of past years
+申請的 =>
+截止時間 => to the deadlines
+像我 => I
+一開始 => at first
+就記 => got
+錯 => wrong
+截止時間 => the deadline
+我以為是 => I thought
+過農曆新年後 => after Lunar New Year
+才要申請 => we would apply
+原本規劃 => and I planned
+寒假 => in the winter break
+再開始 => to start
+念托福 => studying for the TOEFL
+結果後來 => Then
+簡章 => the guidelines
+公布後 => came out
+發現 => and
+期末前 => before finals
+就截止了 => the deadline was
+讓我 => so I
+在學期中 => in the middle of the semester
+很趕的 => had to rush
+準備托福 => my TOEFL prep
+所以 => So
+一定要 => you must
+注意 => pay attention
+相關的 => to
+截止時間 => the deadlines
+不要 => and don’t be
+像我一樣 => like me
+耍笨 => dumb
+
+#651f0c13
+另外 => Also
+因為在校 => your grades
+和外語成績 => and language score
+加起來 => together
+佔 70% => count for 70%
+的關係 =>
+所以如果 => So if
+有規劃 => you plan
+在大學期間 => in university
+想要交換 => to go on exchange
+而且想要 => and want
+挑 => to get into
+一些 => one of
+比較好的 => the better
+學校 => schools
+GPA => your GPA
+是很重要的 => is really important
+也推薦 => I also recommend
+可以趁 => in
+寒暑假 => the winter or summer break
+比較閒的時候 => when you have more time
+先把英文檢定 => the English test
+考起來 => taking
+個人覺得 => Personally, I think
+學期中 => during the semester
+準備 => preparing for it
+是一件 => is
+很痛苦的 => really painful
+事情 =>
+
+#99b7e809
+特別 => Special
+感謝 => thanks
+
+#4f7c689e
+特別感謝 => Special thanks to
+邱奕庭 => 邱奕庭
+學長 =>
+和林家甫 => and 林家甫
+在申請過程的 => with the application
+幫忙 => for their help
+也謝謝 => Thanks also to
+侯博軒 => 侯博軒
+一起陪我 => with me
+準備 => for preparing
+托福 => for the TOEFL
+及游建峰的 => and to 游建峰
+托福 => for the TOEFL
+參考資料 => materials
