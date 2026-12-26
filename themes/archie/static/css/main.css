@@ -666,6 +666,13 @@ footer svg{
   padding: 0.3em 0;
 }
 
+/* …a sentence typed as one formula: its Chinese breaks where the line ends */
+.katex.wraps .base {
+  display: inline;
+  width: auto;
+  white-space: normal;
+}
+
 /* Code blocks: Chroma output (<div class="highlight"><pre class="chroma"><code data-lang=…>).
    Colours: css/syntax.css (light) / dark.css (dark). Copy button: js/code-copy.js. */
 .highlight {

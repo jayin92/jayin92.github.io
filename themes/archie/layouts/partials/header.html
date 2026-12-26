@@ -83,13 +83,20 @@
 	          // • rendering keys, e.g.:
 	          throwOnError : false
 	        });
-	        // An inline formula with a part wider than its line scrolls by itself (.wide, main.css)
-	        // instead of widening the page on phones.
+	        // An inline formula with a part wider than its line: one with Chinese in it breaks like text
+	        // (.wraps, main.css), any other scrolls by itself (.wide) instead of widening the page on phones.
 	        function fit() {
 	          document.querySelectorAll(".katex:not(.katex-display > .katex)").forEach(function(k) {
-	            k.classList.remove("wide");
+	            k.classList.remove("wide", "wraps");
 	            var room = k.parentElement.closest("p, li, td, dd, blockquote, div");
-	            if (Array.prototype.some.call(k.querySelectorAll(".base"), function(b) { return b.offsetWidth > room.clientWidth; })) k.classList.add("wide");
+	            if (Array.prototype.some.call(k.querySelectorAll(".base"), function(b) { return b.offsetWidth > room.clientWidth; })) {
+	              if (k.querySelector(".cjk_fallback")) {
+	                k.classList.add("wraps");
+	                if (k.getBoundingClientRect().right <= room.getBoundingClientRect().right + 1) return;
+	                k.classList.remove("wraps");
+	              }
+	              k.classList.add("wide");
+	            }
 	          });
 	        }
 	        fit();
