@@ -8,11 +8,11 @@
 --darkMaincolor: #80CBC4;
 /* Secondary text (dates, TOC, captions, hints, quotes): 5.3:1 on white, WCAG AA. dark.css sets its own. */
 --muted: #656d76;
-/* The site's frame is monospace, everything one reads is serif:
-   --serif: titles, headings and prose. Both languages draw Latin with Charter; on Chinese pages it is
+/* Everything one reads is serif, the small print and code monospace:
+   --serif: site title, nav, titles, headings and prose. Both languages draw Latin with Charter; on Chinese pages it is
      the "ZH" cut (fonts.css): enlarged to match the Chinese beside it, and without the quotes, dashes
      and ellipses, which stay full-width Chinese ones.
-   --ui: site title, nav, dates, tags, buttons. The "UI" subset holds the Chinese of the interface
+   --ui: dates, tags, buttons, search, footer. The "UI" subset holds the Chinese of the interface
      (~45 KB); the full Sarasa behind it (~260 KB) is only fetched for a character missing there.
    --mono: code. */
 --serif: 'Body Latin ZH', 'Noto Serif TC', 'Noto Serif TC Medium', 'Songti TC', serif;
@@ -370,14 +370,21 @@ header {
   background-color: #fff;
 }
 
-/* The frame has to hold its own above bold serif titles: site title bold, nav and subtitle medium */
+/* Bold serif like the post titles, and larger than those of the list below it (monospace looked thin
+   beside them, and clumsy in bold) */
 header .main {
-  font-size: 1.5rem;
+  font-family: var(--serif);
+  font-size: 1.65rem;
   font-weight: 700;
-  line-height: 2em;
+  line-height: 1.8;
 }
 header nav {
-  font-weight: 500;
+  font-family: var(--serif);
+  font-weight: 700;
+}
+header .nav-search-dropdown {
+  font-family: var(--ui);
+  font-weight: 400;
 }
 
 header .main a {
@@ -388,7 +395,7 @@ header nav > a:not([aria-current]) {
   border-bottom-color: transparent;
 }
 header nav > a {
-  margin-right: 0.35em;
+  margin-right: 0.6em;
 }
 
 /* Headings. The root line-height is a fixed 24px, so they bring their own ratio. */
@@ -519,8 +526,7 @@ article .title {
   display: block;
 }
 .site-description p {
-  font-family: var(--ui);
-  font-weight: 500;
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 .tags {
@@ -733,7 +739,7 @@ footer svg{
   }
 
   header .main {
-    font-size: 1.3rem;
+    font-size: 1.55rem;
   }
 
   pre {
