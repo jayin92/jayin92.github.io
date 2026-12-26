@@ -13,7 +13,7 @@ I wanted to go on exchange mainly to see what living abroad is like before doing
 
 ## Application
 
-See this post: [My NYCU first-round exchange application for 2024/25: ETH Zurich](https://blog.jayinnn.dev/posts/nycu-cs-eth-exchange/) (in Chinese)
+See this post: [My NYCU First-Round Exchange Application for 2024/25: ETH Zurich](/en/posts/nycu-cs-eth-exchange/)
 
 ## Zürich
 

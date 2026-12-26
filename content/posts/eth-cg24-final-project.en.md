@@ -1,64 +1,54 @@
 ---
 title: "In Between: Building a Physically-Based Renderer from Scratch in ETH's Computer Graphics Course"
 date: 2026-07-19T12:00:00+08:00
-description: The physically-based renderer I built during my exchange at ETH Zürich
+description: The physically-based renderer I made during my exchange at ETH Zürich
 tags:
   - ETH
   - Computer Graphics
   - Rendering
   - Exchange
-draft: true
 outline: true
-tldr: While taking Computer Graphics at ETH, I built a physically-based renderer on top of the course's Nori 2 framework, adding features like heterogeneous participating media rendering, equiangular sampling, and an environment map emitter, and used it to render our final piece 'In Between' for the rendering competition.
+tldr: When I took Computer Graphics at ETH, I built a physically-based renderer on top of the course's Nori 2 framework. It supports heterogeneous participating media rendering, equiangular sampling, an environment map emitter, and more. We used it to render our final image, with the theme "In Between".
+aiTranslated: true
+draft: true
 ---
 
-This post is about the physically-based renderer I built in the Computer Graphics course during [my exchange at ETH Zürich](/en/posts/eth/).
+In this blog post, I mainly want to talk about the physically-based renderer I made in the Computer Graphics course during [my exchange at ETH Zürich](/en/posts/eth/).
 
-Computer Graphics is a really well-organized course: over a single semester, starting from [Nori 2](https://graphics.ethz.ch/teaching/cg24/nori.php), the educational ray tracing framework provided by the course, students implement a complete physically-based renderer in C++ through four individual assignments and a final project. The final project is the highlight of the course: besides extending the renderer with new features, you have to use your own renderer to produce an image for the rendering competition, following the theme announced that year!
+Computer Graphics is a really well planned course. In one semester, you start from [Nori 2](https://graphics.ethz.ch/teaching/cg24/nori.php), an educational ray tracing framework from the course, and build a complete physically-based renderer in C++ step by step, through four individual assignments and a final project. The final project is the big thing of the course. You not only have to add your own features to the renderer, but also use it to render an image for the rendering competition, based on the theme of that year!
 
-I worked on this project together with Wei Wang, a fellow student I met there. From splitting up features and modeling the scene to pulling all-nighters tweaking parameters for the final render, this piece is truly the result of both of our efforts — thank you, Wei!
+I did this project together with 王瑋, who I met there. From splitting up the features and modeling the scene to staying up late tuning parameters and rendering, both of us worked hard on it. Special thanks to 王瑋.
 
-## Final Piece: In Between
+## Final image: In Between
 
-The competition theme that year was "In Between". I had just spent two weeks traveling around Iceland with friends, where we visited the [Seljalandsfoss](https://en.wikipedia.org/wiki/Seljalandsfoss) waterfall. The view looking out from the cave behind the waterfall felt like a great fit for the theme. Our idea was to capture the moment of stepping from the known into the unknown: the scene transitions from a cave to open plains, with the waterfall acting as a natural curtain that places the viewer at a pivotal moment of adventure; the dawn light carries the dual symbolism of darkness and light, while the mist provides a seamless transition between the two worlds. We also wanted to implement heterogeneous participating media, and a waterfall happened to be the perfect test subject (though the part I'm most proud of is actually the cloud in the top-left corner XD — that's not an environment map, it's a genuinely rendered cloud, hehe).
+The theme of the competition that year was "In Between". I had just been to Iceland with friends for two weeks, and we visited a waterfall called [Seljalandsfoss](https://en.wikipedia.org/wiki/Seljalandsfoss). I felt that looking out from the cave behind the waterfall really fits the theme "In Between". Our idea was to capture the moment of going from the known to the unknown. The scene goes from a cave to a plain, and the waterfall is like a natural curtain that puts the viewer at the key moment of an adventure. The light at dawn stands for both darkness and light, and the mist makes a smooth transition between the two worlds. I also wanted to implement heterogeneous participating media, and a waterfall was just perfect for testing it. (Although in the end, I'm most happy with the cloud in the top left corner XD. That's not an environment map, it's really rendered hehe.)
 
 {{<figure src="/image/eth-cg24-final-project/final.webp" title="Final render: In Between">}}
 
-## What We Implemented
+## What we implemented
 
-The final project is graded by picking features to implement from a long list, and every feature needs an implementation write-up and validation (e.g., comparing renders against Mitsuba). Here's how we split the work:
+For the final project, you pick what to implement from a list of features. Each feature needs a write-up and a validation (for example, comparing it with what Mitsuba renders). This is how we split the work:
 
-**Me, Jie-Ying Lee**:
+**I mainly did** these:
 
-- Directional Light: parallel light source
-- Henyey-Greenstein Phase Function: anisotropic phase function
-- Windowed Sinc Filter: an additional image reconstruction filter
-- Scene modeling: mesh modeling for the final scene
-- Heterogeneous Participating Media: volumetric rendering of clouds and fog
+- Directional Light: a light source with parallel rays
+- Henyey-Greenstein Phase Function: an anisotropic phase function
+- Windowed Sinc Filter: an extra image reconstruction filter
+- Scene modeling: modeling the meshes of the final scene
+- Heterogeneous Participating Media: volume rendering of clouds and fog
 - Equiangular Sampling: equiangular sampling for single scattering
-- Environment Map Emitter: environment map light source
+- Environment Map Emitter: an environment map as a light source
 
-**Wei Wang**:
+I think the hardest one was Heterogeneous Participating Media. I remember reading three or four papers and tutorials online to get it to work. The coding agents at that time were not strong enough to do this kind of task QQ. I guess they definitely can now, but writing it by hand was still really rewarding, and I learned a lot!
 
-- Images as Textures: support for image texture maps
-- Procedural Textures: procedural textures generated with Perlin noise
-- Intel Open Image Denoise integration: denoising the rendered output
-- Rendering on the Euler Cluster: moving render jobs onto ETH's compute cluster
-- Stratified Sampling: variance reduction through stratification
-- Disney BSDF: the principled material model widely used in industry
-- Realistic Camera Model: a camera model simulating real lenses
+## Full report and slides
 
+The full final report has the implementation details and validation of every feature (with interactive before/after sliders that you can drag to compare). If you are interested, you can read it here:
 
-The most time-consuming part was heterogeneous participating media: both the cloud and the waterfall mist in the final image are rendered from NanoVDB volume data, combined with equiangular sampling and the HG phase function to make light scattering inside the volumes both correct and fast to converge.
+[**Computer Graphics Final Project Report**](/eth-cg24/project/)
 
-## Full Report and Slides
+These are the slides we used at the rendering competition. They have the key points and renders of each feature:
 
-The full final report covers the implementation details and validation comparisons for every feature (with interactive before/after comparison sliders you can drag). If you're interested, you can read it here:
+[**Rendering Competition Presentation Slides (PDF)**](/eth-cg24/rendering-competition-slides.pdf)
 
-**[Computer Graphics Final Project Report](/eth-cg24/project/)**
-
-And here are the slides we presented at the rendering competition, with highlights and renders for each feature:
-
-**[Rendering Competition Presentation Slides (PDF)](/eth-cg24/rendering-competition-slides.pdf)**
-
-Unfortunately, ETH doesn't allow the project source code to be made public, so I can't share it, but the report itself is fine to publish. If you're interested in the course or in applying for an exchange, you can also check out my earlier posts on [applying for the exchange](/posts/nycu-cs-eth-exchange/) (in Chinese) and [my exchange experience at ETH](/en/posts/eth/).
+Unfortunately, ETH doesn't allow us to make the source code of the project public, so I can't share it, but the report itself can be public. If you are interested in the course or in applying for an exchange, you can also read my posts about [applying for the exchange](/en/posts/nycu-cs-eth-exchange/) and [my exchange](/en/posts/eth/).

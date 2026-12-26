@@ -4,6 +4,7 @@ description: "萬有引力定律和庫侖定律分別是力學及電學中重要
 keywords: "萬有引力定律, 庫侖定律, 物理, 平方反比律"
 date: 2019-08-20
 tags: [物理]
+katex: true
 draft: false
 ---
 
