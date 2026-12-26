@@ -172,18 +172,18 @@ header {
 header::after {
   background-color: rgba(255, 255, 255, 0.1);
 }
-/* TOC scrollbar in the dark theme colour (--darkMaincolor #80CBC4) */
+/* TOC scrollbar in the dark theme colour (--accent) */
 .toc details {
-  scrollbar-color: rgba(128, 203, 196, 0.45) transparent;
+  scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
 }
 .toc details:hover {
-  scrollbar-color: rgba(128, 203, 196, 0.9) transparent;
+  scrollbar-color: color-mix(in srgb, var(--accent) 90%, transparent) transparent;
 }
 .toc details::-webkit-scrollbar-thumb {
-  background-color: rgba(128, 203, 196, 0.45);
+  background-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .toc details:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(128, 203, 196, 0.9);
+  background-color: color-mix(in srgb, var(--accent) 90%, transparent);
 }
 
 /* Syntax highlighting colours for code blocks (dark).
@@ -348,7 +348,7 @@ a.ref-backref {
 .references li:target,
 .cite a:target,
 sup:target a {
-  background-color: rgba(128, 203, 196, 0.15);
+  background-color: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .note-popover {
   background: #2a2a2a;
@@ -400,7 +400,7 @@ sup:target a {
   --alert-color: #5a9bcf;
   background-color: color-mix(in srgb, var(--alert-color) 11%, transparent);
 }
-.alert-tip { --alert-color: var(--darkMaincolor); }
+.alert-tip { --alert-color: #80cbc4; }
 .alert-important { --alert-color: #b392f0; }
 .alert-warning { --alert-color: #d29922; }
 .alert-caution { --alert-color: #ff7b72; }
@@ -475,11 +475,11 @@ sup:target a {
   color: #202124;
 }
 .lang-switch a:hover {
-  background-color: rgba(128, 203, 196, 0.16);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--darkMaincolor);
 }
 .posts > li:target {
-  background-color: rgba(128, 203, 196, 0.16);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 /* ── Back to top (static/js/back-to-top.js) — dark, like the note popover ── */

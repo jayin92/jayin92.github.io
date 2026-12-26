@@ -13,6 +13,7 @@
   --muted: #69717a;
   --accent: #1d5f8a;
   --maincolor: var(--accent);
+  --darkMaincolor: var(--accent);
   --bordercl: var(--line);
   --hovercolor: transparent;
   --ui: var(--frame);
