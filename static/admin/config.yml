@@ -117,9 +117,105 @@ collections:
       groups:
         - { name: year, label: Year, field: date, pattern: '\d{4}' }
     summary: "{{title}} · {{date | date('YYYY-MM-DD')}}{{draft | ternary(' · DRAFT', '')}}"
+    # What every post needs comes first, then the text, then the options most posts leave alone.
     fields:
       - { label: Title, name: title, widget: string, i18n: true }
       - { label: Date, name: date, widget: datetime, format: "YYYY-MM-DDTHH:mm:ssZ", default: "{{now}}", i18n: duplicate }
+      # Default to draft so nothing goes live by accident; per-locale so an English draft can stay hidden.
+      # The default also fills in a missing key: a post with no `draft:` would be saved as a draft.
+      - label: Draft
+        name: draft
+        widget: boolean
+        default: true
+        i18n: true
+        hint: Turn off to publish. Each language has its own switch.
+      - label: Description
+        name: description
+        widget: string
+        required: false
+        i18n: true
+        hint: One line under the title on the home page, also used in search results and link previews. If empty, the start of the post is used.
+      # One set of English tags for both languages, so they are typed once (duplicate).
+      - label: Tags
+        label_singular: Tag
+        name: tags
+        widget: list
+        required: false
+        i18n: duplicate
+        hint: "In English, the same for both languages. In use: NYCU, Course Review, Wuling, Math, Computer Science, Science Class, ETH, Exchange, Python, SITCON, Fractal, GSAT, Processing, Tutorial, Hugo, Research, Science Fair, Project, Telegram, Algorithms, Proof, Combinatorics, Physics, Calculus, College Application, Computer Graphics, Rendering"
+      - label: TL;DR
+        name: tldr
+        widget: text
+        required: false
+        i18n: true
+        hint: Optional. One or two sentences shown above the post.
+      - { label: Body, name: body, widget: markdown, i18n: true, hint: "Teaser image, citation, math and other options are below the text." }
+
+      # Pictures. One language's file is enough for the site; written to both, so each preview shows them.
+      # partials/teaser.html, partials/cover.html
+      - label: Teaser image
+        name: teaser
+        widget: image
+        required: false
+        i18n: duplicate
+        hint: Optional. A picture across the top of the post, above the title, cut to a low strip. A click opens the whole picture.
+      - label: Teaser caption
+        name: teaserCaption
+        widget: string
+        required: false
+        i18n: true
+      # null (left out of the file) = the middle. Any other "x% y%" can be typed in the file by hand.
+      - label: Part of the teaser to keep
+        name: teaserFocus
+        widget: select
+        required: false
+        i18n: duplicate
+        options:
+          - { label: Middle, value: null }
+          - { label: Top, value: "50% 0%" }
+          - { label: Upper part, value: "50% 25%" }
+          - { label: Lower part, value: "50% 75%" }
+          - { label: Bottom, value: "50% 100%" }
+      - label: Home page picture
+        name: cover
+        widget: image
+        required: false
+        i18n: duplicate
+        hint: Optional. The small picture beside the post on the home page. If empty, the teaser or the first large photo in the post is used.
+
+      # Selects, not booleans, for what most posts leave out: a boolean is always written, so every
+      # saved post would gain `cite: false`, `outline: false`… null is left out of the file by
+      # omit_empty_optional_fields (output, above).
+      - label: Citation
+        name: cite
+        widget: select
+        required: false
+        i18n: duplicate
+        options: [{ label: "No", value: null }, { label: "Show 引用本文 / Cite this post at the end", value: true }]
+      # outline: true forces the table of contents (single.html).
+      - label: Table of contents
+        name: outline
+        widget: select
+        required: false
+        i18n: duplicate
+        options: [{ label: "Automatic (3+ headings)", value: null }, { label: Always show, value: true }]
+        hint: Beside the text on a computer, a box to open on a phone.
+      # The theme loads KaTeX only when katex: true (partials/header.html), so math otherwise shows as raw $…$.
+      - label: Math (KaTeX)
+        name: katex
+        widget: boolean
+        required: false
+        default: false
+        i18n: duplicate
+        hint: Turn on if the post has $…$ or $$…$$ math. The preview shows the formulas as typed.
+      # The line "Translated from my Chinese post with AI." (single.html); set on the translated file only.
+      - label: AI translation
+        name: aiTranslated
+        widget: select
+        required: false
+        i18n: true
+        options: [{ label: "No", value: null }, { label: "Yes, say so under the title", value: true }]
+        hint: For the translated version only.
       # Front matter lastmod: single.html shows "· 更新於 <date>" when it's later than the date (and the
       # sitemap/JSON-LD use it). No default, so opening or saving a post never fills it in by itself.
       - label: Last updated
@@ -129,55 +225,13 @@ collections:
         required: false
         i18n: true
         hint: Optional. After a meaningful update, click Now; the post then shows "更新於 …" next to its date. Leave empty for small fixes.
-      - label: Description
-        name: description
-        widget: string
-        required: false
-        i18n: true
-        hint: Shown under the title on the home page, in search results and as the meta description. If empty, the start of the post is used.
       # A comma-separated string, as all existing posts have it (header.html prints it as the keywords meta tag).
       - label: Keywords
         name: keywords
         widget: string
         required: false
         i18n: true
-        hint: "Optional, for search engines (the keywords meta tag): comma-separated, e.g. Python, 碎形, 數學"
-      - label: Tags
-        label_singular: Tag
-        name: tags
-        widget: list
-        required: false
-        i18n: true
-        hint: "Reuse existing tags so posts group on /tags/: NYCU, Course Review, Wuling, Math, Computer Science, Science Class, ETH, Python… Tags are in English on both languages; copy them to the .en.md file."
-      - label: TL;DR
-        name: tldr
-        widget: text
-        required: false
-        i18n: true
-        hint: Optional one- or two-sentence summary, shown in a "tl;dr" box above the post.
-      # The theme loads KaTeX only when katex: true (partials/header.html), so math otherwise shows as raw $…$.
-      - label: Math (KaTeX)
-        name: katex
-        widget: boolean
-        required: false
-        default: false
-        i18n: duplicate
-        hint: Turn on if the post has $…$ or $$…$$ math; KaTeX is only loaded on posts with this on.
-      # outline: true forces the table of contents (single.html). A select, not a boolean: a boolean is
-      # always written, so every saved post would gain `outline: false`. "Automatic" is null, which
-      # omit_empty_optional_fields (output, above) leaves out of the file; without that option it
-      # would be written as `outline: null`.
-      - label: Table of contents
-        name: outline
-        widget: select
-        required: false
-        i18n: duplicate
-        options: [{ label: "Automatic (3+ headings)", value: null }, { label: Always show, value: true }]
-        hint: Posts get a table of contents when they have 3 or more h2/h3 headings; "Always show" adds one anyway.
-      # Default to draft so nothing goes live by accident; per-locale so an English draft can stay hidden.
-      # The default also fills in a missing key: a post with no `draft:` would be saved as a draft.
-      - { label: Draft, name: draft, widget: boolean, default: true, i18n: true }
-      - { label: Body, name: body, widget: markdown, i18n: true }
+        hint: "Optional, for search engines: comma-separated, e.g. Python, 碎形, 數學"
 
   # Single pages. about.md / about.en.md use TOML front matter (+++), which is kept on save;
   # keys not listed here (date, aliases) are kept too.

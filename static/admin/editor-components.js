@@ -13,7 +13,7 @@
     return out;
   };
   var box = function (title, body) {
-    return '<div style="border:1px dashed #999;border-radius:8px;padding:.6em .9em;font:14px/1.5 sans-serif">' +
+    return '<div class="cms-box">' +
       '<strong>' + esc(title) + '</strong>' + (body ? '<br>' + body : '') + '</div>';
   };
 
@@ -25,7 +25,6 @@
   // of editing it as a blockquote (which would escape the "["). Only on a quote's first line, like Hugo.
   var alertRe = /^(?<!^>[^\n]*\n)> ?\[!([A-Za-z]+)\]([+-]?)(?:[ \t]+([^\n]*?))?[ \t]*((?:\n>[^\n]*)*)$/m;
   var alertTypes = { NOTE: 'Note', TIP: 'Tip', IMPORTANT: 'Important', WARNING: 'Warning', CAUTION: 'Caution' };
-  var alertColors = { NOTE: '#0782bf', TIP: '#00796b', IMPORTANT: '#8250df', WARNING: '#9a6700', CAUTION: '#cf222e' };
   var parseAlert = function (m) {
     return {
       type: m[1].toUpperCase(),
@@ -114,11 +113,10 @@
       toPreview: function (v) {
         var imgs = (v.images || []).filter(function (i) { return i && i.src; });
         if (!imgs.length) return box('Gallery', 'no images yet');
-        return '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:1.5em 0">' + imgs.map(function (i) {
-          return '<figure style="display:block;flex:1 1 160px;margin:0"><img src="' + esc(i.src) + '" alt="' + esc(i.alt || i.title) + '"' +
-            ' style="display:block;width:100%;height:160px;max-height:none;object-fit:cover;border-radius:6px">' +
-            (i.title ? '<figcaption style="display:block"><h4>' + esc(i.title) + '</h4></figcaption>' : '') + '</figure>';
-        }).join('') + (v.caption ? '<figcaption style="display:block;flex-basis:100%"><h4>' + esc(v.caption) + '</h4></figcaption>' : '') + '</div>';
+        return '<figure class="gallery">' + imgs.map(function (i) {
+          return '<figure><img src="' + esc(i.src) + '" alt="' + esc(i.alt || i.title) + '">' +
+            (i.title ? '<figcaption><h4>' + esc(i.title) + '</h4></figcaption>' : '') + '</figure>';
+        }).join('') + (v.caption ? '<figcaption><h4>' + esc(v.caption) + '</h4></figcaption>' : '') + '</figure>';
       },
     },
     {
@@ -158,16 +156,11 @@
       },
       toPreview: function (v) {
         if (!v.before || !v.after) return box('Before / after', 'needs two images');
-        var pos = (v.start === undefined || v.start === null || v.start === '' ? 50 : Number(v.start)) + '%';
-        var label = function (text, side) {
-          return '<span style="position:absolute;top:.6rem;' + side + ':.6rem;padding:.1em .5em;border-radius:4px;' +
-            'background:rgba(0,0,0,.55);color:#fff;font:12px/1.6 monospace">' + esc(text) + '</span>';
-        };
-        return '<figure style="display:table;margin:1.5em auto;max-width:100%"><div style="position:relative;overflow:hidden;border-radius:6px">' +
-          '<img src="' + esc(v.before) + '" alt="" style="display:block;max-width:100%;max-height:500px;margin:0">' +
-          '<img src="' + esc(v.after) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;max-height:none;margin:0;object-fit:cover;clip-path:inset(0 0 0 ' + pos + ')">' +
-          '<div style="position:absolute;top:0;bottom:0;left:' + pos + ';width:2px;margin-left:-1px;background:#fff"></div>' +
-          label(v.beforeLabel || '之前', 'left') + label(v.afterLabel || '之後', 'right') + '</div>' +
+        return '<figure class="compare"><div class="compare-frame">' +
+          '<img src="' + esc(v.before) + '" alt=""><div class="compare-after"><img src="' + esc(v.after) + '" alt=""></div>' +
+          '<span class="compare-label compare-label-before">' + esc(v.beforeLabel || '之前') + '</span>' +
+          '<span class="compare-label compare-label-after">' + esc(v.afterLabel || '之後') + '</span>' +
+          '<span class="compare-handle"></span></div>' +
           (v.caption ? '<figcaption><h4>' + esc(v.caption) + '</h4></figcaption>' : '') + '</figure>';
       },
     },
@@ -208,10 +201,9 @@
       },
       toPreview: function (v) {
         var target = v.page ? '/posts/' + v.page.replace(/^\/?(posts\/)?|\/$/g, '') + '/' : v.url;
-        return '<div style="margin:1.2em 0;padding:.7em 1em;border:1px solid rgba(0,0,0,.12);border-left:3px solid #00796b;border-radius:6px">' +
-          '<div style="font:700 15px/1.5 monospace">' + esc(v.title || (v.page ? '(title of ' + v.page + ')' : '(no title)')) + '</div>' +
-          (v.description ? '<div style="font-size:14px;color:#777">' + esc(v.description) + '</div>' : '') +
-          '<div style="font:12px/1.5 monospace;color:grey">→ ' + esc(target || '(no post or URL yet)') + '</div></div>';
+        return '<div class="linkcard"><a class="linkcard-title">' + esc(v.title || (v.page ? '(title of ' + v.page + ')' : '(no title)')) + '</a>' +
+          (v.description ? '<p class="linkcard-desc">' + esc(v.description) + '</p>' : '') +
+          '<p class="linkcard-meta">' + esc(target || '(no post or URL yet)') + '</p></div>';
       },
     },
     {
@@ -261,17 +253,17 @@
         return '{{< cite "' + (v.keys || '') + '"' + (v.loc ? ' "' + v.loc + '"' : '') + ' >}}';
       },
       toPreview: function (v) {
-        return '<span style="color:#00796B">[' + esc(v.keys) + (v.loc ? ', ' + esc(v.loc) : '') + ']</span>';
+        return '<span class="cite">[' + esc(v.keys) + (v.loc ? ', ' + esc(v.loc) : '') + ']</span>';
       },
     },
     {
       // Theme shortcode (layouts/shortcodes/footnote.html): text{{< footnote >}}the note{{< /footnote >}},
-      // numbered automatically and listed at the end of the post. One line of inline Markdown.
+      // numbered automatically, shown beside the text (notes.js) and listed at the end of the post. One line of inline Markdown.
       id: 'footnote',
       label: 'Footnote',
       icon: 'superscript',
       fields: [
-        { name: 'text', label: 'Footnote text', widget: 'string', hint: 'Inline Markdown (bold, links, cite) is fine' },
+        { name: 'text', label: 'Footnote text', widget: 'string', hint: 'Shown beside the text on a computer, and on tap on a phone. Inline Markdown (bold, links, cite) is fine' },
         { name: 'raw', widget: 'hidden', required: false },
       ],
       pattern: footnoteRe,
@@ -281,7 +273,7 @@
         return '{{< footnote >}}' + (v.text || '') + '{{< /footnote >}}';
       },
       toPreview: function (v) {
-        return '<sup title="' + esc(v.text) + '" style="color:#00796B;font-family:monospace">[note]</sup>';
+        return '<sup><a class="footnote-ref" title="' + esc(v.text) + '">*</a></sup>';
       },
     },
     {
@@ -315,8 +307,8 @@
       },
       toPreview: function (v) {
         var head = { tip: '🔎 Tip', warning: '⚠️ Warning', alert: '🚨 Alert', custom: (v.emoji || '') + ' ' + (v.title || '') }[v.type];
-        return '<div style="background:dodgerblue;color:#fff;padding:1em;border-radius:4px">' +
-          (head ? '<u>' + esc(head) + '</u><br>' : '💡 ') + esc(v.text) + '</div>';
+        return '<div class="callout' + (v.type ? ' callout-' + esc(v.type) : '') + '"><div class="callout-inner">' +
+          (head ? '<u>' + esc(head) + '</u><br>' : '💡 ') + esc(v.text) + '</div></div>';
       },
     },
     {
@@ -360,13 +352,13 @@
         var lines = content ? content.split('\n').map(function (l) { return l ? '> ' + l : '>'; }) : [];
         return ['> [!' + type + ']' + fold + (title ? ' ' + title : '')].concat(lines).join('\n');
       },
+      // The boxes below use the site's own classes, so the preview's stylesheets draw them
       toPreview: function (v) {
         var type = String(v.type || 'NOTE').toUpperCase();
-        var color = alertColors[type] || alertColors.NOTE;
-        return '<div style="border-left:3px solid ' + color + ';background:' + color + '12;border-radius:0 6px 6px 0;padding:.7em 1em;margin:1.2em 0">' +
-          '<div style="color:' + color + ';font:700 14px/1.5 monospace">' + (v.fold ? (v.fold === '+' ? '▾ ' : '▸ ') : '') +
-          esc(v.title || alertTypes[type] || type) + '</div>' +
-          '<div style="white-space:pre-wrap;margin-top:.35em">' + esc(v.content) + '</div></div>';
+        var known = alertTypes[type];
+        return '<div class="alert alert-' + (known ? type.toLowerCase() : 'note') + '"><p class="alert-title">' +
+          (v.fold ? (v.fold === '+' ? '▾ ' : '▸ ') : '') + esc(v.title || known || type) + '</p>' +
+          '<p class="cms-lines">' + esc(v.content) + '</p></div>';
       },
     },
     {
@@ -393,7 +385,7 @@
         var id = String(v.id || '');
         var u = id.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{6,})/);
         if (u) id = u[1];
-        return id ? '<iframe width="560" height="315" style="max-width:100%;border:0" allowfullscreen ' +
+        return id ? '<iframe class="cms-video" allowfullscreen ' +
           'src="https://www.youtube-nocookie.com/embed/' + esc(id) + (v.start ? '?start=' + Number(v.start) : '') + '"></iframe>' : box('YouTube', 'no video yet');
       },
     },
@@ -452,7 +444,7 @@
       },
       toPreview: function (v) {
         return '<details' + (v.open ? ' open' : '') + '><summary>' + esc(v.summary) + '</summary>' +
-          '<div style="white-space:pre-wrap">' + esc(v.content) + '</div></details>';
+          '<div class="cms-lines">' + esc(v.content) + '</div></details>';
       },
     },
     {
@@ -471,7 +463,7 @@
           (v.code || '') + '\n{{< /highlight >}}';
       },
       toPreview: function (v) {
-        return '<pre style="background:#f6f8fa;padding:1em;border-radius:8px;overflow:auto"><code>' + esc(v.code) + '</code></pre>';
+        return '<div class="highlight"><pre><code>' + esc(v.code) + '</code></pre></div>';
       },
     },
   ];
