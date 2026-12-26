@@ -1,8 +1,9 @@
-# The picture a post shows in the home list (look "photo"): file name of the post -> image.
-# A post that isn't listed is a plain text row.
-eth-cg24-final-project = "/image/eth-cg24-final-project/final.webp"
-eth = "/image/lake-tram.jpeg"
+# The picture of a post in the home list, where it isn't the post's first photograph (partials/cover.html):
+# file name of the post -> image, or false for none.
 eth-tutorial = "/image/IMG_8053.jpeg"
-2019-SITCON-camp = "/image/sitcon3.jpg"
 barnsley-fern = "/image/barnsley-fern.png"
 sierpinski-triangle = "/image/Sierpinskitriangle.png"
+proof-of-second-derivative-test = "/image/second-fig2.jpg"
+weec-flappy-bird = "/image/paint_cursor_wrong.png"
+from-hexo-to-hugo = "/image/archie-dark.png"
+2019-SITCON-camp = false

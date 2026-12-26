@@ -1,28 +1,21 @@
-/* The look of the site (config.toml: params.look, on <html data-look>), loaded after main.css and dark.css.
-   Shared by all looks, one of each thing:
+/* The look of the site, loaded after main.css and dark.css. One of each thing:
    - one type family: Charter with Noto Serif TC, small print included; monospace is for code only
    - two inks: --ink for what one reads, --muted for what surrounds it
    - one accent, for links; one rule, a 1px hairline
    - the language switch is a single link among the tools, apart from the menu
-   Each look adds one thing of its own (end of the file):
-   - bear: the author says hello, with the bear of the site icon
-   - photo: the author's pictures, large
-   - mark: the Markdown "#", for titles, sections and tags
-   */
+   The colour and the character come from the author's own pictures, on the home page and in posts. */
 :root {
   --page: #fff;
   --ink: #1f2328;
   --line: #e4e7ea;
   --wash: #f6f7f8;
   --muted: #69717a;
-  --accent: #00796b;
+  --accent: #1d5f8a;
   --maincolor: var(--accent);
   --bordercl: var(--line);
   --hovercolor: transparent;
   --ui: var(--frame);
 }
-:root[data-look="bear"] { --accent: #8f5a2b; }
-:root[data-look="photo"] { --accent: #1d5f8a; }
 /* The dark values twice: by the system, and by hand */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-choice="light"]) {
@@ -31,10 +24,8 @@
     --line: #3a3c40;
     --wash: #292a2d;
     --muted: #9aa0a6;
-    --accent: #80cbc4;
+    --accent: #8fc3e6;
   }
-  :root[data-look="bear"]:not([data-theme-choice="light"]) { --accent: #dba877; }
-  :root[data-look="photo"]:not([data-theme-choice="light"]) { --accent: #8fc3e6; }
 }
 :root[data-theme-choice="dark"] {
   --page: #202124;
@@ -42,10 +33,8 @@
   --line: #3a3c40;
   --wash: #292a2d;
   --muted: #9aa0a6;
-  --accent: #80cbc4;
+  --accent: #8fc3e6;
 }
-:root[data-look="bear"][data-theme-choice="dark"] { --accent: #dba877; }
-:root[data-look="photo"][data-theme-choice="dark"] { --accent: #8fc3e6; }
 html, body, h1, h2, h3, h4, h5, h6 { color: var(--ink); }
 ::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; }
 
@@ -168,7 +157,7 @@ time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-num
 .posts > li:target { background: none; }
 .posts > li:target > a { color: var(--accent); }
 /* the other language's name goes before the date, so the dates line up */
-.item-meta, .posts .meta { display: flex; align-items: baseline; }
+.item-meta, .posts .meta { display: flex; align-items: baseline; gap: 0; }
 .lang-label, .item-meta > .lang-label { order: -1; margin: 0; }
 .lang-label::before { content: none; }
 .lang-label::after { content: '·'; margin: 0 0.35em; }
@@ -258,113 +247,37 @@ footer .footer-meta { font-size: 0.875rem; }
   header .main { font-size: 18px; }
   header .tools { gap: 10px; }
 }
-@media screen and (max-width: 560px) {
-  /* the date goes under the title; in the archive it stays beside it */
-  .list-item { grid-template-columns: minmax(0, 1fr); }
-  .list-item .description { grid-row: 2; }
-  .list-item .item-meta { margin-top: 0.2em; }
-}
 
-/* ── bear ── */
-.bear { overflow: visible; }
-.bear-fill { fill: var(--page); }
-.bear-shut { display: none; }
-/* It sleeps in the dark */
-:root[data-theme-choice="dark"] .bear-shut { display: inline; }
-:root[data-theme-choice="dark"] .bear-open { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme-choice="light"]) .bear-shut { display: inline; }
-  :root:not([data-theme-choice="light"]) .bear-open { display: none; }
-}
-header .bear-head {
-  width: 1.35em;
-  height: auto;
-  margin-right: 0.45em;
-  vertical-align: -0.2em;
-}
-.hello {
-  display: grid;
-  grid-template-columns: 88px 1fr;
-  gap: 1.9em;
-  align-items: center;
-  margin: 1.6em 0 2.6em;
-}
-.hello .bear-camera { width: 100%; height: auto; }
-.hello p { margin: 0; font-family: var(--serif); font-size: 1.25rem; line-height: 1.8; }
-.hello p:lang(en) { line-height: 1.6; }
-.list-heading { margin: 0 0 0.6em; font-size: 0.9375rem; font-weight: 400; color: var(--muted); }
-.end-mark { margin: 2.6em 0 1.6em; text-align: center; line-height: 0; }
-.end-mark .bear-head { width: 34px; height: auto; }
-/* An index rather than a feed: titles and dates */
-[data-look="bear"] .list-item { grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding: 0.42em 0; }
-[data-look="bear"] .list-item h2.title { font-size: 1.0625rem; font-weight: 400; line-height: 1.55; }
-[data-look="bear"] .list-item .description { display: none; }
-[data-look="bear"] .list-item .item-meta { margin: 0; }
-@media screen and (max-width: 768px) {
-  .hello { grid-template-columns: 1fr; gap: 14px; margin: 1.2em 0 2.2em; }
-  .hello .bear-camera { width: 74px; }
-  .hello p { font-size: 17px; line-height: 1.75; }
-  [data-look="bear"] .list-item { column-gap: 1.1em; }
-  [data-look="bear"] .list-item h2.title { font-size: 16.5px; }
-}
-
-/* ── photo ── */
-[data-look="photo"] .list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 148px; column-gap: 1.6em; align-items: start; }
-[data-look="photo"] .list-item { grid-template-columns: minmax(0, 1fr); margin-bottom: 2em; }
-[data-look="photo"] .list-item h2.title { font-size: 1.25rem; }
-[data-look="photo"] .list-item .description { grid-row: 2; grid-column: 1; margin-top: 0.2em; }
-[data-look="photo"] .list-item .item-meta { grid-row: 3; grid-column: 1; margin-top: 0.3em; }
+/* Home list: the newest post with its picture across the column, the others with a small one; a post
+   without a picture is a line of text, its date at the end */
+.list-item { margin-bottom: 1.1em; }
+.list-item:has(.description) { margin-bottom: 1.5em; }
+.list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 148px; column-gap: 1.6em; align-items: start; margin: 2em 0; }
+.list-item:has(.cover) h2.title { font-size: 1.25rem; }
+.list-item:has(.cover) .description { grid-row: 2; grid-column: 1; margin-top: 0.2em; }
+.list-item:has(.cover) .item-meta { grid-row: 3; grid-column: 1; margin-top: 0.3em; }
+.list-item .description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .cover { grid-column: 2; grid-row: 1 / span 4; line-height: 0; }
-.cover img { width: 100%; height: auto; border-radius: 3px; }
-[data-look="photo"] .list-item:has(.cover-large) { display: block; margin-bottom: 2.8em; }
-.cover-large { display: block; margin-bottom: 1.1em; }
-[data-look="photo"] .list-item:has(.cover-large) h2.title { font-size: 1.5rem; line-height: 1.4; }
-[data-look="photo"] .site-description p { margin-bottom: 1.4em; }
-/* Pictures break out of the text column; edge to edge on phones */
+.cover img { width: 100%; height: auto; border-radius: 3px; outline: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); outline-offset: -1px; }
+.list-item:not(.lead) .cover img { aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+.list-item.lead { display: flex; flex-direction: column; align-items: stretch; margin: 0 0 2.6em; }
+.list-item.lead .item-meta { order: 1; }
+.list-item.lead .cover { display: block; margin-bottom: 1.1em; }
+.list-item.lead h2.title { font-size: 1.5rem; line-height: 1.4; }
+.site-description p { margin-bottom: 1.4em; }
 @media screen and (max-width: 768px) {
-  [data-look="photo"] .list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
-  [data-look="photo"] .list-item h2.title { font-size: 18px; }
+  .list-item h2.title { font-size: 17px; }
+  .list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
+  .list-item:has(.cover) h2.title { font-size: 18px; }
+  .list-item.lead h2.title { font-size: 21px; }
   /* photographs edge to edge */
-  [data-look="photo"] .body > figure:has(> img.photo) {
+  .list-item.lead .cover { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
+  .list-item.lead .cover img { border-radius: 0; }
+  .body > figure:has(> img.photo) {
     display: block;
     max-width: none;
     margin: 1.7em calc(-1 * var(--gutter));
   }
-  [data-look="photo"] .body > figure > img.photo { width: 100%; max-width: none; max-height: none; border-radius: 0; }
-  [data-look="photo"] .body > figure:has(> img.photo) figcaption { display: block; margin: 0.5em var(--gutter) 0; }
-  .cover-large { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
-  .cover-large img { border-radius: 0; }
-  [data-look="photo"] .list-item:has(.cover-large) h2.title { font-size: 21px; }
-}
-
-/* ── mark ── */
-[data-look="mark"] :is(h1, h2, h3, h4)::before {
-  display: inline-block; /* no automatic space before a Chinese title */
-  margin-right: 0.4em;
-  font-family: var(--frame);
-  font-size: 1em;
-  font-weight: 400;
-  color: var(--accent);
-}
-[data-look="mark"] :is(h1, .list-item h2):not(.visually-hidden)::before { content: '#'; content: '#' / ''; }
-[data-look="mark"] .body h2::before { content: '##'; content: '##' / ''; }
-[data-look="mark"] .body h3::before { content: '###'; content: '###' / ''; }
-[data-look="mark"] .body h4:not(figcaption h4)::before { content: '####'; content: '####' / ''; }
-[data-look="mark"] .list-item .item-meta { display: flex; flex-wrap: wrap; column-gap: 0.9em; }
-[data-look="mark"] .list-item .item-meta > .lang-label { margin-right: -0.9em; }
-[data-look="mark"] .list-item .pills { display: flex; flex-wrap: wrap; column-gap: 0.7em; }
-[data-look="mark"] .list-item .pills li { margin: 0; }
-[data-look="mark"] .list-item { grid-template-columns: minmax(0, 1fr); margin-bottom: 1.9em; }
-[data-look="mark"] .list-item h2.title { font-size: 1.25rem; }
-[data-look="mark"] .list-item .description { grid-row: auto; color: var(--ink); }
-[data-look="mark"] .list-item .item-meta { white-space: normal; margin-top: 0.15em; }
-[data-look="mark"] .pills a::before,
-[data-look="mark"] .post-tags a::before { display: inline-block; content: '#'; margin-right: 0.08em; }
-[data-look="mark"] .pills a { font-size: inherit; }
-[data-look="mark"] header .main a,
-[data-look="mark"] .lang-switch { border-bottom: 2px solid var(--accent); }
-[data-look="mark"] .body :is(p, li, td, dd, blockquote, figcaption) a:not(.heading-anchor, .footnote-ref, .footnote-backref, .ref-backref, .linkcard-title, .cite a),
-[data-look="mark"] .translations a { border-bottom: 2px solid var(--accent); color: inherit; }
-@media (min-width: 840px) {
-  [data-look="mark"] :is(h1, h2, h3, h4)::before { top: 0; margin-right: 0.5em; }
+  .body > figure > img.photo { width: 100%; max-width: none; max-height: none; border-radius: 0; }
+  .body > figure:has(> img.photo) figcaption { display: block; margin: 0.5em var(--gutter) 0; }
 }

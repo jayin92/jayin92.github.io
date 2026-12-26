@@ -131,7 +131,7 @@
 	</script>
 	<noscript><link id="dark-css" rel="stylesheet" type="text/css" href="{{ $darkCSS }}" {{ if eq .Site.Params.mode "auto" }}media="(prefers-color-scheme: dark)"{{ end }}></noscript>
 	{{ end }}
-	<link rel="stylesheet" type="text/css" href="{{ partial "asset-url.html" "css/looks.css" }}">
+	<link rel="stylesheet" type="text/css" href="{{ partial "asset-url.html" "css/look.css" }}">
 	{{- if isset .Site.Params "customcss" }}
 		{{ range .Site.Params.customCSS }}
 		<link rel="stylesheet" type="text/css" href="{{ . | relURL }}">

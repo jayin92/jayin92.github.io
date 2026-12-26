@@ -43,7 +43,6 @@ weight = 2
 
 
 [params]
-	look="bear" # css/looks.css: "bear", "photo" or "mark"
 	mode="auto" # color-mode → light,dark or auto
 	useCDN=false # don't use CDNs for fonts and icons, instead serve them locally.
 	subtitle = "A Blog about My Random Thoughts"

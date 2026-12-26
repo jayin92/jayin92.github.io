@@ -1,10 +1,27 @@
-{{- /* A post's picture for the home list (data/covers.toml). Args: page, large (the first post of the list) */ -}}
-{{- $src := index site.Data.covers .page.File.TranslationBaseName -}}
+{{- /* A post's picture in the home list. Args: page, large (the newest post, across the whole column).
+       Which one, first match: the post's front matter `cover: /image/...`, data/covers.toml, the first photograph in the
+       post (a local JPEG or WebP at least 1000px wide). None of these, or `false` in covers.toml:
+       the post is a line of text. */ -}}
+{{- $page := .page -}}
+{{- $src := $page.Params.cover -}}
+{{- if not $src }}{{ range $page.Translations }}{{ with .Params.cover }}{{ $src = . }}{{ end }}{{ end }}{{ end -}}
+{{- $key := $page.File.TranslationBaseName -}}
+{{- if and (not $src) (isset site.Data.covers $key) -}}
+  {{- $src = index site.Data.covers $key -}}
+{{- else if not $src -}}
+  {{- range findRESubmatch `(/image/[^"'\s)<>]+\.(?i:jpe?g|webp))` $page.RawContent -}}
+    {{- if not $src }}{{ $path := index . 1 }}{{ with resources.Get (strings.TrimPrefix "/" $path) }}{{ if ge .Width 1000 }}{{ $src = $path }}{{ end }}{{ end }}{{ end -}}
+  {{- end -}}
+{{- end -}}
 {{- with $src }}{{ with resources.Get (strings.TrimPrefix "/" .) -}}
   {{- $img := . -}}
   {{- if eq .MediaType.Type "image/jpeg" }}{{ $img = .Filter images.AutoOrient }}{{ end -}}
   {{- $drawing := eq .MediaType.Type "image/png" -}}
-  {{- $size := cond $.large "1360x680" "400x300" -}}
-  {{- $img = $img.Fill (printf "%s %s webp q82 %s" $size (cond $drawing "Top" "Center") (cond $drawing "drawing" "photo")) }}
-  <a class="cover{{ if $.large }} cover-large{{ end }}" href="{{ $.page.RelPermalink }}" tabindex="-1" aria-hidden="true"><img src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt=""{{ if not $.large }} loading="lazy"{{ end }} decoding="async"></a>
+  {{- if and $drawing (not $.large) -}}
+    {{- /* drawings whole, on white (look.css) */ -}}
+    {{- $img = $img.Fit "400x300 webp q90 drawing" -}}
+  {{- else -}}
+    {{- $img = $img.Fill (printf "%s Center webp q82 photo" (cond $.large "1360x680" "400x300")) -}}
+  {{- end }}
+  <a class="cover" href="{{ $page.RelPermalink }}" tabindex="-1" aria-hidden="true"><img src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt=""{{ if $.large }} fetchpriority="high"{{ else }} loading="lazy"{{ end }} decoding="async"></a>
 {{- end }}{{ end -}}

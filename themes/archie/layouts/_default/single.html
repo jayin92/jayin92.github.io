@@ -50,10 +50,6 @@
 		<script defer src="{{ partial "asset-url.html" "js/compare.js" }}"></script>
 		{{- end }}
 
-		{{- if and (eq .Site.Params.look "bear") (ne .Type "page") }}
-		<div class="end-mark">{{ partial "bear.html" "head" }}</div>
-		{{- end }}
-
 		<div class="post-tags">
 			{{ if ne .Type "page" }}
 			{{ if gt .Params.tags 0 }}

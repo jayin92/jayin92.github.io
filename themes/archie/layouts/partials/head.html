@@ -1,6 +1,6 @@
 <header>
   <div class="main">
-    <a href="{{ "" | absLangURL }}">{{ if eq .Site.Params.look "bear" }}{{ partial "bear.html" "head" }}{{ end }}{{ .Site.Title }}</a>
+    <a href="{{ "" | absLangURL }}">{{ .Site.Title }}</a>
   </div>
   <nav aria-label="Main navigation">
     {{- /* aria-current: "page" on the entry for this very page (menu URLs have no trailing slash), "true" on
