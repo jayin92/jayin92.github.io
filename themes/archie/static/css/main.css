@@ -458,7 +458,7 @@ section.body[lang] {
   scroll-margin-top: 6rem;
 }
 .posts > li:target {
-  background-color: rgba(0, 121, 107, 0.12);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
   border-radius: 4px;
 }
 
@@ -1147,13 +1147,13 @@ html:has(dialog.lightbox[open]) {
     max-height: calc(100vh - 4rem);
     overflow-y: auto;
     padding-right: 0.5em;
-    /* Thin scrollbar in the theme colour (--maincolor #00796B), solid on hover.
+    /* Thin scrollbar in the theme colour (--accent), solid on hover.
        Standard properties: Chrome 121+, Firefox, Safari 18.2+. */
     scrollbar-width: thin;
-    scrollbar-color: rgba(0, 121, 107, 0.45) transparent;
+    scrollbar-color: color-mix(in srgb, var(--accent) 45%, transparent) transparent;
   }
   .toc details:hover {
-    scrollbar-color: rgba(0, 121, 107, 0.9) transparent;
+    scrollbar-color: color-mix(in srgb, var(--accent) 90%, transparent) transparent;
   }
   /* Older Safari only understands the -webkit- pseudo-elements */
   .toc details::-webkit-scrollbar {
@@ -1163,11 +1163,11 @@ html:has(dialog.lightbox[open]) {
     background: transparent;
   }
   .toc details::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 121, 107, 0.45);
+    background-color: color-mix(in srgb, var(--accent) 45%, transparent);
     border-radius: 3px;
   }
   .toc details:hover::-webkit-scrollbar-thumb {
-    background-color: rgba(0, 121, 107, 0.9);
+    background-color: color-mix(in srgb, var(--accent) 90%, transparent);
   }
   .toc summary {
     list-style: none;
@@ -1311,7 +1311,7 @@ a.ref-backref {
 .references li:target,
 .cite a:target,
 sup:target a {
-  background-color: rgba(0, 121, 107, 0.12);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* Hover preview of a footnote or reference (static/js/notes.js) */
