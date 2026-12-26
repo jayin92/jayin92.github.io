@@ -169,6 +169,12 @@ weight = 4
   # HTML (cite, figure…) still work inside another shortcode's Markdown body, e.g. details.
   [markup.goldmark.renderer]
     unsafe = true
+  # Math goes to KaTeX untouched: otherwise Markdown reads _ inside $…$ as emphasis and ' as a quote
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [["$$", "$$"]]
+      inline = [["$", "$"]]
   [markup.goldmark.parser]
     wrapStandAloneImageWithinParagraph = false
   [markup.goldmark.renderHooks.image]

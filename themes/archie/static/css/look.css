@@ -167,6 +167,8 @@ time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-num
 .lang-label::before { content: none; }
 .lang-label::after { content: '·'; margin: 0 0.35em; }
 article .title .lang-label { margin-left: 0.35em; }
+.post-nav .lang-label { margin-left: 0.5em; }
+.post-nav .lang-label::after { content: none; }
 .draft-label, .item-meta .draft-label { margin: 0 0 0 0.35em; padding: 0; background: none; color: var(--muted); font: inherit; text-transform: lowercase; }
 
 /* Tags: words, not capsules */
@@ -287,7 +289,5 @@ footer .footer-meta { font-size: 0.875rem; }
   .body > figure:has(> img.photo) figcaption { display: block; margin: 0.5em var(--gutter) 0; }
 }
 
-/* A formula can't break or stretch: on a narrow column, justifying the line around it tears the text apart */
-@media (max-width: 700px) {
-  .body :is(p, li):has(.katex) { text-align: start; }
-}
+/* A formula can't break or stretch: justifying the line around it tears the text apart */
+.body :is(p, li):has(.katex) { text-align: start; }

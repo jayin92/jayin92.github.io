@@ -1,0 +1,3 @@
+{{- /* Math ($…$, $$…$$) as written, HTML-escaped; KaTeX renders it in the browser (header.html) */ -}}
+{{- if eq .Type "block" -}}<p>$${{ .Inner }}$$</p>
+{{ else -}}${{ .Inner }}${{ end -}}

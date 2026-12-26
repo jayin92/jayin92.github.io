@@ -27,7 +27,7 @@ $D(x, y)$ is called the **Discriminant** or **Hessian** of $f$.
 
 ## Proof of Second (Partial) Derivative Test
 
-Let $\vec{u} = \<u_{1}, u_{2}\>$ be **any** unit vector in $\mathbb{R}^{2}$. Let $\delta$ be a positive number such that $f, f_{x}, f_{y}, f_{xx}, f_{yy}, f_{xy}, f_{yx}$ are all continuous in $U_{\delta}(a, b)$. 
+Let $\vec{u} = <u_{1}, u_{2}>$ be **any** unit vector in $\mathbb{R}^{2}$. Let $\delta$ be a positive number such that $f, f_{x}, f_{y}, f_{xx}, f_{yy}, f_{xy}, f_{yx}$ are all continuous in $U_{\delta}(a, b)$. 
 
 {{<figure src="/image/second-fig1.jpg" title="Graph of $U_{\delta}(a, b)$, $\phi_{\vec{u}}(\delta)$ and $\phi_{\vec{u}}(-\delta)$">}}
 
@@ -66,8 +66,8 @@ So if the discriminant of $Q$, $-4D(a, b) < 0$, it indicates $Q$ have no root. T
 In conclusion, we have
 
 1. Suppose $D(a, b) > 0$ and $f_{xx}(a, b) > 0$. Then one has $\phi''_{\vec{u}}(0) > 0$ for all $\vec{u}$. Therefore, f(a, b) is a **local minimum**.
-2. Suppose $D(a, b) > 0$ and $f_{xx}(a, b) \< 0$. Then one has $\phi''_{\vec{u}}(0) \< 0$ for all $\vec{u}$. Therefore, f(a, b) is a **local maximum**.
-3. Suppose $D(a, b) \< 0$. Then one has $$\phi^{\prime\prime}_{\vec{u}}(0) > 0$$ for some $\vec{u}$ and has $\phi^{\prime\prime}_{\vec{u}}(0) \< 0$ for some $\vec{u}$. Therefore, $(a, b)$ **is saddle point** of $f$.
+2. Suppose $D(a, b) > 0$ and $f_{xx}(a, b) < 0$. Then one has $\phi''_{\vec{u}}(0) < 0$ for all $\vec{u}$. Therefore, f(a, b) is a **local maximum**.
+3. Suppose $D(a, b) < 0$. Then one has $$\phi^{\prime\prime}_{\vec{u}}(0) > 0$$ for some $\vec{u}$ and has $\phi^{\prime\prime}_{\vec{u}}(0) < 0$ for some $\vec{u}$. Therefore, $(a, b)$ **is saddle point** of $f$.
 
 {{<figure src="/image/second-fig2.jpg">}}
 
