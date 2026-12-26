@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-27（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-27（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新清單，今天從週五清單裡挑還沒講過的三篇，剛好串成一條線：「已知的東西就別讓模型猜」。WorldGPT 用可執行的 3D 世界提供確定的幾何對應給影片模型當記憶；SIFT-4D 用驗證集回饋決定要多信任真實影片的 pseudo-label；Virtual Hand 則乾脆在測試時重畫手臂，讓 VLA 以為每次都是同一種抓法。新聞方面，Epoch 量了「筆電上的開放模型落後 frontier 多久」，HN 也在吵大家都在做軟體、卻沒人在用別人的軟體。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. WorldGPT（合肥工業大學 × 南京信息工程大學 × NTU × NUS × 同濟 等）：先建好世界再拍片，幾何對應直接拿來當外觀記憶</h3>
+<p><a href="https://arxiv.org/abs/2612.41293">arXiv:2612.41293</a>｜cs.CV｜合肥工業大學、南京信息工程大學、Nanyang Technological University、Moxin Technology、National University of Singapore、同濟大學</p>
+<p><b>問題</b>：「先用程式建一個 3D 世界（Blender scene program），再用影片擴散模型把白模渲染成真實畫面」這條路越來越可行，但有兩個問題。第一是 input fidelity：招牌上的字、手指的姿勢在白模裡寫得清清楚楚，生成後卻常常變樣，因為這些小區域在全畫面平均的 loss 裡幾乎沒有份量。第二是 revisit consistency：鏡頭離開某個表面再轉回來，或換一條軌跡看同一個地方，紋理就變了。現有的記憶方法多半靠「從生成畫面估計幾何」來找對應，估錯就對錯位置。</p>
+<p><b>方法</b>：作者的關鍵觀察是，既然世界是程式建的，幾何、相機和每個表面的 ID 都是已知的，不必估。具體做法：（1）資料：24,030 筆，包括 5,110 段文字場景、10,000 段從 EgoDex 挑出的真實手部影片、8,920 組「同一個世界、兩條相機軌跡」的配對；全部 81 幀、16 fps、576×320，附每幀的文字/手部 mask。（2）Region-aware flow matching：在全域 velocity 誤差之外，另外算 mask 區域內的平均誤差，以 λ=2 加權合併。（3）Geometry-addressed appearance memory：目標幀的每個像素用深度反投影到世界座標；靜態表面直接用該點，動態表面用所在三角形的重心座標找到它在來源幀的位置，再依時間順序找最早的有效觀測（檢查畫面邊界、深度、物件 ID）。拓撲會變或三角形退化的表面直接排除。結果是一段與目標視角對齊的記憶影片加 validity mask，無效像素填白模。（4）模型：Wan2.2-Fun-A14B-Control 凍結，只訓練 self-attention 的 LoRA 和兩個 mode embedding（SELF 沒記憶、CROSS 有記憶）；記憶 token 與目標 token 共用時空位置編碼，接在 reference 和噪聲 token 之間一起做 self-attention。</p>
+<p><b>結果</b>：相對原版 Wan control 模型，手部 PCK 從 45.52 提升到 66.79，NME 從 7.57 降到 4.96；文字 exact match 從 54.68% 到 65.03%，CER 從 29.27 降到 21.85（VAE 重建本身的上限是 PCK 88.82、EM 74.03，可見還有距離）。外觀一致性方面，跨段 RGB MAE 在靜態場景從 17.40 降到 6.10、動態場景從 16.23 降到 6.17（rendered GT 本身是 3.51 和 4.97）；段內重訪的 MAE 也全面下降，不過「第一幀沒看到的區域」仍有 12.03 / 13.56，離 GT 的 8.52 / 11.56 有差。另外示範了文字編輯與物件替換、刪除、改色：改了場景程式，記憶裡被改的區域排除掉，其他地方照舊。</p>
+<p><b>限制與疑問</b>：比較對象只有原版 Wan，沒有和 WorldMem、VMem 這類記憶方法正面比，所以「已知幾何比估計幾何好多少」其實沒有被量化。評估場景都是 Blender 合成，手部的部分也只量了 2D landmark。記憶只從「最早一次觀測」取外觀，光照隨時間變化的場景怎麼辦沒有討論。最後，論文名字叫 WorldGPT，但模型本身和 GPT 沒什麼關係，名字有點大。</p>
+<p><b>為什麼值得看</b>：這篇把「程式化的 3D 世界」當成影片生成的 ground-truth 介面，這對做 3D/4D 的人很順手：如果你的 pipeline 本來就有 mesh 和相機（例如 3DGS 重建出來的場景、模擬器），同樣的 reprojection memory 可以直接搬過去，用來做 sim-to-real 的外觀增強，或讓機器人資料增強在多視角下保持一致。可以追的方向是把已知幾何換成重建出來的幾何，看一致性掉多少。</p>
+
+<h3>2. SIFT-4D（HKUST，Dan Xu）：真實影片的 pseudo-label 要用多少，讓驗證集用 RL 決定</h3>
+<p><a href="https://arxiv.org/abs/2612.40950">arXiv:2612.40950</a>｜cs.CV｜The Hong Kong University of Science and Technology</p>
+<p><b>問題</b>：feed-forward 4D 重建與追蹤模型（V-DPM、4RC、OmniX、Track4World 等）主要用合成資料訓練，到真實影片就不行。Stereo4D 這種用 foundation model 自動標出來的真實資料是補救方法，但標籤吵、冗餘，而且分布很偏：一段影片裡明明有人在動，有效軌跡卻大多落在靜態背景上。作者發現，直接把 Stereo4D 混進來訓練，dynamic point map loss 一直下降，模型卻幾乎學不到動作，預測的 3D 軌跡停在原地。</p>
+<p><b>方法</b>：模型本身從 Depth Anything 3 初始化，預測 depth 和六通道 ray map 得到世界座標點雲，再用每個時間點的 time token 透過 AdaLN 條件化一個 motion decoder，預測任意來源幀到目標時間的 3D 位移。論文的貢獻在資料怎麼用：（1）先找出 loss 的漏洞：DPM loss 可以拆成「來源幀幾何誤差」加「位移誤差」，背景點佔多數時，預測零位移只剩幾何誤差，模型就靠改善靜態幾何把 loss 壓下去。（2）因此用 GMOS-S 做移動物件分割，標記哪些軌跡落在移動區域；移動區域比例或移動軌跡比例低於 0.001 的視窗直接丟掉重抽；另外加一個直接監督 3D 位移的 loss，移動軌跡權重 κ=10。（3）用一個單隱藏層 MLP 當 policy，輸入訓練進度和五個驗證指標（Stereo4D 的全點 EPE、動態點 EPE、動態位移 EPE，加上 ADT 與 PStudio 的 EPE）相對初始值的變化，輸出一個高斯分布，取樣後取 exp 當作所有真實資料 loss 的共用權重；每 K 步固定一次，用驗證改善量當 reward，REINFORCE 加移動平均 baseline 更新。訓練用 8 張 H100，預訓練約 5 天、transfer 約 3 天。</p>
+<p><b>結果</b>：在作者自建的 Stereo4D 測試集（50 段、每段 24 幀）上，全點 EPE 0.6324，最好的對手是 Track4World 的 1.5042，降了 47.6%；動態點 EPE 從 0.9083 降到 0.4522，位移 EPE 從 OmniX 的 0.1500 降到 0.0913。WorldTrack 四個子集的 macro average EPE 0.1779，對 V-DPM 的 0.2023 好 12.1%。靜態場景沒有退化：DTU Overall distance 1.604 mm，比 DA3 的 1.783 好；DyCheck 的相機 pose Recall@3° 77.78，比 VGGT-Ω 的 72.06 高。</p>
+<p><b>限制與疑問</b>：最亮眼的 Stereo4D 數字有個前提：SIFT-4D 用 Stereo4D 的訓練集訓練，對手大多沒有，所以 47.6% 有一大部分是 in-domain 優勢。更值得注意的是 ablation：從預訓練模型（全點 EPE 1.2194）開始，只加資料不加任何技巧就到 0.6331；加 gating 和位移 loss 後動態點 EPE 從 0.5247 降到 0.4632；再加 RL，全點 EPE 從 0.6394 變 0.6324、動態點 0.4632 變 0.4522，改善很小。標題的「RL selective transfer」貢獻其實最少，真正有用的是發現 loss 漏洞後加的位移監督。作者自己也承認 controller 只調一個全域權重，沒有做到 sample 級別。</p>
+<p><b>為什麼值得看</b>：如果你在用 pseudo-label 訓練幾何或追蹤模型，第三節的 loss 分解很值得帶走：當監督訊號是「位置 = 幾何 + 位移」這種相加結構，又有大量靜態樣本時，模型很容易學會零位移。這個問題在 scene flow、動態 3DGS 的 feed-forward 版本都可能出現。驗證集驅動的 loss 權重也可以拿到 VLA 的資料配比上試試。</p>
+
+<h3>3. Virtual Hand（西交利物浦大學 × UNSW 等）：VLA 學到的是「瞄準夾爪」，不是「瞄準零件」，那就重畫夾爪</h3>
+<p><a href="https://arxiv.org/abs/2612.40013">arXiv:2612.40013</a>｜cs.RO｜Xi’an Jiaotong-Liverpool University、University of New South Wales</p>
+<p><b>問題</b>：用模擬器的 scripted expert 產生大量插件示範，再 fine-tune π0.5 做精密插入（2.5 mm 徑向間隙），到真機會碰到兩個 gap。一是外觀差異：用隨機化光線與顏色訓練的 π0.5 看真實相機影像，兩個任務共 40 次只成功 7 次。二是夾持偏差：示範永遠用同一個 nominal grasp，但真實抓取每次都會偏一點，長零件會把偏差放大，pin 傾斜 1° 尖端就偏 3.2 mm，已經超過間隙。直覺的修正是把夾爪轉回去讓零件對正，但這在模擬裡也全部失敗。</p>
+<p><b>方法</b>：作者先在模擬中證明了一件事：只看過單一抓法的影像策略，瞄準的是夾爪而不是零件，即使 twin 把零件畫在真實位置，策略也只修正一小部分偏差；把真實夾爪轉正後，策略看到一個沒見過的歪夾爪，閉環之後又把它轉回去。Virtual Hand 的做法是兩件事一起改：（1）觀測：策略不看相機影像，只看數位分身的渲染（twin-mediated observation），手臂依量到的關節畫，零件和插座依估計位姿畫。（2）抓法修正：定義 C = G_nom Ĝ⁻¹，虛擬 TCP 為 X C⁻¹，twin 把手臂畫在虛擬 TCP 的 IK 解上，看起來就像以 nominal grasp 抓著零件；策略輸出的目標再乘上 C 映回真實手臂。在估計準確時，任何剛性抓法得到的零件軌跡都一樣。估計器用 DINOv2-small 加多視角 keypoint heatmap，在渲染測試集上尖端誤差中位數低於 0.07 mm。π0.5 用 openpi 以 LoRA 訓練 30k 步，每個任務約 130k 幀。</p>
+<p><b>結果</b>：真機 Franka FR3，未擾動抓取下，π0.5 用真實影像 pin 0%、hex 35%；用估計 twin 40% / 70%；Virtual Hand 100% / 90%（合計從 17.5% 到 95%）。刻意歪抓（pin ±15°、±20°，hex ±25°）時其他條件在預試中全部失敗，Virtual Hand 成功 88.8%，pin 尖端偏差最大到 69 mm，是間隙的 25 倍以上。換成沒有大規模預訓練的 ACT，pin 未擾動 100%、擾動 87.5%。模擬中傾斜到 45° 仍有 99.8%；對照組用 ±30° 隨機抓法重訓，在 45° 只剩 34%。Ablation 顯示只做動作映射、不重畫手臂，成功率是 0%。</p>
+<p><b>限制與疑問</b>：估計誤差只在渲染上量過，真機上沒有直接量；抓法只在開始時估一次，插入時滑動不會修正；每個新零件都要 twin 模型和重訓估計器。和重訓方法的比較也只在模擬做。另外 twin 渲染加推論太慢，真機實驗的 10 Hz 時鐘全部跑在半速。這套方法本質上把問題變成「位姿估計 + 渲染」，所以適用範圍跟著估計器走。</p>
+<p><b>為什麼值得看</b>：「策略學到的是夾爪而非零件」這個 causal confusion 的診斷很乾淨，對所有用單一抓法示範訓練的 VLA 都是警訊。更一般的想法是：在測試時修改策略的輸入與輸出，讓它看到的永遠在分布內，而不是擴大訓練分布。可以接著試的是把 twin 換成 3DGS 重建的場景，或者在接觸中持續重估抓法。</p>
+
+<h2>快速瀏覽</h2>
+
+<p><b>WebsiteBench（HF 本週最高 232 upvotes）：agent 能不能只靠逛網站就重做一個？</b> 70 個由專家做的 full-stack 網站，agent 有 16 小時用瀏覽器探索，然後做出離線複製品，再用 46,916 個隱藏測試檢查頁面、視覺、多步互動和重啟後的狀態。八個 frontier 模型的總通過率只有 7.3% 到 26.1%；最好的 Claude Opus 5.5 單頁回應過 71.2%，互動流程只過 21.8%，探索過的有狀態流程有 89.7% 沒做出來。三大失敗是探索不夠、看到了卻沒實作、時間還很多就收工。<a href="https://arxiv.org/abs/2612.39766">arXiv:2612.39766</a></p>
+
+<p><b>VideoGEAR：影片生成與編輯模型守不守「指令代數」？</b> 檢查六條定律：no-op 不該改東西、重複同一編輯不該再加、undo 要回到原狀、編輯不同物件要能交換順序等。1,080 筆人工整理的題目，10 個開放模型裡沒有一個可靠，人類評分只通過 10.8%，Identity 以外的定律沒有超過 6.4%；視覺品質 0.713，操作正確率卻只有 0.252。常見失敗是編輯器第一幀就直接顯示目標狀態，跳過「改變」的過程。閉源的 Gemini Omni 1.2 Flash 在 72 題子集通過 44%。<a href="https://arxiv.org/abs/2612.41416">arXiv:2612.41416</a></p>
+
+<p><b>FORA：feed-forward 駕駛場景重建，把 Gaussian 分配給看得少的地方</b> 每像素一顆 Gaussian 會讓「常被看到的路面」佔掉預算、「只閃過一次的車邊」不夠用。FORA 在整個視窗共享前景預算，先做一次 preview 找出錯誤區，再用深度一致的重投影估計其他幀能提供多少證據，按邊際效益選額外 primitive。接到四個 feed-forward 模型上，在 202 個 Waymo 場景重建提升 0.80 到 3.57 dB；只用 preview 誤差排序就能拿回大部分收益。<a href="https://arxiv.org/abs/2612.41130">arXiv:2612.41130</a></p>
+
+<p><b>Prax：讓 MLLM 預測連續視覺 token 來條件化影片 DiT</b> 作者發現高維視覺特徵當 oracle 條件很強，但從文字去預測時大部分好處就不見了，所以學一個緊湊的 channel bottleneck，用一點 oracle 保真度換很多可預測性。另外提出 History-Adaptive Supervision 處理 teacher forcing 與取樣之間的落差。5B 合成器在 VBench 拿到 82.83 Semantic Score，也能延伸到指令式影片編輯。<a href="https://arxiv.org/abs/2612.41068">arXiv:2612.41068</a></p>
+
+<p><b>WorldPACE（Ziwei Wang 等）：給機器人 world model 做物理對齊的 post-training</b> 看起來真實不等於物理正確，現有 world model 常亂編接觸動力學和物體狀態變化。WorldPACE 用 value-guided calibration 引導一個凍結的 policy 去產生不同互動來校正物理結果，再用 aligned self-forcing 和對齊真實觀測的特徵約束訓練。在 WorldArena 2.0 和真機場景整體分數高 38%，分布外高 50%。<a href="https://arxiv.org/abs/2612.40834">arXiv:2612.40834</a></p>
+
+<p><b>R3M-WAM（Hao Dong 等）：只靠 action denoising，VLA 學不會記憶</b> 作者認為 diffusion / flow matching 的目標只會擬合「相似觀測下的平均動作」，不足以逼模型記住與決策相關的歷史。他們在預訓練好的 VLA 和 WAM 上加一個固定大小的 recurrent state，在每個 action chunk 邊界更新，並用 latent-action 與未來特徵預測當輔助監督，一個階段的 fine-tune 就能接上。模擬與真機的記憶依賴任務上表現很好（摘要沒有給具體數字）。<a href="https://arxiv.org/abs/2612.40741">arXiv:2612.40741</a></p>
+
+<p><b>LeanRetarget（Masayoshi Tomizuka 等）：physics-based 靈巧手 retargeting 是不是搞得太複雜了？</b> 作者認為難點有兩個可以在 RL 前處理掉：跨 embodiment 保持手物空間關係，以及算出在機器人動力學下追蹤該動作需要的 action。前者大家都在做，後者常被忽略。用設計好的 kinematic 和 actuator-aware action reference 當起點，RL 只負責接觸和回饋修正，在 DexRetargetBench 的 50 段序列上 100% 成功，比 RL baseline 快 10 倍。<a href="https://arxiv.org/abs/2612.40583">arXiv:2612.40583</a></p>
+
+<p><b>Whole-Body Coordination in Mobile Manipulation（武漢大學，HF 29 upvotes）：一篇從「協調」角度切入的 survey</b> 不按機器人型態或學習方法分類，而是把協調拆成 Planning、Acting、Controlling 三種功能，問這些責任該分給系統的哪個模組。例子很直觀：最適合抓門把的站位，可能沒有空間把門拉開。文中也提醒，只看任務成功率分不出機器人是靠好站位、主動調整身體還是低階控制成功的。<a href="https://arxiv.org/abs/2612.37522">arXiv:2612.37522</a></p>
+
+<h2>新聞與討論</h2>
+
+<p><b>Epoch：筆電跑得動的開放模型，平均晚 11.2 個月追上 frontier</b> Epoch 用自家的 Epoch Capabilities Index 比較「40B 參數以下的開放權重模型」和 frontier 的紀錄，自 2024 年 1 月以來平均落後 11.2 個月（90% CI 9.8 到 12.2）。但差距在變大：2024 年 1 月是 6.3 個月，2026 年 12 月是 16.2 個月，因為 frontier 每年漲 17.2 點，小模型只漲約 13.5 點。分項看，coding 類的 Terminal-Bench 4.1 落後只有約 6 個月，事實記憶的 SimpleQA Verified 卻落後 28.5 個月，而且分數主要由參數量決定，和發佈時間幾乎無關。他們也在 48GB 的 M5 Pro MacBook 上實際跑了約一小時的 coding agent 任務，Muse Glimmer 1.5、Inkling 2 Mini 和 Qwen4 35B-A3B 都完成了。<a href="https://epoch.ai/data-insights/laptop-open-models-eci-gap">文章</a>｜<a href="https://news.ycombinator.com/item?id=51062875">HN 討論</a>。HN 最高讚的留言質疑 ECI 是聚合分數，說 Qwen 3.8 27B 和 GPT-5 在 context collapse、function calling 上根本不是同一級；也有人指出記憶體漲價讓筆電卡在 48GB，才是小模型集中在 30B 左右的原因。</p>
+
+<p><b>Tell HN：「每個人都在做東西，沒有人在用任何東西」</b> 這篇 892 分、659 則留言的貼文說，現在每天都有大量不是垃圾的專案發佈，但社群裡原本該當使用者的人，都在用 agent 做自己的版本，結果誰也不用誰的。<a href="https://news.ycombinator.com/item?id=51061881">HN 討論</a>。留言裡有幾個好角度：有人拿早期留聲機類比，前幾年錄音大多是對著麥克風說「testing 123」，新奇感過了大家才發現想聽的是好歌手；也有人說試用這些專案時 happy path 勉強能跑，但沒有後續修 bug，作者也看不懂自己的程式碼。對做研究工具的人來說，這也是提醒：開源 repo 的價值越來越在於維護與文件，而不是程式碼本身。</p>
+
+<p><b>The Bitter Lesson of Biology：為什麼 compute 在生物上不一定贏</b> Aaron Feller 回應「AI 會在 5 到 10 年內治好大部分疾病」的說法。論點是：兩萬個人類蛋白質編碼基因裡，研究集中在大約 2,000 個；生物實驗沒有 Go 那樣可以免費 self-play 的規則，每個資料點都要在 wet lab 合成和量測；用模擬資料訓練的模型只是模擬器的 amortized surrogate，不會帶來新生物學。他也承認 protein language model 和 AlphaFold 3 是 scaling 成功的例外，但認為那是因為演化和 PDB 早就把大資料準備好了。<a href="https://aaronfeller.substack.com/p/the-bitter-lesson-of-biology">文章</a>｜<a href="https://news.ycombinator.com/item?id=51061657">HN 討論</a>。HN 兩派都有：有人押「bitter lesson 終究會來」，一位做過五年合成生物資訊的人則說生物沒有 API 邊界，一位時間生物學家補充多數研究只採單一時間點，大量「雜訊」其實是被抹掉的相位資訊。對做 embodied AI 的人來說，這和機器人「真實資料貴、模擬有 gap」的處境很像。</p>
+
+<p><b>Superintelligence 1：72.9M 參數的「SOTA frontier reasoning model」</b> 一位個人開發者用 20B token 從頭訓練了一個 72.9M 參數、context 2K 的模型，Apache-2.0 授權，權重放在 Hugging Face。README 說它在 GSM8K 拿 18.95%（8 次投票 23.58%），超過 GPT-3 175B 的 15.6% 和 LLaMA-1 13B 的 17.8%，也贏過 MATH-500 上的 Llama-2 13B。名字當然是玩笑，比較對象也都是舊模型。<a href="https://github.com/CyberTofue/Superintelligence-1">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=51062125">HN 討論</a>。留言有人提到 Karpathy 說過的小型「reasoning core」想法，也有人替作者說話：一個人從頭訓練出這種結果並不容易。</p>
+
+<p><b>Proxmox VE：能開一個容器 console 的使用者，可以在 host 上以 root 執行指令</b> Proxmox 12 月 22 日釋出 spiceterm 3.4.3 修了五個 console 相關漏洞，其中 CVE-2026-157312 是 spiceterm 的整數溢位：SPICE client 回報的螢幕尺寸沒有檢查就拿去配置包含 20 個畫面 scrollback 的 buffer，而 spiceterm 以 root 跑在 host 上。攻擊者需要某個容器的 VM.Console 權限、容器內的 shell，以及能連到 8006 和 3128 port。VulnCheck 評 CVSS 9.9；Proxmox VE 8 八月已停止支援，StepSecurity 沒找到 8 版的修補套件。<a href="https://www.stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root">文章</a>｜<a href="https://news.ycombinator.com/item?id=51063954">HN 討論</a>。HN 有人提醒這不是 container escape，對大多數只有管理員登入的系統影響有限；實驗室如果開 console 權限給學生，記得更新。</p>
+
+<p><b>Blackboard LMS 因資安事件全球下線</b> Blackboard 在台灣時間 12 月 26 日傍晚公告調查一起資安事件，並主動把 Blackboard LMS 全球下線；截至美東時間 26 日下午仍在調查，沒有公布原因和恢復時間。用 Blackboard 的學校，課程與作業都暫時進不去。<a href="https://status.blackboard.com/incidents/c35ypdd8l8zq">狀態頁</a>｜<a href="https://news.ycombinator.com/item?id=51062716">HN 討論</a></p>
+
+<p><b>Roughly Here：只用網路延遲猜你在哪裡</b> 一個小網站，從瀏覽器測到世界各地公開伺服器的延遲，再用光在光纖中的速度推估你的位置，不用 GPS 也不查 IP，畫在一個 3D 地球和海底電纜地圖上。<a href="https://roughlyhere.com/">網站</a>｜<a href="https://news.ycombinator.com/item?id=51053815">HN 討論</a>。留言有人想起經典的「只能寄到 500 英里內的 email」故事，也有人回報被定位到錯的城市，誤差圈有一千英里，所以目前比較像好玩的物理示範。</p>
+</article>
+</body>
+</html>
