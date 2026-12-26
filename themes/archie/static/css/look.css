@@ -16,7 +16,14 @@
   --bordercl: var(--line);
   --hovercolor: transparent;
   --ui: var(--frame);
+  /* Text weight: Medium Chinese and Charter's regular; a step heavier on phones, where thin strokes fade */
+  --regular: 400;
 }
+@media screen and (max-width: 768px) {
+  :root { --regular: 600; }
+}
+html { font-weight: var(--regular); }
+pre, code, kbd, samp { font-weight: 400; }
 /* The dark values twice: by the system, and by hand */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-choice="light"]) {
@@ -87,7 +94,7 @@ header .main {
 header .main a { padding: 0; }
 header nav {
   gap: 1.3em;
-  font-weight: 400;
+  font-weight: var(--regular);
   color: var(--muted);
 }
 header nav > a[aria-current] { color: var(--ink); }
@@ -146,7 +153,7 @@ time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-num
 .list-item .item-meta { margin: 0; color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
 .list-item .pills { display: none; }
 .list-item .description { grid-column: 1 / -1; margin-top: 0.15em; color: var(--muted); line-height: 1.7; }
-.year-group .year { margin: 2em 0 0.4em; font-size: 0.9375rem; font-weight: 400; color: var(--muted); }
+.year-group .year { margin: 2em 0 0.4em; font-size: 0.9375rem; font-weight: var(--regular); color: var(--muted); }
 .posts { padding-left: 0; }
 .posts > li {
   display: flex;
@@ -185,7 +192,7 @@ hr, .footnotes hr { border-top: 1px solid var(--line); }
 blockquote { border-left: 1px solid var(--muted); padding-left: 1.2em; }
 .body ul { list-style: disc; padding-left: 1.3em; }
 .body ul > li::before { content: none; }
-.body li::marker { color: var(--muted); font-family: inherit; font-weight: 400; }
+.body li::marker { color: var(--muted); font-family: inherit; font-weight: var(--regular); }
 img { border: 0; border-radius: 4px; }
 figure h4::before { content: none; }
 /* as wide as the text: the height cap is for tall pictures only */
@@ -209,8 +216,11 @@ code { background-color: var(--wash); }
 .alert { border-left-width: 1px; border-radius: 0; background: none; }
 .linkcard { border: 1px solid var(--line); }
 .body .linkcard-desc { color: var(--muted); }
-.toc summary, .toc a.active { font-weight: 400; }
+.toc summary, .toc a.active { font-weight: var(--regular); }
 .toc summary { color: var(--muted); }
+/* The summary is the first thing one reads: prose like the rest, with the same edges */
+.tldr { margin: 1.2em 0 1em; font-size: 1.0625rem; }
+.tldr:lang(zh) { text-align: justify; }
 
 /* End of the page */
 .post-nav { margin-top: 3em; padding-top: 1.4em; border-top: 1px solid var(--line); }
@@ -218,7 +228,7 @@ code { background-color: var(--wash); }
 .post-nav a:hover .post-nav-label { color: var(--muted); }
 .pagination { gap: 0.4em; font-family: var(--ui); color: var(--muted); }
 .pagination .page-link,
-.pagination .active .page-link { border-bottom: 0; font-weight: 400; }
+.pagination .active .page-link { border-bottom: 0; font-weight: var(--regular); }
 .pagination .active .page-link { color: var(--ink); }
 .search-input { border: 1px solid var(--line); border-radius: 6px; }
 .search-result-card { border-color: var(--line); }
@@ -242,7 +252,10 @@ footer .footer-meta { font-size: 0.875rem; }
   header .main { margin-bottom: 0; font-size: 20px; }
   header .tools { grid-area: 1 / 2; gap: 14px; }
   header nav { grid-column: 1 / -1; gap: 20px; font-size: 16px; }
-  footer .footer-meta { font-size: 13px; }
+  footer .footer-meta { font-size: 14px; }
+  /* text keeps its desktop sizes (prose 17px), only the titles are smaller; nothing under 14px */
+  h1, article .title h1, .page-title { font-size: 25px; }
+  .post-nav .post-nav-label, .pills .count, .code-copy { font-size: 14px; }
   /* the search box hangs below the bar, as wide as the text */
   .nav-search { position: static; }
   .nav-search-dropdown { position: absolute; top: 100%; left: 0; right: 0; width: auto; }
@@ -275,10 +288,10 @@ footer .footer-meta { font-size: 0.875rem; }
 .list-item.lead h2.title { font-size: 1.5rem; line-height: 1.4; }
 .site-description p { margin-bottom: 1.4em; }
 @media screen and (max-width: 768px) {
-  .list-item h2.title { font-size: 17px; }
+  .list-item h2.title { font-size: 18px; }
   .list-item:has(.cover) { grid-template-columns: minmax(0, 1fr) 96px; column-gap: 16px; }
   .list-item:has(.cover) h2.title { font-size: 18px; }
-  .list-item.lead h2.title { font-size: 21px; }
+  .list-item.lead h2.title { font-size: 22px; }
   /* photographs edge to edge */
   .list-item.lead .cover { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
   .list-item.lead .cover img { border-radius: 0; }

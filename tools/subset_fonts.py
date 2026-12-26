@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Subset the site's Chinese webfonts to the characters this site actually uses.
 
-- Noto Serif TC draws the Chinese in everything one reads: Medium (500) for prose, all the site's
-  characters; Bold (700) for titles, headings and bold text, only the characters found there.
+- Noto Serif TC draws the Chinese in everything one reads: Medium (500) for prose, SemiBold (600) for
+  prose on phones, all the site's characters; Bold (700) for titles, headings and bold text, only the characters found there.
   ~8 MB per weight in full.
 - Sarasa Mono TC (400 + 700) supplies the Chinese glyphs in code, after Roboto Mono. A small extra
   subset (sarasa-mono-tc-ui-400) holds the Chinese of the interface: dates, nav, tags, buttons.
@@ -53,6 +53,7 @@ SERIF_URL = f"https://raw.githubusercontent.com/notofonts/noto-cjk/{SERIF_COMMIT
 SERIF_CACHE = FONT_CACHE / "noto-serif-tc-2.003"
 SERIF_FILES = {
     500: ("NotoSerifTC-Medium.otf", "fd3936ff7cb87be3610d63a2d961ff06bd9ee2de9c0bb5a37890400487027e0f"),
+    600: ("NotoSerifTC-SemiBold.otf", "e59aa64fa67b08efd000372cba5c4902424e50efef962084377c02c80f5ad593"),
     700: ("NotoSerifTC-Bold.otf", "3ca2b3294ec84b795d0a45695e78e3612a44dce50f9fc776cd40206340a5768d"),
 }
 
@@ -206,7 +207,7 @@ def subset_noto_sans(text):
 
 
 def subset_noto_serif(text):
-    texts = {500: text, 700: chars_file("chars-bold.txt", bold_characters())}
+    texts = {500: text, 600: text, 700: chars_file("chars-bold.txt", bold_characters())}
     for weight, (name, sha256) in SERIF_FILES.items():
         ensure_otf(SERIF_CACHE / name, SERIF_URL + name, sha256)
         subset(SERIF_CACHE / name, f"noto-serif-tc-{weight}.woff2", texts[weight], f"--layout-features={NOTO_FEATURES}",

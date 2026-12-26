@@ -73,6 +73,40 @@
   size-adjust: 107%;
   unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
 }
+/* The regular made a little heavier (tools/embolden_charter.py), beside the Chinese SemiBold. Declared
+   600 so that one font-weight, --regular on phones (look.css), picks both. */
+@font-face {
+  font-family: 'Body Latin';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/charter-500.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Body Latin';
+  font-style: italic;
+  font-weight: 600;
+  src: url('../fonts/charter-500-italic.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/charter-500.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
+@font-face {
+  font-family: 'Body Latin ZH';
+  font-style: italic;
+  font-weight: 600;
+  src: url('../fonts/charter-500-italic.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 107%;
+  unicode-range: U+20-7E, U+A1-B6, U+B8-24F;
+}
 
 /* Noto Serif TC (SIL OFL 1.1, see fonts/OFL-Noto-Serif-TC.txt): all Chinese outside code. Body text is
    the Medium: Regular's thin horizontals fade on screens, and Medium matches Charter's colour. It is
@@ -90,6 +124,14 @@
   font-style: normal;
   font-weight: 700;
   src: url('../fonts/noto-serif-tc-700.woff2') format('woff2');
+  font-display: swap;
+}
+/* SemiBold: body text on phones, in place of the Medium */
+@font-face {
+  font-family: 'Noto Serif TC';
+  font-style: normal;
+  font-weight: 600;
+  src: url('../fonts/noto-serif-tc-600.woff2') format('woff2');
   font-display: swap;
 }
 /* The same Medium under a second name, next in the stack: a bold character missing from the Bold subset

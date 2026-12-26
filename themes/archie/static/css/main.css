@@ -751,10 +751,6 @@ footer svg{
 
 /* Responsive */
 @media screen and (max-width: 768px) {
-  html {
-    font-size: 15px;
-  }
-
   /* In px and vw: the root font size changes at the breakpoints, the margin should not */
   .content {
     --gutter: clamp(16px, 5vw, 24px);
@@ -803,23 +799,12 @@ footer svg{
 }
 
 @media screen and (max-width: 480px) {
-  html {
-    font-size: 14px;
-  }
-
-  /* Post prose stays 16px on phones: with the 14px root (which keeps the nav and chrome compact),
-     1.0625rem was 14.9px, small for Chinese text on a phone. Tables keep the smaller size. */
-  .body p,
-  .body li {
-    font-size: 16px;
-  }
-
   header .main {
     font-size: 1.55rem;
   }
 
   pre {
-    font-size: 13px;
+    font-size: 14px;
     border-radius: 0;
     margin-left: calc(-1 * var(--gutter));
     margin-right: calc(-1 * var(--gutter));
@@ -1210,9 +1195,9 @@ header.nav-hidden {
   transform: translateY(-100%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* More specific than the theme's global `body *` colour transition, which would override it */
+  /* No colour transitions, here or anywhere: a theme change must reach the whole page in one frame */
   .content > header {
-    transition: transform 0.25s ease, background-color 0.15s ease;
+    transition: transform 0.25s ease;
   }
 }
 

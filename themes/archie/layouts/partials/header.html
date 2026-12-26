@@ -107,8 +107,8 @@
                dates and tags too. Start them with the CSS rather than after it, so they're usually in before first
                paint (no swap). Same URLs as css/fonts.css resolves (no query string), with crossorigin, or
                they'd download twice. The Chinese fonts are too big to put ahead of the rest. */}}
-        {{- range slice "charter-400" "charter-700" }}
-        <link rel="preload" href="{{ printf "fonts/%s.woff2" . | absURL }}" as="font" type="font/woff2" crossorigin>
+        {{- range slice (slice "charter-400" "(min-width: 768.02px)") (slice "charter-500" "(max-width: 768px)") (slice "charter-700" "all") }}
+        <link rel="preload" href="{{ printf "fonts/%s.woff2" (index . 0) | absURL }}" as="font" type="font/woff2" media="{{ index . 1 }}" crossorigin>
         {{- end }}
         <link href="{{ partial "asset-url.html" "css/fonts.css" }}" rel="stylesheet">
 	{{ end }}
