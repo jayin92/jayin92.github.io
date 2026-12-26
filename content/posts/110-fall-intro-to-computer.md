@@ -2,7 +2,7 @@
 title: "交大資工修課心得：計算機概論與程式設計 - 黃敬群"
 date: 2022-02-10T23:09:57+08:00
 description: ""
-tags: ["NYCU", "修課心得"]
+tags: ["NYCU", "Course Review"]
 draft: false
 ---
 

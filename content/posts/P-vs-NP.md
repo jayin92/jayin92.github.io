@@ -3,7 +3,7 @@ title: "P vs NP"
 description: "本篇主要介紹P, NP, NP Complete 和 NP Hard。還有一些已經被證明是NP Complete 的問題。"
 date: 2019-08-20
 keywords: "資訊, P vs NP"
-tags: [資訊, 數學, 演算法]
+tags: ["Computer Science", "Math", "Algorithms"]
 katex: true
 draft: false
 ---

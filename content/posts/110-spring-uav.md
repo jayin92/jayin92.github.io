@@ -4,7 +4,7 @@ date: 2024-02-11T18:58:00+08:00
 description: ''
 tags:
   - NYCU
-  - 修課心得
+  - Course Review
 draft: false
 ---
 

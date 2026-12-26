@@ -93,6 +93,15 @@ header .main {
   white-space: nowrap;
 }
 header .main a { padding: 0; }
+/* the bear from the site icon, sitting on the title's baseline */
+header .main .bear {
+  display: inline-block;
+  width: auto;
+  height: 1.45em;
+  margin: 0 0.4em 0 0;
+  vertical-align: -0.2em;
+  border-radius: 0;
+}
 header nav {
   gap: 1.3em;
   font-weight: var(--regular);
@@ -247,7 +256,7 @@ footer .footer-meta { font-size: 0.875rem; }
   /* two rows: title and tools, then the menu */
   .content > header {
     grid-template-columns: 1fr auto;
-    gap: 0.15em 16px;
+    gap: 0.3em 16px;
     padding: 1em 0 0.7em;
   }
   header .main { margin-bottom: 0; font-size: 20px; }

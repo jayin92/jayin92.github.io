@@ -1,6 +1,7 @@
 <header>
   <div class="main">
-    <a href="{{ "" | absLangURL }}">{{ .Site.Title }}</a>
+    {{- /* The bear is the site icon, cropped (static/bear.png, 81×96) */}}
+    <a href="{{ "" | absLangURL }}"><img class="bear" src="{{ partial "asset-url.html" "bear.png" }}" alt="" width="81" height="96">{{ .Site.Title }}</a>
   </div>
   <nav aria-label="Main navigation">
     {{- /* aria-current: "page" on the entry for this very page (menu URLs have no trailing slash), "true" on

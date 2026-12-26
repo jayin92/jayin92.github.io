@@ -6,7 +6,7 @@ tags:
   - ETH
   - Computer Graphics
   - Rendering
-  - 交換
+  - Exchange
 draft: false
 outline: true
 tldr: 在 ETH 修 Computer Graphics 時，以課程的 Nori 2 框架為基礎，實作了一個支援 Heterogeneous Participating Media Rendering, Equiangular Sampling 和 Environment Map Emitter 等功能的物理式渲染器，並以「In Between」為主題渲染出期末作品。

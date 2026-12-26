@@ -4,9 +4,9 @@ description: 這篇文章主要分享自己在個人申請的過程和心得，�
 date: 2021-05-06T16:58:15.000+08:00
 keywords: 武陵高中, 科學班, 升學, 學測, 個人申請, 成大電機普渡雙聯, 成大普渡雙聯, APCS組, 清大, 交大, 陽交大
 tags:
-- 武陵
-- 升學
-- 學測
+- Wuling
+- College Application
+- GSAT
 draft: false
 
 ---

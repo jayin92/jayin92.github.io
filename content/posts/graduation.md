@@ -1,7 +1,7 @@
 ---
 title: "一個新的開始"
 description: "從武陵畢業，開始人生下一階段的旅程。"
-tags: [武陵, 科學班]
+tags: ["Wuling", "Science Class"]
 date: 2021-06-02T00:39:12+08:00
 draft: false
 ---

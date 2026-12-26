@@ -2,7 +2,7 @@
 title: "交大資工修課心得：生涯規劃與導師時間 - 孫春在"
 date: 2022-02-10T23:09:57+08:00
 description: ""
-tags: ["NYCU", "修課心得"]
+tags: ["NYCU", "Course Review"]
 draft: false
 ---
 

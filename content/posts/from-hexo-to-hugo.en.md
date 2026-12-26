@@ -3,7 +3,7 @@ title: "From Hexo to Hugo"
 description: "Why I chose Hugo, and the problems I ran into (and solved) while moving from Hexo to Hugo"
 date: 2021-05-12T22:28:44+08:00
 keywords: "Hexo, Hugo, migration, tutorial"
-tags: ["Tech", "Tutorial", "Hugo"]
+tags: ["Computer Science", "Tutorial", "Hugo"]
 tldr: Hugo is great
 katex: true
 outline: true

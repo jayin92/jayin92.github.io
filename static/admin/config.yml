@@ -148,7 +148,7 @@ collections:
         widget: list
         required: false
         i18n: true
-        hint: "Reuse existing tags so posts group on /tags/: NYCU, 修課心得, 武陵, 數學, 資訊, 科學班, ETH, Python…"
+        hint: "Reuse existing tags so posts group on /tags/: NYCU, Course Review, Wuling, Math, Computer Science, Science Class, ETH, Python… Tags are in English on both languages; copy them to the .en.md file."
       - label: TL;DR
         name: tldr
         widget: text
