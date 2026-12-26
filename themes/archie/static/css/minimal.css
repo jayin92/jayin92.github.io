@@ -1,0 +1,227 @@
+/* The minimal look (config.toml: params.look = "minimal"), loaded after main.css and dark.css.
+   One of each thing, everywhere:
+   - one type family: Charter with Noto Serif TC, small print included; monospace is for code only
+   - two inks: --ink for what one reads, --muted for what surrounds it. In the bar, the current page
+     and the current language are ink, the rest muted
+   - one accent: links in running text (and the few live states: focus, copied, active contents entry)
+   - one rule: a 1px hairline
+   No marks, capsules, fills or boxes. */
+:root {
+  --ink: #1f2328;
+  --line: #e4e7ea;
+  --wash: #f6f7f8;
+  --muted: #69717a;
+  --accent: #00796b;
+  --maincolor: #00796b;
+  --bordercl: #e4e7ea;
+  --hovercolor: transparent;
+  --ui: var(--frame);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme-choice="light"]) {
+    --ink: #e3e3e3;
+    --line: #3a3c40;
+    --wash: #292a2d;
+    --muted: #9aa0a6;
+    --accent: #80cbc4;
+    --maincolor: #80cbc4;
+    --bordercl: #3a3c40;
+  }
+}
+:root[data-theme-choice="dark"] {
+  --ink: #e3e3e3;
+  --line: #3a3c40;
+  --wash: #292a2d;
+  --muted: #9aa0a6;
+  --accent: #80cbc4;
+  --maincolor: #80cbc4;
+  --bordercl: #3a3c40;
+}
+html, body, h1, h2, h3, h4, h5, h6 { color: var(--ink); }
+::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; }
+
+/* Links: quiet everywhere, accent with a hairline in running text */
+a,
+.tags a,
+.site-description a {
+  border-bottom: 0;
+  color: inherit;
+}
+a:hover,
+.tags a:hover,
+.soc:hover,
+.pills a:hover,
+.site-description a:hover,
+.pagination a.page-link:hover {
+  background: none;
+  color: var(--accent);
+}
+.body :is(p, li, td, dd, blockquote, figcaption) a:not(.heading-anchor, .footnote-ref, .footnote-backref, .ref-backref, .linkcard-title),
+.translations a {
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  color: var(--accent);
+}
+.body :is(p, li, td, dd, blockquote, figcaption) a:hover,
+.translations a:hover {
+  border-bottom-color: currentColor;
+}
+.body .cite a { border-bottom: 0; }
+
+/* Bar */
+.content > header {
+  align-items: baseline;
+  padding: 1.6em 0 0.9em;
+  margin-bottom: 0.6em;
+}
+header .main {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+header .main a { padding: 0; }
+header nav {
+  gap: 1.15em;
+  font-weight: 400;
+  color: var(--muted);
+}
+header nav > a[aria-current],
+.lang-current,
+.lang-switch .lang-current {
+  color: var(--ink);
+}
+.lang-switch {
+  display: inline-flex;
+  gap: 0.65em;
+  margin-left: 0.35em;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.lang-switch > * { padding: 0; }
+.lang-switch > *,
+.lang-switch a:hover { background: none; }
+.lang-switch a:hover { color: var(--accent); }
+/* no version in that language */
+.lang-switch .lang-missing { opacity: 0.55; }
+.nav-search-toggle svg,
+.theme-toggle svg { stroke-width: 1.75; }
+header::after { background-color: var(--line); }
+.nav-search-dropdown {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.nav-search-see-all a { border-top: 1px solid var(--line); }
+.nav-search-result-link:hover { background-color: var(--wash); color: var(--ink); }
+.nav-search-result-link:hover .nav-search-result-date { color: var(--muted); }
+
+/* Headings: size and weight only */
+:is(h1, h2, h3, h4, h5, h6)::before,
+.list-item h2::before { content: none; }
+h1, article .title h1, .page-title { font-size: 1.75rem; line-height: 1.3; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.125rem; }
+main > h1, article .title h1 { margin-top: 1.4em; }
+article .title .meta, .meta time { color: var(--muted); font-size: 0.9375rem; }
+time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Lists of posts: title on the left, date on the right */
+.site-description p { margin: 0.4em 0 2.2em; color: var(--muted); }
+.list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5em;
+  align-items: baseline;
+  margin: 0 0 1.7em;
+}
+.list-item h2.title { margin: 0; font-size: 1.125rem; line-height: 1.5; }
+.list-item .item-meta { margin: 0; color: var(--muted); font-size: 0.9375rem; white-space: nowrap; }
+.list-item .pills { display: none; }
+.list-item .description { grid-column: 1 / -1; margin-top: 0.15em; color: var(--muted); line-height: 1.7; }
+.year-group .year { margin: 2em 0 0.4em; font-size: 0.9375rem; font-weight: 400; color: var(--muted); }
+.posts { padding-left: 0; }
+.posts > li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.5em;
+  margin: 0;
+  padding: 0.3em 0;
+}
+.posts > li::before { content: none; }
+.posts > li > a { min-width: 0; }
+.posts .meta { flex: none; margin: 0; font-size: 0.9375rem; }
+.posts > li:target { background: none; }
+.posts > li:target > a { color: var(--accent); }
+.lang-label, .item-meta > .lang-label { margin-left: 0.35em; }
+.draft-label, .item-meta .draft-label { margin: 0 0 0 0.35em; padding: 0; background: none; color: var(--muted); font: inherit; text-transform: lowercase; }
+
+/* Tags: words, not capsules */
+.pills a { padding: 0; border: 0; font-size: 1rem; }
+.tag-pills li { margin: 0 1.3em 0.5em 0; }
+.pills .count { opacity: 1; color: var(--muted); font-size: 0.8125rem; }
+.rare-tags summary { color: var(--muted); }
+.post-tags .tags { color: var(--muted); font-size: 0.9375rem; }
+
+/* Running text */
+hr, .footnotes hr { border-top: 1px solid var(--line); }
+blockquote { border-left: 1px solid var(--muted); padding-left: 1.2em; }
+.body ul { list-style: disc; padding-left: 1.3em; }
+.body ul > li::before { content: none; }
+.body li::marker { color: var(--muted); font-family: inherit; font-weight: 400; }
+img { border: 0; border-radius: 4px; }
+figure h4::before { content: none; }
+figure figcaption { text-align: center; }
+.body th, .body td { border-color: var(--line); }
+code { background-color: var(--wash); }
+.highlight pre {
+  padding: 1em 1.1em;
+  background-color: var(--wash);
+  border: 0;
+  border-radius: 6px;
+}
+.highlight pre code[data-lang]::before { content: none; }
+.code-copy { background-color: var(--wash); color: var(--muted); }
+.callout, .callout-alert, .callout-tip, .callout-warning {
+  background-color: var(--wash);
+  border-radius: 6px;
+  color: var(--ink);
+}
+.alert { border-left-width: 1px; border-radius: 0; background: none; }
+.linkcard { border: 1px solid var(--line); }
+.body .linkcard-desc { color: var(--muted); }
+.toc summary, .toc a.active { font-weight: 400; }
+.toc summary { color: var(--muted); }
+
+/* End of the page */
+.post-nav { margin-top: 3em; padding-top: 1.4em; border-top: 1px solid var(--line); }
+.post-nav-title { border-bottom: 0; }
+.post-nav a:hover .post-nav-label { color: var(--muted); }
+.pagination { gap: 0.4em; font-family: var(--ui); color: var(--muted); }
+.pagination .page-link,
+.pagination .active .page-link { border-bottom: 0; font-weight: 400; }
+.pagination .active .page-link { color: var(--ink); }
+.search-input { border: 1px solid var(--line); border-radius: 6px; }
+.search-result-card { border-color: var(--line); }
+.search-tag { padding: 0; background: none; color: var(--muted); }
+footer { color: var(--muted); }
+footer .footer-content { justify-content: space-between; }
+footer .footer-icons { gap: 0.7em; margin: 0 0 0 -0.25em; }
+footer svg { stroke-width: 1.75; }
+.footer-bolt { display: none; }
+.reading-progress { height: 2px; background: var(--muted); }
+.back-to-top { border: 1px solid var(--line); box-shadow: none; color: var(--muted); }
+
+@media screen and (max-width: 768px) {
+  .content > header { padding-top: 1.1em; }
+  header .main { margin-bottom: 0.1em; font-size: 1.2rem; }
+  header nav { gap: clamp(0.55em, 3.4vw, 1.15em); font-size: 1.05rem; }
+  .lang-switch { margin-left: 0; gap: 0.5em; }
+  .lang-switch > * { padding: 0; }
+}
+@media screen and (max-width: 560px) {
+  /* the date goes under the title; in the archive it stays beside it */
+  .list-item { grid-template-columns: minmax(0, 1fr); }
+  .list-item .description { grid-row: 2; }
+  .list-item .item-meta { margin-top: 0.2em; }
+}
