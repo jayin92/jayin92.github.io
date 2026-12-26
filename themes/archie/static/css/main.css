@@ -9,13 +9,16 @@
 /* Secondary text (dates, TOC, captions, hints, quotes): 5.3:1 on white, WCAG AA. dark.css sets its own. */
 --muted: #656d76;
 /* Everything one reads is serif, the small print and code monospace:
-   --serif: site title, nav, titles, headings and prose. Both languages draw Latin with Charter; on Chinese pages it is
+   --serif: titles, headings and prose. Both languages draw Latin with Charter; on Chinese pages it is
      the "ZH" cut (fonts.css): enlarged to match the Chinese beside it, and without the quotes, dashes
      and ellipses, which stay full-width Chinese ones.
+   --frame: site title, nav and subtitle. The same cut in both languages, so they stay put when
+     the reader switches.
    --ui: dates, tags, buttons, search, footer. The "UI" subset holds the Chinese of the interface
      (~45 KB); the full Sarasa behind it (~260 KB) is only fetched for a character missing there.
    --mono: code. */
 --serif: 'Body Latin ZH', 'Noto Serif TC', 'Noto Serif TC Medium', 'Songti TC', serif;
+--frame: 'Body Latin ZH', 'Noto Serif TC', 'Noto Serif TC Medium', 'Songti TC', serif;
 --ui: 'Roboto Mono', 'Sarasa Mono TC UI', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
 --mono: 'Roboto Mono', 'Sarasa Mono TC', 'Noto Sans TC', monospace;
 /* Line height of prose: Chinese needs more air between lines than English */
@@ -371,7 +374,7 @@ header {
 /* Bold serif like the post titles, and larger than those of the list below it (monospace looked thin
    beside them, and clumsy in bold) */
 header .main {
-  font-family: var(--serif);
+  font-family: var(--frame);
   font-size: 1.65rem;
   font-weight: 700;
   line-height: 1.8;
@@ -382,7 +385,7 @@ header nav {
   flex: none;
   align-items: center;
   gap: 0.85em;
-  font-family: var(--serif);
+  font-family: var(--frame);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -399,32 +402,36 @@ header .main a {
 header nav > a:not([aria-current]) {
   border-bottom-color: transparent;
 }
-/* 中文 / EN: the language being read is plain text in teal, the other one a link. Paler when this
-   post has no version in it (the link then goes to the archive). */
+/* Language switch: a capsule like the tag pills, with the language being read filled in. Both halves
+   are equally wide, so nothing in the bar moves when the language changes; the filled half slides
+   across (view transition below). */
 .lang-switch {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35em;
-  padding-left: 0.85em;
-  border-left: 1px solid rgba(0, 0, 0, 0.18);
-  line-height: 1.4;
-  /* level with the menu, whose rule below pushes its text up by half its height */
-  position: relative;
-  top: -1.5px;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border: 1px solid var(--maincolor);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  line-height: 1.5rem;
+  text-align: center;
 }
-.lang-switch a {
-  border-bottom: none;
+.lang-switch > * {
+  padding: 0 0.75em;
+  border: 0;
+  border-radius: 999px;
 }
-.lang-sep,
+.lang-current {
+  background-color: var(--maincolor);
+  color: #fff;
+}
+.lang-switch a:hover {
+  background-color: rgba(0, 121, 107, 0.12);
+  color: var(--maincolor);
+}
+/* This post has no version in that language: the link leads to its archive */
 .lang-switch .lang-missing {
   color: var(--muted);
   font-weight: 400;
-}
-.lang-switch .lang-missing:hover {
-  color: #fff;
-}
-.lang-current {
-  color: var(--maincolor);
 }
 /* "中文" / "English" after the date of a post that isn't in the language of the list */
 .lang-label::before {
@@ -593,6 +600,7 @@ article .title {
   display: block;
 }
 .site-description p {
+  font-family: var(--frame);
   font-size: 1.0625rem;
   line-height: 1.6;
 }
@@ -768,9 +776,8 @@ footer svg{
   header nav {
     gap: clamp(0.4em, 2.8vw, 0.75em);
   }
-  .lang-switch {
-    gap: 0.25em;
-    padding-left: clamp(0.4em, 2.8vw, 0.75em);
+  .lang-switch > * {
+    padding: 0 clamp(0.4em, 2vw, 0.75em);
   }
 
   pre {
@@ -1090,6 +1097,9 @@ html:has(dialog.lightbox[open]) {
   header {
     view-transition-name: site-header;
   }
+  .lang-current {
+    view-transition-name: lang-current;
+  }
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.22s;
@@ -1099,6 +1109,7 @@ html:has(dialog.lightbox[open]) {
      0.25s, and the header's own 0.15s background-color transition doesn't run on top, so the whole
      page changes colour at one speed */
   .theme-switching header,
+  .theme-switching .lang-current,
   .theme-switching .reading-progress {
     view-transition-name: none;
   }

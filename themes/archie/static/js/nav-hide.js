@@ -24,6 +24,8 @@
         var y = window.scrollY;
         var dy = y - lastY;
         header.classList.toggle('nav-pinned', y > 0);
+        // lang-switch.js is putting the reader back where they were: keep the switch in view
+        if (header.hasAttribute('data-nav-keep')) { lastY = y; return; }
         if (y <= header.offsetHeight || searchOpen() || keyboardFocusInside()) {
             header.classList.remove('nav-hidden');
         } else if (dy > 4) {
@@ -56,6 +58,6 @@
     });
 
     // Opened mid-page (a #heading link or restored scroll position): start hidden.
-    if (window.scrollY > header.offsetHeight) header.classList.add('nav-hidden');
+    if (window.scrollY > header.offsetHeight && !header.hasAttribute('data-nav-keep')) header.classList.add('nav-hidden');
     update();
 })();

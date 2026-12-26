@@ -1,7 +1,8 @@
-{{- /* 中文 / EN in the nav: both languages always, the current one marked. The other one leads to
+{{- /* The capsule in the nav, 中文 | EN: both languages always, the current one marked. The other one leads to
          - this page's version in it (posts, home, archive, tags, about, search),
          - for a post it doesn't have: that post's row in its archive, which names the language,
          - for a tag it doesn't have: its list of tags; anything else: its home.
+       data-same-post: js/lang-switch.js keeps the reader at the same section.
        Offered only when the other language has a published post, or this page is translated. */ -}}
 {{- $page := . -}}
 {{- $links := slice -}}
@@ -11,9 +12,11 @@
   {{- $current := eq $lang $page.Language.Lang -}}
   {{- $url := .Home.RelPermalink -}}
   {{- $missing := false -}}
+  {{- $same := false -}}
   {{- if not $current -}}
     {{- $found := false -}}
     {{- range where $page.Translations "Language.Lang" $lang }}{{ $url = .RelPermalink }}{{ $found = true }}{{ end -}}
+    {{- $same = and $found $page.IsPage -}}
     {{- if not $found -}}
       {{- if and $page.IsPage (in .Params.mainSections $page.Type) -}}
         {{- $missing = ne $lang (partial "post-lang.html" $page) -}}
@@ -24,17 +27,16 @@
     {{- end -}}
     {{- if or (partial "site-published.html" .Home) (and $found $page.IsPage) }}{{ $offer = true }}{{ end -}}
   {{- end -}}
-  {{- $links = $links | append (dict "lang" $lang "locale" .Language.Locale "url" $url "current" $current "missing" $missing) -}}
+  {{- $links = $links | append (dict "lang" $lang "locale" .Language.Locale "url" $url "current" $current "missing" $missing "same" $same) -}}
 {{- end -}}
 {{- if $offer }}
 <span class="lang-switch" role="group" aria-label="{{ i18n "language" }}">
-  {{- range $i, $l := $links }}
-  {{- if $i }}<span class="lang-sep" aria-hidden="true">/</span>{{ end }}
+  {{- range $l := $links }}
   {{- $name := cond (eq $l.lang "en") "EN" "中文" }}
   {{- if $l.current }}
   <span class="lang-current" aria-current="true" lang="{{ $l.locale }}">{{ $name }}</span>
   {{- else }}
-  <a href="{{ $l.url }}" hreflang="{{ $l.locale }}" lang="{{ $l.locale }}"{{ if $l.missing }} class="lang-missing"{{ end }} title="{{ if $l.missing }}{{ cond (eq $l.lang "en") "This post isn't in English yet: see all posts" "這篇還沒有中文版：看全部文章" }}{{ else }}{{ cond (eq $l.lang "en") "Read in English" "切換至中文" }}{{ end }}">{{ $name }}</a>
+  <a href="{{ $l.url }}" hreflang="{{ $l.locale }}" lang="{{ $l.locale }}"{{ if $l.missing }} class="lang-missing"{{ end }}{{ if $l.same }} data-same-post{{ end }} title="{{ if $l.missing }}{{ cond (eq $l.lang "en") "This post isn't in English yet: see all posts" "這篇還沒有中文版：看全部文章" }}{{ else }}{{ cond (eq $l.lang "en") "Read in English" "切換至中文" }}{{ end }}">{{ $name }}</a>
   {{- end }}
   {{- end }}
 </span>

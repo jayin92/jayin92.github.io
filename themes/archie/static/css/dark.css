@@ -467,11 +467,16 @@ sup:target a {
 }
 
 /* ── Language switch and the archive row it leads to ── */
-.lang-current {
-  color: var(--darkMaincolor);
-}
 .lang-switch {
-  border-left-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--darkMaincolor);
+}
+.lang-current {
+  background-color: var(--darkMaincolor);
+  color: #202124;
+}
+.lang-switch a:hover {
+  background-color: rgba(128, 203, 196, 0.16);
+  color: var(--darkMaincolor);
 }
 .posts > li:target {
   background-color: rgba(128, 203, 196, 0.16);
