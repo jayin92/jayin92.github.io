@@ -69,6 +69,5 @@
     document.addEventListener('DOMContentLoaded', go);
     window.addEventListener('load', function () {
         go();
-        setTimeout(function () { header.removeAttribute('data-nav-keep'); }, 300);
     });
 })();

@@ -19,8 +19,12 @@
         var y = window.scrollY;
         var dy = y - lastY;
         header.classList.toggle('nav-pinned', y > 0);
-        // lang-switch.js is putting the reader back where they were: keep the switch in view
-        if (header.hasAttribute('data-nav-keep')) { lastY = y; return; }
+        // After a language switch (lang-switch.js, lang-morph.js) the bar stays until the reader scrolls
+        if (header.hasAttribute('data-nav-keep')) {
+            header.classList.remove('nav-hidden');
+            lastY = y;
+            return;
+        }
         if (y <= header.offsetHeight || keyboardFocusInside()) {
             header.classList.remove('nav-hidden');
         } else if (dy > 4) {
@@ -37,6 +41,10 @@
         queued = true;
         requestAnimationFrame(function () { queued = false; update(); });
     }, { passive: true });
+
+    ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (type) {
+        window.addEventListener(type, function () { header.removeAttribute('data-nav-keep'); }, { passive: true });
+    });
 
     // Tab / Shift+Tab into the hidden bar: bring it back
     header.addEventListener('focusin', function () {

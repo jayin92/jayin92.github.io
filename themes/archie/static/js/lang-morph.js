@@ -202,6 +202,8 @@
         release();
         styles.clear();
         var note = { words: words(), pictures: pictures() };
+        var a = document.querySelector('.content > header a.lang-switch');
+        if (a) note.name = { t: a.textContent.trim(), w: a.getBoundingClientRect().width, f: getComputedStyle(a).fontFamily };
         held = Array.prototype.filter.call(main.querySelectorAll('pre, hr, .katex, .toc, .post-nav, .sidenote, .footnotes, .references, .cite-this, iframe'), function (e) {
             var r = e.getBoundingClientRect();
             return r.bottom > 0 && r.top < innerHeight;
@@ -221,7 +223,6 @@
         var bar = document.querySelector('.content > header');
         if (bar) {
             bar.setAttribute('data-nav-keep', '');
-            setTimeout(function () { bar.removeAttribute('data-nav-keep'); }, 700);
         }
         scrollTo({ top: scrollY + all[m.i].el.getBoundingClientRect().top - m.top, behavior: 'instant' });
     }
@@ -296,9 +297,14 @@
 
         var old = note.words || [];
         var canvas = document.createElement('canvas');
-        canvas.width = Math.round(innerWidth * dpr);
+        // As wide as the text, not the window: the less there is to paint, the smoother it runs
+        var column = main.getBoundingClientRect();
+        var left = Math.max(0, Math.floor(column.left - 24));
+        var wideness = Math.min(innerWidth - left, Math.ceil(column.width + 48));
+        canvas.width = Math.round(wideness * dpr);
         canvas.height = Math.round(innerHeight * dpr);
-        canvas.style.width = innerWidth + 'px';
+        canvas.style.left = left + 'px';
+        canvas.style.width = wideness + 'px';
         canvas.style.height = innerHeight + 'px';
         var g = canvas.getContext('2d');
         var before = sheet(old, dpr), after = null, moves = null, ranges = [];
@@ -306,8 +312,10 @@
         function draw(from, w, x, y, wide, k, alpha) {
             if (alpha <= 0.004) return;
             g.globalAlpha = alpha;
-            var sx = wide / w.w;
-            var X = (x - w.pad * sx) * dpr, Y = (y - w.s * 1.4 * k) * dpr;
+            // Stretched towards the other word's width, but never so far that the letters look odd
+            var sx = Math.max(0.65, Math.min(1.5, wide / w.w));
+            x += (wide - w.w * sx) / 2;
+            var X = (x - left - w.pad * sx) * dpr, Y = (y - w.s * 1.4 * k) * dpr;
             // At rest exactly on the pixels, so it is as sharp as the text
             if (Math.abs(sx - 1) < 0.002 && Math.abs(k - 1) < 0.002) g.drawImage(from, w.X, w.Y, w.W, w.H, Math.round(X), Math.round(Y), w.W, w.H);
             else g.drawImage(from, w.X, w.Y, w.W, w.H, X, Y, w.W * sx, w.H * k);
@@ -320,10 +328,10 @@
                 if (!b) { draw(before, a, a.x, a.y, a.w, 1, 1 - between(ms, 0, 170)); return; }
                 var u = (ms - m.wait) / MOVE, p = ease(u);
                 var x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p, w = a.w + (b.w - a.w) * p, s = a.s + (b.s - a.s) * p;
-                if (a.t === b.t && !m.more) { draw(after, b, x, y, w, s / b.s, 1); return; }
+                if (a.t === b.t && !m.more && !m.less) { draw(after, b, x, y, w, s / b.s, 1); return; }
                 // One becomes the other where it moves fastest
                 if (!m.more) draw(before, a, x, y, w, s / a.s, 1 - between(u, 0.12, 0.4));
-                draw(after, b, x, y, w, s / b.s, between(u, 0.18, 0.46));
+                if (!m.less) draw(after, b, x, y, w, s / b.s, between(u, 0.18, 0.46));
             });
         }
 
@@ -343,8 +351,9 @@
                 }
                 // Either may be broken over two lines, the other not
                 var all = made[id], i = to[4];
-                if (i >= all.length) { moves.push({ a: w }); return; }
                 var wait = WAVE * Math.max(0, Math.min(1, w.y / innerHeight));
+                if (!all.length) { moves.push({ a: w }); return; }
+                if (i >= all.length) { moves.push({ a: w, b: all[all.length - 1], wait: wait, less: true }); return; }
                 moves.push({ a: w, b: all[i], wait: wait });
                 if (i === to[5] - 1) all.slice(i + 1).forEach(function (q) { moves.push({ a: w, b: q, wait: wait, more: true }); });
             });
@@ -371,11 +380,27 @@
         });
         layer.appendChild(canvas);
 
-        // The switch itself turns over to the other name
+        // The switch turns into the other name like any other word, from where it stood
         var name = document.querySelector('.content > header a.lang-switch');
-        if (name) {
-            run(name, [{ opacity: 0, transform: 'translateY(45%)' }, { opacity: 1, transform: 'none' }], 260, 60, 'cubic-bezier(0.2, 0.7, 0.3, 1)')
-                .finished.then(function (n) { n.cancel(); }, function () {});
+        if (name && note.name) {
+            var ghost = document.createElement('span');
+            ghost.className = 'lang-ghost';
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.textContent = note.name.t;
+            ghost.style.fontFamily = note.name.f;
+            var word = document.createElement('span');
+            word.className = 'lang-word';
+            while (name.firstChild) word.appendChild(name.firstChild);
+            name.appendChild(word);
+            name.appendChild(ghost);
+            var ratio = name.getBoundingClientRect().width / note.name.w || 1;
+            run(ghost, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scaleX(' + ratio + ')' }], 300, 40, 'ease-in-out');
+            run(word, [{ opacity: 0, transform: 'scaleX(' + 1 / ratio + ')' }, { opacity: 0, offset: 0.25 }, { opacity: 1, transform: 'none' }], 380, 40, 'ease-in-out')
+                .finished.then(function () {
+                    ghost.remove();
+                    while (word.firstChild) name.insertBefore(word.firstChild, word);
+                    word.remove();
+                }, function () {});
         }
 
         var fade = main.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1e7, fill: 'both' });
@@ -398,13 +423,17 @@
 
         function begin(now) {
             if (over) return;
-            plan();
+            if (!moves) plan();
             covered = cover(ranges);
             fade.cancel();
             // The rest of the text once the words are all but home
             fade = run(main, [{ opacity: 0 }, { opacity: 1 }], covered ? 260 : 140, covered ? end * 0.62 : end);
-            start = now;
-            step(now);
+            frame(0);
+            requestAnimationFrame(function (first) {
+                start = first;
+                fade.currentTime = 0;
+                requestAnimationFrame(step);
+            });
         }
         function step(now) {
             if (over) return;
@@ -417,9 +446,11 @@
         // the text: go when that is done
         var math = window.renderMathInElement || document.querySelector('script[src*="katex"]');
         var asked = 0;
-        requestAnimationFrame(function wait(now) {
+        function ready() { return parsed && (!math || main.querySelector('.katex')); }
+        if (ready()) begin(performance.now());
+        else requestAnimationFrame(function wait(now) {
             asked = asked || now;
-            if (now - asked < 450 && (!parsed || (math && !main.querySelector('.katex')))) requestAnimationFrame(wait);
+            if (now - asked < 450 && !ready()) requestAnimationFrame(wait);
             else begin(now);
         });
         setTimeout(finish, 1200 + end * speed);

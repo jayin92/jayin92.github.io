@@ -229,14 +229,15 @@ code { background-color: var(--wash); }
 .tldr:lang(zh) { text-align: justify; }
 
 /* A picture across the top of a post (partials/teaser.html) */
-.teaser { margin: 0 0 1.8em; }
-.teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: min(60vh, 460px); object-fit: cover; }
+/* cut low, so the title and the first lines are on screen with it */
+.teaser { margin: 0 0 1.5em; }
+.teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: none; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--focus, center); }
 .teaser figcaption { margin-top: 0.5em; text-align: right; }
 .teaser figcaption p { margin: 0; font-size: 0.875rem; color: var(--muted); }
 
 @media screen and (max-width: 768px) {
   .teaser { width: calc(100% + 2 * var(--gutter)); max-width: none; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
-  .teaser img { border-radius: 0; }
+  .teaser img { border-radius: 0; aspect-ratio: 9 / 4; }
   .teaser figcaption { padding: 0 var(--gutter); }
 }
 
@@ -271,7 +272,10 @@ footer .footer-meta { font-size: 0.875rem; }
   .content > header {
     grid-template-columns: 1fr auto;
     gap: 0.15em 16px;
-    padding: 1em 0 0.7em;
+    /* to the edges of the screen, like the pictures that pass under it */
+    margin-left: calc(-1 * var(--gutter));
+    margin-right: calc(-1 * var(--gutter));
+    padding: 1em var(--gutter) 0.7em;
   }
   header .main { margin-bottom: 0; font-size: 20px; }
   header .tools { grid-area: 1 / 2; gap: 14px; }
@@ -552,5 +556,8 @@ html.search-open { overflow: hidden; }
 :root[data-morph] main { opacity: 0; }
 .morph { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
 .morph :is(canvas, img) { position: absolute; max-width: none; transform-origin: 0 0; }
-.morph canvas { inset: 0; }
+.morph canvas { top: 0; }
+.lang-switch:has(.lang-ghost) { position: relative; }
+.lang-word { display: inline-block; transform-origin: 100% 50%; }
+.lang-ghost { position: absolute; right: 0; top: 0; white-space: nowrap; transform-origin: 100% 50%; }
 ::highlight(morph) { color: transparent; }
