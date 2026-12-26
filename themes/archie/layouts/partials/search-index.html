@@ -6,9 +6,9 @@ $currentPage = .RelPermalink -}} {{- end -}} {{- range
 true -}} {{- if $useMainSections -}} {{- $includePage = in $mainSections
 $page.Type -}} {{- end -}} {{- if and $includePage (ne $page.RelPermalink
 $currentPage) (ne $page.Params.hidden true) -}} {{- $description :=
-$page.Description | default "" | plainify | replaceRE "\\s+" " " -}} {{-
-$summary := $page.Summary | default "" | plainify | replaceRE "\\s+" " " -}} {{-
-$content := $page.Plain | default "" | replaceRE "\\s+" " "
+$page.Description | default "" | plainify | htmlUnescape | replaceRE "\\s+" " " -}} {{-
+$summary := $page.Summary | default "" | plainify | htmlUnescape | replaceRE "\\s+" " " -}} {{-
+$content := $page.Plain | default "" | htmlUnescape | replaceRE "\\s+" " "
 -}} {{- $section := $page.Section | default "" -}} {{- $displayDate := dateFormat (i18n "date_format") $page.Date -}} {{- with partial "lang-label.html" $page | plainify }}{{ $displayDate = printf "%s · %s" $displayDate . }}{{ end -}} {{- $tags :=
 $page.Params.tags | default (slice) -}} {{- $index = $index | append (dict
 "title" $page.Title "permalink" $page.RelPermalink "date" ($page.Date.Format

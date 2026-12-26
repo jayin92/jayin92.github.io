@@ -1,51 +1,16 @@
 {{ define "main" }}
 <main id="main">
   <article class="search-page">
-    <div class="title">
-      <h1 class="title">{{ .Title }}</h1>
-    </div>
-
+    <h1 class="visually-hidden">{{ i18n "search_label" }}</h1>
     {{ with .Content }}
     <section class="body search-intro">
       {{ . }}
     </section>
     {{ end }}
-
-    {{- /* data-text-*: the messages search.js shows, localized here ({n} = count, {q} = query) */}}
-    <section
-      class="search-panel"
-      data-search-root
-      {{ with .OutputFormats.Get "json" }}data-search-index-url="{{ .RelPermalink }}"{{ end }}
-      data-text-start="{{ i18n "search_start" }}"
-      data-text-no-results="{{ i18n "search_no_results" }}"
-      data-text-result="{{ i18n "search_result" }}"
-      data-text-results="{{ i18n "search_results" }}"
-      data-text-error="{{ i18n "search_error" }}">
-      <label class="search-label" for="search-query">{{ i18n "search_label" }}</label>
-      <input
-        id="search-query"
-        class="search-input"
-        data-search-input
-        type="search"
-        name="q"
-        autocomplete="off"
-        spellcheck="false"
-        aria-controls="search-results"
-        aria-describedby="search-help search-status"
-        placeholder="{{ i18n "search_page_placeholder" }}">
-      <p id="search-help" class="search-hint">
-        {{ i18n "search_hint" | safeHTML }}
-      </p>
-      <p id="search-status" class="search-status" data-search-status aria-live="polite">
-        {{ i18n "search_loading" }}
-      </p>
-      <ul id="search-results" class="search-results" data-search-results></ul>
-    </section>
-
+    {{ partial "search-panel.html" (dict "id" "page-search" "close" false) }}
     <noscript>
       <p class="search-status search-status-error">{{ i18n "search_noscript" }}</p>
     </noscript>
   </article>
 </main>
-<script defer src="{{ partial "asset-url.html" "js/search.js" }}"></script>
 {{ end }}

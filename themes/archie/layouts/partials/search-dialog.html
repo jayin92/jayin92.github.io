@@ -1,0 +1,7 @@
+{{- /* Search over the whole screen, opened from the bar or with "/" (static/js/search.js). Not on the
+       search page, which has the same panel in the page. */}}
+{{- if ne .Layout "search" }}
+<dialog class="search-dialog" id="search-dialog" aria-label="{{ i18n "search_label" }}">
+  {{ partial "search-panel.html" (dict "id" "search" "close" true) }}
+</dialog>
+{{- end }}

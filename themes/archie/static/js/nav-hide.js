@@ -7,11 +7,6 @@
     var suppressShowUntil = 0;
     var queued = false;
 
-    function searchOpen() {
-        var d = document.getElementById('nav-search-dropdown');
-        return d && !d.hidden;
-    }
-
     // Keyboard focus on a header link/button: the bar must stay on screen, or the focus ring is
     // invisible. (:focus-visible, so a mouse click on the theme switch doesn't pin the bar.)
     function keyboardFocusInside() {
@@ -26,7 +21,7 @@
         header.classList.toggle('nav-pinned', y > 0);
         // lang-switch.js is putting the reader back where they were: keep the switch in view
         if (header.hasAttribute('data-nav-keep')) { lastY = y; return; }
-        if (y <= header.offsetHeight || searchOpen() || keyboardFocusInside()) {
+        if (y <= header.offsetHeight || keyboardFocusInside()) {
             header.classList.remove('nav-hidden');
         } else if (dy > 4) {
             header.classList.add('nav-hidden');

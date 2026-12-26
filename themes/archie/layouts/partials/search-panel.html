@@ -1,0 +1,41 @@
+{{- /* The search itself: field, status line, results (static/js/search.js). Used twice: over the whole
+       screen from the bar on any page (partials/search-dialog.html) and on /search/. Called with
+       (dict "page" . "id" "<prefix>" "close" true|false).
+       data-text-*: the messages search.js shows, localized here ({n} = count, {q} = query) */}}
+<section
+  class="search-panel"
+  data-search-root
+  data-search-index-url="{{ "search/index.json" | relLangURL }}"
+  data-text-start="{{ i18n "recent_posts" }}"
+  data-text-loading="{{ i18n "search_loading" }}"
+  data-text-no-results="{{ i18n "search_no_results" }}"
+  data-text-result="{{ i18n "search_result" }}"
+  data-text-results="{{ i18n "search_results" }}"
+  data-text-error="{{ i18n "search_error" }}">
+  <div class="search-field">
+    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input
+      id="{{ .id }}-query"
+      class="search-input"
+      data-search-input
+      type="search"
+      name="q"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="search"
+      aria-label="{{ i18n "search_label" }}"
+      aria-controls="{{ .id }}-results"
+      aria-describedby="{{ .id }}-status"
+      placeholder="{{ i18n "search_page_placeholder" }}">
+    {{- if .close }}
+    <button type="button" class="search-close" data-search-close aria-label="{{ i18n "search_close" }}" title="{{ i18n "search_close" }} (Esc)">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+    </button>
+    {{- end }}
+  </div>
+  <div class="search-scroll">
+    <p id="{{ .id }}-status" class="search-status" data-search-status aria-live="polite"></p>
+    <ul id="{{ .id }}-results" class="search-results" data-search-results></ul>
+  </div>
+</section>

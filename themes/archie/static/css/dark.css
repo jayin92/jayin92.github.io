@@ -88,32 +88,6 @@ a:hover {
   background-color: #2a3a4a;
 }
 
-/* Navbar search — dark mode */
-.nav-search-dropdown {
-  background: #2a2a2a;
-  border-color: #444;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-.nav-search-input {
-  border-bottom-color: #444;
-}
-.nav-search-result:not(.nav-search-see-all) {
-  border-bottom-color: #3a3a3a;
-}
-.nav-search-see-all a {
-  border-top-color: #444;
-  color: var(--darkMaincolor);
-}
-.nav-search-result-link:hover {
-  background-color: var(--darkMaincolor);
-  color: #000;
-}
-/* main.css's translucent white date is 1.6:1 on the light teal hover background */
-.nav-search-result-link:hover .nav-search-result-date {
-  color: rgba(0, 0, 0, 0.7);
-}
-/* Chrome's default placeholder grey is 3:1 on the dark inputs */
-.nav-search-input::placeholder,
 .search-input::placeholder {
   color: var(--muted);
 }
@@ -125,19 +99,6 @@ a:hover {
 }
 .search-input:focus {
   border-color: var(--darkMaincolor);
-}
-.search-hint kbd {
-  border-color: #555;
-}
-.search-tag {
-  background: #3a3a3a;
-  color: #ddd;
-}
-.search-result-snippet {
-  color: #aaa;
-}
-.search-status-error {
-  color: #ff8a80;
 }
 
 /* Callout types — dark mode */
@@ -448,15 +409,6 @@ sup:target a {
 /* ── Heading anchors (static/js/heading-anchors.js) — dark ── */
 .heading-anchor {
   color: var(--darkMaincolor);
-}
-
-/* ── Nav search keyboard selection (static/js/navbar-search.js) — dark ── */
-.nav-search-results a:focus-visible {
-  background-color: var(--darkMaincolor);
-  color: #000;
-}
-.nav-search-results a:focus-visible .nav-search-result-date {
-  color: rgba(0, 0, 0, 0.65);
 }
 
 /* ── Theme button (see main.css) — dark. The search button beside it hovers the same light teal

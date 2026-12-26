@@ -93,13 +93,15 @@ header .main {
   white-space: nowrap;
 }
 header .main a { padding: 0; }
-/* the bear from the site icon sits on the title's baseline, its head level with the top of the "l";
-   the tails of "y" and "g" hang below and don't count */
+/* The bear from the site icon, as a mark beside the title: bigger than the letters and centred on them
+   (on the middle of a capital, .365em above the baseline). The negative margins let it stick out of the
+   line without making the bar taller. */
 header .main .bear {
+  --h: 1.7em;
   display: inline-block;
   width: auto;
-  height: 0.79em;
-  margin: 0 0.35em 0 0;
+  height: var(--h);
+  margin: -0.6em 0.42em calc(0.365em - var(--h) / 2) 0;
   vertical-align: baseline;
   border-radius: 0;
 }
@@ -109,9 +111,11 @@ header nav {
   color: var(--muted);
 }
 header nav > a[aria-current] { color: var(--ink); }
+/* Everything in the bar stands on the title's baseline, the drawn foot of the icons too (their box ends
+   1.4px below it): nothing reaches down to the tails of "y" and "g" */
 .tools {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.9em;
   font-family: var(--frame);
   color: var(--muted);
@@ -121,25 +125,16 @@ header nav > a[aria-current] { color: var(--ink); }
   margin-right: 0.35em;
   padding: 0;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   border-radius: 0;
   color: var(--ink);
   font-size: 1rem;
   line-height: 1.4;
   white-space: nowrap;
 }
-a.lang-switch:hover { border-bottom-color: currentColor; }
+a.lang-switch:hover { color: var(--accent); }
 .nav-search-toggle svg,
-.theme-toggle svg { stroke-width: 1.75; }
+.theme-toggle svg { stroke-width: 1.75; transform: translateY(1.4px); }
 header::after { background-color: var(--line); }
-.nav-search-dropdown {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--ink);
-}
-.nav-search-see-all a { border-top: 1px solid var(--line); }
-.nav-search-result-link:hover { background-color: var(--wash); color: var(--ink); }
-.nav-search-result-link:hover .nav-search-result-date { color: var(--muted); }
 
 /* Headings: size and weight only */
 :is(h1, h2, h3, h4, h5, h6)::before,
@@ -242,8 +237,6 @@ code { background-color: var(--wash); }
 .pagination .active .page-link { border-bottom: 0; font-weight: var(--regular); }
 .pagination .active .page-link { color: var(--ink); }
 .search-input { border: 1px solid var(--line); border-radius: 6px; }
-.search-result-card { border-color: var(--line); }
-.search-tag { padding: 0; background: none; color: var(--muted); }
 footer { color: var(--muted); }
 footer .footer-content { justify-content: space-between; }
 footer .footer-icons { gap: 0.7em; margin: 0 0 0 -0.25em; }
@@ -261,24 +254,28 @@ footer .footer-meta { font-size: 0.875rem; }
     padding: 1em 0 0.7em;
   }
   header .main { margin-bottom: 0; font-size: 20px; }
+  /* the bear stands beside both rows: ears at the top of the title's capitals, feet on the menu's baseline */
+  .content > header { --bear: 45px; }
+  header .main a { position: relative; display: block; padding-left: var(--bear); }
+  header .main .bear { position: absolute; left: 0; top: 8.4px; height: 44px; margin: 0; }
+  header nav { padding-left: var(--bear); }
   header .tools { grid-area: 1 / 2; gap: 14px; }
   header nav { grid-column: 1 / -1; gap: 20px; font-size: 16px; }
   footer .footer-meta { font-size: 14px; }
   /* text keeps its desktop sizes (prose 17px), only the titles are smaller; nothing under 14px */
   h1, article .title h1, .page-title { font-size: 25px; }
   .post-nav .post-nav-label, .pills .count, .code-copy { font-size: 14px; }
-  /* the search box hangs below the bar, as wide as the text */
-  .nav-search { position: static; }
-  .nav-search-dropdown { position: absolute; top: 100%; left: 0; right: 0; width: auto; }
   .lang-switch { margin-right: 2px; font-size: 16px; }
 }
 @media screen and (max-width: 389px) {
   .lang-posts { display: none; }
 }
 @media screen and (max-width: 350px) {
-  .content > header { column-gap: 8px; }
+  .content > header { column-gap: 6px; --bear: 40px; }
   header .main { font-size: 18px; }
-  header .tools { gap: 10px; }
+  header .main .bear { top: 9.2px; height: 40px; }
+  header .tools { gap: 8px; }
+  .lang-switch { margin-right: 0; }
 }
 
 /* Home list: the newest post with its picture across the column, the others with a small one; a post
@@ -325,8 +322,8 @@ a .line-end { position: relative; }
 a .line-end::after { content: ''; position: absolute; inset: 0 0 auto; height: 0.6em; background: var(--page); }
 .measuring-lines :is(.body, .body *, .tldr) { text-align: start !important; }
 
-/* …captions and search results too: at 400 they would fetch the lighter Chinese file as well */
-figure h4, header .nav-search-dropdown { font-weight: var(--regular); }
+/* …captions too: at 400 they would fetch the lighter Chinese file as well */
+figure h4 { font-weight: var(--regular); }
 
 /* Reading a post. Lines are short enough for the space to go between paragraphs rather than between
    lines (1.8 in Chinese; 1.5 to 2 and at least 1.5 lines from baseline to baseline: W3C clreq,
@@ -352,4 +349,115 @@ figure h4, header .nav-search-dropdown { font-weight: var(--regular); }
   /* the copy button sits over the first line of code: just its icon (the word stays for screen readers) */
   .code-copy { padding: 8px; }
   .code-copy span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Search (partials/search-panel.html): a field, a line of status, and results that look like the lists of
+   posts. From the bar it covers the whole screen, on the same column as the page. */
+.search-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--page);
+  color: var(--ink);
+}
+html.search-open { overflow: hidden; }
+.search-dialog .search-panel { display: flex; flex-direction: column; height: 100%; }
+.search-panel { --side: 1.5rem; }
+.search-field, .search-scroll > * {
+  max-width: var(--column);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--side);
+  padding-right: var(--side);
+}
+.search-field { display: flex; flex: none; width: 100%; box-sizing: border-box; max-width: calc(var(--column) + 2 * var(--side)); align-items: center; gap: 0.8em; color: var(--muted); }
+.search-dialog .search-field { padding-top: 1.6em; }
+.search-field > svg { flex: none; }
+.search-field .search-input {
+  flex: 1;
+  min-width: 0;
+  height: 2.4em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.5rem;
+  appearance: none;
+}
+.search-field .search-input:focus-visible { outline: none; }
+.search-field .search-input::-webkit-search-cancel-button { display: none; }
+.search-close {
+  flex: none;
+  display: flex;
+  margin: 0 -10px 0 0;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.search-close:hover { color: var(--accent); }
+.search-scroll { position: relative; }
+.search-scroll::before {
+  content: '';
+  display: block;
+  height: 1px;
+  width: calc(100% - 2 * var(--side));
+  max-width: var(--column);
+  margin: 0 auto;
+  background: var(--line);
+}
+.search-dialog .search-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.search-scroll .search-status { margin-top: 1.2em; margin-bottom: 0.5em; font-size: 0.9375rem; }
+.search-scroll .search-results { margin-top: 0; margin-bottom: 0; padding-bottom: 3em; list-style: none; }
+.search-results li { margin: 0; padding: 0; }
+.search-results li::before { content: none; }
+.search-results a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.5em;
+  align-items: baseline;
+  margin: 0 -0.8em;
+  padding: 0.6em 0.8em;
+  border-radius: 6px;
+}
+.search-results a:hover { color: inherit; }
+.search-result-title { line-height: 1.5; }
+.has-query .search-result-title { font-size: 1.125rem; font-weight: 700; }
+.search-result-date { color: var(--muted); font-size: 0.9375rem; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.search-result-text {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 0.15em;
+  color: var(--muted);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.search-results mark { background: none; color: var(--accent); font-weight: inherit; }
+.search-results a:focus-visible { outline: none; background: var(--wash); }
+@media (hover: hover) {
+  .search-results a:hover { background: var(--wash); }
+  /* the one Enter opens */
+  .has-query:has(.search-input:focus) .search-results li:first-child a { background: var(--wash); }
+}
+/* in the page at /search/ the column is already there */
+.search-page .search-panel { --side: 0px; }
+.search-page { margin-top: 0.6em; }
+@media screen and (max-width: 768px) {
+  .search-panel { --side: clamp(16px, 5vw, 24px); }
+  .search-dialog .search-field { padding-top: 0.6em; }
+  .search-field { gap: 12px; }
+  .search-field .search-input { height: 56px; font-size: 20px; }
+  .has-query .search-result-title { font-size: 17px; }
 }

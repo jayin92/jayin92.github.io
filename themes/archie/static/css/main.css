@@ -272,12 +272,7 @@ pre code {
   word-wrap: break-word;
 }
 
-/* Navbar inline search */
-.nav-search {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
+/* Search button in the bar */
 .nav-search-toggle {
   background: none;
   border: none;
@@ -290,88 +285,6 @@ pre code {
 }
 .nav-search-toggle:hover {
   color: var(--maincolor);
-}
-.nav-search-dropdown {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 300px;
-  background: #fff;
-  border: 2px solid var(--bordercl);
-  border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-  z-index: 200;
-}
-.nav-search-input {
-  display: block;
-  width: 100%;
-  padding: 0.5em 0.75em;
-  border: none;
-  border-bottom: 1px solid #eee;
-  font-family: inherit;
-  font-size: 0.9rem;
-  background: transparent;
-  color: inherit;
-  box-sizing: border-box;
-}
-.nav-search-input:focus { outline: none; }
-.nav-search-results {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  max-height: 300px;
-  overflow-y: auto;
-}
-.nav-search-result-link {
-  display: block;
-  padding: 0.45em 0.75em;
-  border-bottom: none;
-  text-decoration: none;
-}
-.nav-search-result-link:hover {
-  background-color: var(--hovercolor);
-  color: #fff;
-}
-.nav-search-result-link:hover .nav-search-result-date {
-  color: rgba(255,255,255,0.75);
-}
-.nav-search-result-title {
-  display: block;
-  font-family: var(--serif);
-  font-size: 0.95rem;
-  font-weight: bold;
-  line-height: 1.3;
-}
-.nav-search-result-date {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-top: 1px;
-}
-.nav-search-result:not(.nav-search-see-all) {
-  border-bottom: 1px solid #f0f0f0;
-}
-.nav-search-see-all a {
-  display: block;
-  padding: 0.45em 0.75em;
-  font-size: 0.82rem;
-  border-bottom: none;
-  border-top: 2px dotted var(--bordercl);
-  color: var(--maincolor);
-  text-decoration: none;
-}
-.nav-search-see-all a:hover {
-  background-color: var(--hovercolor);
-  color: #fff;
-}
-@media screen and (max-width: 600px) {
-  .nav-search-dropdown {
-    position: fixed;
-    left: 1rem;
-    right: 1rem;
-    width: auto;
-    top: auto;
-  }
 }
 
 /* Header */
@@ -409,11 +322,6 @@ header nav {
   font-family: var(--frame);
   font-weight: 700;
   white-space: nowrap;
-}
-header .nav-search-dropdown {
-  font-family: var(--ui);
-  font-weight: 400;
-  white-space: normal;
 }
 
 header .main a {
@@ -849,14 +757,6 @@ footer svg{
 }
 
 /* Search */
-.search-panel {
-  margin-top: 1.5em;
-}
-.search-label {
-  display: block;
-  font-weight: bold;
-  margin-bottom: 0.4em;
-}
 .search-input {
   width: 100%;
   padding: 0.5em 0.75em;
@@ -872,73 +772,8 @@ footer svg{
   outline: none;
   border-color: var(--maincolor);
 }
-.search-hint {
-  font-size: 0.85em;
-  color: var(--muted);
-  margin: 0.4em 0 0;
-}
-.search-hint kbd {
-  font-family: inherit;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  padding: 0.1em 0.35em;
-  font-size: 0.9em;
-}
 .search-status {
-  margin: 0.75em 0;
-  font-size: 0.9em;
   color: var(--muted);
-}
-.search-status-error {
-  color: #c00;
-}
-.search-results {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.search-result-card {
-  border-top: 2px dotted var(--bordercl);
-  padding: 1em 0;
-}
-.search-result-title {
-  font-size: 1.1rem;
-  margin: 0 0 0.2em;
-}
-.search-result-title a {
-  border-bottom: none;
-  text-decoration: none;
-}
-.search-result-title a:hover {
-  background-color: var(--hovercolor);
-  color: #fff;
-}
-.search-result-meta {
-  font-family: var(--ui);
-  font-size: 0.85em;
-  color: var(--muted);
-  margin: 0 0 0.4em;
-}
-.search-tag-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em;
-  list-style: none;
-  padding: 0;
-  margin: 0.4em 0;
-}
-.search-tag {
-  font-size: 0.8em;
-  background: #f1f1f1;
-  border-radius: 3px;
-  padding: 0.1em 0.4em;
-}
-.search-result-snippet {
-  font-family: var(--serif);
-  font-size: 0.9em;
-  color: #555;
-  margin: 0.4em 0 0;
-  line-height: 1.5;
 }
 
 /* Callout types */
@@ -1069,9 +904,9 @@ html:has(dialog.lightbox[open]) {
     animation: fade-out 0.22s ease-in forwards;
   }
 
-  /* Search dropdown */
-  .nav-search-dropdown:not([hidden]) {
-    animation: drop-in 0.16s ease-out;
+  /* Search over the whole screen */
+  .search-dialog[open] {
+    animation: fade-in 0.14s ease-out;
   }
 }
 @keyframes fade-in {
@@ -1079,9 +914,6 @@ html:has(dialog.lightbox[open]) {
 }
 @keyframes fade-out {
   to { opacity: 0; }
-}
-@keyframes drop-in {
-  from { opacity: 0; transform: translateY(-4px); }
 }
 
 /* Table of contents (layouts/_default/single.html + static/js/toc.js) */
@@ -1897,18 +1729,6 @@ sup:target a {
 .body h5,
 .body h6 {
   scroll-margin-top: 1rem;
-}
-
-/* ── Nav search keyboard selection (static/js/navbar-search.js) ──
-   Arrow keys move focus through the results: mark it like the hover state (an outline would be
-   clipped by the scrolling list). */
-.nav-search-results a:focus-visible {
-  outline: none;
-  background-color: var(--hovercolor);
-  color: #fff;
-}
-.nav-search-results a:focus-visible .nav-search-result-date {
-  color: rgba(255, 255, 255, 0.75);
 }
 
 /* ── Theme button (markup: partials/head.html; script: _default/baseof.html) ──
