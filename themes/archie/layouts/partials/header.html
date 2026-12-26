@@ -150,6 +150,25 @@
 	</script>
 	<noscript><link id="dark-css" rel="stylesheet" type="text/css" href="{{ $darkCSS }}" {{ if eq .Site.Params.mode "auto" }}media="(prefers-color-scheme: dark)"{{ end }}></noscript>
 	{{ end }}
+	{{- /* Arriving by the language switch (js/lang-switch.js): name the page transition, so look.css can give
+	       it its own effect, and hold the first frame until the text is there, so it starts at the right place */}}
+	<script>
+	(function() {
+		try {
+			var at = +sessionStorage.getItem('lang-focus');
+			sessionStorage.removeItem('lang-focus');
+			if (!at || Date.now() - at > 10000 || !('onpagereveal' in window)) return;
+		} catch (e) { return; }
+		var wait = document.createElement('link');
+		wait.rel = 'expect';
+		wait.href = '#page-end';
+		wait.setAttribute('blocking', 'render');
+		document.head.appendChild(wait);
+		addEventListener('pagereveal', function(e) {
+			if (e.viewTransition && e.viewTransition.types) e.viewTransition.types.add('language');
+		});
+	})();
+	</script>
 	<link rel="stylesheet" type="text/css" href="{{ partial "asset-url.html" "css/look.css" }}">
 	{{- if isset .Site.Params "customcss" }}
 		{{ range .Site.Params.customCSS }}

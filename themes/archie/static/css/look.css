@@ -361,6 +361,7 @@ figure h4 { font-weight: var(--regular); }
   background: var(--page);
   color: var(--ink);
 }
+.search-dialog::backdrop { background: none; }
 html.search-open { overflow: hidden; }
 .search-dialog .search-panel { display: flex; flex-direction: column; height: 100%; }
 .search-panel { --side: 1.5rem; }
@@ -471,6 +472,20 @@ html.search-open { overflow: hidden; }
   ::view-transition-old(*),
   ::view-transition-new(*) { animation-duration: 0.2s; animation-timing-function: ease; }
 
+  /* From one language to the other: the text goes out of focus and comes back in the other one, like a lens
+     finding its subject, while the switch itself rolls over to the other name */
+  .lang-switch { view-transition-name: language; }
+  .reading-progress { view-transition-name: progress; }
+  ::view-transition-old(language),
+  ::view-transition-new(language) { left: auto; right: 0; width: auto; height: 100%; }
+  :root:active-view-transition-type(language) {
+    &::view-transition-old(root) { animation: out-of-focus 0.24s ease-in both; }
+    &::view-transition-new(root) { animation: into-focus 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) 0.14s both; }
+    &::view-transition-group(language) { animation-duration: 0s; overflow: clip; }
+    &::view-transition-old(language) { animation: roll-out 0.3s ease both; }
+    &::view-transition-new(language) { animation: roll-in 0.3s ease 0.08s both; }
+  }
+
   a, .nav-search-toggle, .theme-toggle, .search-close, .back-to-top, .code-copy {
     transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, scale 0.15s ease;
   }
@@ -483,17 +498,19 @@ html.search-open { overflow: hidden; }
   /* the new icon turns in */
   .theme-toggle[data-pressed] svg { animation: turn-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
 
-  /* search comes down a few pixels as it fades in, and only fades on its way out */
+  /* Search: the page goes at once, never showing through the text, then the field is there with its rule
+     drawn from the button one pressed, then the posts. On the way out it only fades. */
   .search-dialog {
     opacity: 0;
-    transition: opacity 0.18s ease, display 0.18s allow-discrete, overlay 0.18s allow-discrete;
+    transition: opacity 0.12s ease, display 0.12s allow-discrete, overlay 0.12s allow-discrete;
   }
   .search-dialog[open] { opacity: 1; }
-  .search-dialog .search-panel { transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
   @starting-style {
     .search-dialog[open] { opacity: 0; }
-    .search-dialog[open] .search-panel { translate: 0 -10px; }
   }
+  .opening .search-field { animation: fade-in 0.18s ease 0.08s backwards; }
+  .opening .search-scroll::before { transform-origin: 100% 50%; animation: draw 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) 0.08s backwards; }
+  .opening :is(.search-status, .search-results li) { animation: settle 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) 0.16s backwards; }
 
   /* folded parts open and close instead of jumping (Chrome 131; elsewhere as before) */
   :root { interpolate-size: allow-keywords; }
@@ -521,4 +538,10 @@ html.search-open { overflow: hidden; }
   }
 }
 @keyframes turn-in { from { rotate: -50deg; opacity: 0.2; } }
+@keyframes draw { from { scale: 0 1; } }
+@keyframes settle { from { opacity: 0; translate: 0 8px; } }
+@keyframes out-of-focus { to { opacity: 0; filter: blur(10px); } }
+@keyframes into-focus { from { opacity: 0; filter: blur(10px); } }
+@keyframes roll-out { to { opacity: 0; translate: 0 -80%; } }
+@keyframes roll-in { from { opacity: 0; translate: 0 80%; } }
 @keyframes nod { 30% { rotate: -7deg; } 65% { rotate: 5deg; } }

@@ -6,6 +6,13 @@
     var KEY = 'lang-switch';
     var body = document.querySelector('section.body');
     var header = document.querySelector('.content > header');
+
+    // The next page brings the text into focus instead of just fading (partials/header.html, look.css)
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest || !e.target.closest('a.lang-switch')) return;
+        try { sessionStorage.setItem('lang-focus', Date.now()); } catch (err) {}
+    });
+
     if (!body || !header) return;
 
     // Edges of the sections: page top, each heading, end of the text

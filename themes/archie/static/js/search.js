@@ -285,11 +285,15 @@
             dialog.addEventListener('close', function () { document.documentElement.classList.remove('search-open'); });
         }
         document.documentElement.classList.add('search-open');
+        // What is drawn while it opens comes in with it (look.css); what one types later is just there
+        dialog.classList.add('opening');
         dialog.showModal();
         // What was typed last time is still there, selected
         panel.input.focus();
         panel.input.select();
-        panel.run();
+        panel.run().then(function () {
+            setTimeout(function () { dialog.classList.remove('opening'); }, 500);
+        });
     }
 
     if (toggle) {
