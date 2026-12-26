@@ -1,6 +1,6 @@
 <header>
   <div class="main">
-    <a href="{{ "" | absLangURL }}">{{ .Site.Title }}</a>
+    <a href="{{ "" | absLangURL }}">{{ if eq .Site.Params.look "bear" }}{{ partial "bear.html" "head" }}{{ end }}{{ .Site.Title }}</a>
   </div>
   <nav aria-label="Main navigation">
     {{- /* aria-current: "page" on the entry for this very page (menu URLs have no trailing slash), "true" on
@@ -11,6 +11,8 @@
     {{- $url := .URL | relLangURL }}
     <a href="{{ $url }}"{{ if eq (strings.TrimSuffix "/" $url) $here }} aria-current="page"{{ else if and $section (eq (strings.TrimSuffix "/" $url) (strings.TrimSuffix "/" $section)) }} aria-current="true"{{ end }}>{{ .Name }}</a>
     {{ end }}
+  </nav>
+  <div class="tools">
     {{ partial "lang-switch.html" . }}
     <div class="nav-search" id="nav-search" data-search-index="{{ "search/index.json" | absLangURL }}" data-search-page="{{ "search/" | relLangURL }}" data-see-all="{{ i18n "search_see_all" }}" data-no-quick="{{ i18n "search_no_quick" }}">
       <button class="nav-search-toggle" id="nav-search-toggle" aria-label="{{ i18n "search" }}" aria-expanded="false" title="{{ i18n "search" }}">
@@ -30,5 +32,5 @@
       <svg class="theme-icon-system" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
     </button>
     <span class="visually-hidden" role="status" id="theme-status"></span>
-  </nav>
+  </div>
 </header>

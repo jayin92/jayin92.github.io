@@ -25,6 +25,9 @@ theme_dark = "主題：深色"
 theme_system = "主題：跟隨系統"
 date_format = "2006-01-02"
 date_short = "01-02"
+page_prev = "上一頁"
+page_next = "下一頁"
+pagination = "分頁"
 post_nav = "文章導覽"
 newer_post = "較新的文章"
 older_post = "較舊的文章"
@@ -45,7 +48,6 @@ image_position_alt = "第 {n} 張，共 {total} 張：{alt}"
 back_to_top = "回到頂端"
 
 language = "語言"
-ai_translated = "由 AI 從英文翻譯。"
 updated_on = "更新於"
 
 [entries_tagged]
@@ -70,3 +72,7 @@ other = "之前"
 other = "之後"
 [compare_slider]
 other = "比較「{{ .Before }}」與「{{ .After }}」的分界位置"
+
+# A post with aiTranslated: true, linking the original
+[ai_translated]
+other = "由 AI 從{{ .Link }}英文原文</a>翻譯。"

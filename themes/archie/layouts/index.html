@@ -2,16 +2,27 @@
 <main id="main" class="list">
 	{{- /* One page heading for screen readers and outlines; the post titles below are its h2s */}}
 	<h1 class="visually-hidden">{{ .Site.Title }}</h1>
+	{{- $paginator := .Paginate (partial "all-posts.html" .) }}
+	{{- if ne .Site.Params.look "bear" }}
 	<div class="site-description">
 		{{- with .Site.Params.subtitle }}
 		<p>{{ . | markdownify }}</p>
 		{{- end }}
 	</div>
+	{{- else if eq $paginator.PageNumber 1 }}
+	{{- /* The first paragraph of the About page, in its own words */}}
+	<div class="hello">
+		{{ partial "bear.html" "camera" }}
+		{{- with .Site.GetPage "/about" }}{{ range findRE `(?s)<p>.*?</p>` .Content 1 }}
+		{{ . | safeHTML }}{{ end }}{{ end }}
+	</div>
+	<h2 class="list-heading">{{ i18n "recent_posts" }}</h2>
+	{{- end }}
 	{{- /* Posts of the other language too when they have no version in this one, labelled */}}
-	{{ $paginator := .Paginate (partial "all-posts.html" .) }}
-	{{ range $paginator.Pages }}
+	{{ range $i, $p := $paginator.Pages }}{{ with $p }}
 	{{- $locale := partial "post-locale.html" . }}
 	<section class="list-item">
+		{{- if eq .Site.Params.look "photo" }}{{ partial "cover.html" (dict "page" . "large" (and (eq $i 0) (eq $paginator.PageNumber 1))) }}{{ end }}
 		<h2 class="title"><a href="{{ .RelPermalink }}"{{ with $locale }} hreflang="{{ . }}" lang="{{ . }}"{{ end }}>{{.Title}}</a></h2>
 		<div class="item-meta">
 			<time datetime="{{ .Date.Format "2006-01-02" }}">{{ dateFormat (i18n "date_format") .Date }}</time>{{ if .Draft }}<span class="draft-label">DRAFT</span>{{ end }}
@@ -29,7 +40,7 @@
 			{{ end }}
 		</div>
 	</section>
-	{{ end }}
+	{{ end }}{{ end }}
 	{{ template "partials/paginator.html" . }}
 </main>
 {{ end }}

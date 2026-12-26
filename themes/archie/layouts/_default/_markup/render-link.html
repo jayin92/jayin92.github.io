@@ -1,0 +1,4 @@
+{{- /* Hugo's own markup, plus class="url" on a link that shows its address: css/looks.css lets it break
+       anywhere, or a justified Chinese line in front of a long one is stretched */ -}}
+<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if hasPrefix .PlainText "http" }} class="url"{{ end }}>{{ .Text }}</a>
+{{- /**/ -}}

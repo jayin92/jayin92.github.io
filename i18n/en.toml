@@ -25,6 +25,9 @@ theme_dark = "Theme: dark"
 theme_system = "Theme: system"
 date_format = "Jan 2, 2006"
 date_short = "Jan 2"
+page_prev = "Prev"
+page_next = "Next"
+pagination = "Pages"
 post_nav = "Post navigation"
 newer_post = "Newer post"
 older_post = "Older post"
@@ -45,7 +48,6 @@ image_position_alt = "Image {n} of {total}: {alt}"
 back_to_top = "Back to top"
 
 language = "Language"
-ai_translated = "Translated from my Chinese post with AI."
 updated_on = "updated"
 
 [entries_tagged]
@@ -70,3 +72,7 @@ other = "Before"
 other = "After"
 [compare_slider]
 other = "Divider between “{{ .Before }}” and “{{ .After }}”"
+
+# A post with aiTranslated: true, linking the original
+[ai_translated]
+other = "Translated from my {{ .Link }}Chinese post</a> with AI."

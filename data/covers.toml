@@ -1,0 +1,8 @@
+# The picture a post shows in the home list (look "photo"): file name of the post -> image.
+# A post that isn't listed is a plain text row.
+eth-cg24-final-project = "/image/eth-cg24-final-project/final.webp"
+eth = "/image/lake-tram.jpeg"
+eth-tutorial = "/image/IMG_8053.jpeg"
+2019-SITCON-camp = "/image/sitcon3.jpg"
+barnsley-fern = "/image/barnsley-fern.png"
+sierpinski-triangle = "/image/Sierpinskitriangle.png"

@@ -422,37 +422,6 @@ header .main a {
 header nav > a:not([aria-current]) {
   border-bottom-color: transparent;
 }
-/* Language switch: a capsule like the tag pills, with the language being read filled in. Both halves
-   are equally wide, so nothing in the bar moves when the language changes; the filled half slides
-   across (view transition below). */
-.lang-switch {
-  display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 2px;
-  border: 1px solid var(--maincolor);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  line-height: 1.5rem;
-  text-align: center;
-}
-.lang-switch > * {
-  padding: 0 0.75em;
-  border: 0;
-  border-radius: 999px;
-}
-.lang-current {
-  background-color: var(--maincolor);
-  color: #fff;
-}
-.lang-switch a:hover {
-  background-color: rgba(0, 121, 107, 0.12);
-  color: var(--maincolor);
-}
-/* This post has no version in that language: the link leads to its archive */
-.lang-switch .lang-missing {
-  color: var(--muted);
-  font-weight: 400;
-}
 /* "中文" / "English" after the date of a post that isn't in the language of the list */
 .lang-label::before {
   content: '· ';
@@ -798,9 +767,6 @@ footer svg{
   header nav {
     gap: clamp(0.4em, 2.8vw, 0.75em);
   }
-  .lang-switch > * {
-    padding: 0 clamp(0.4em, 2vw, 0.75em);
-  }
 
   pre {
     padding: 0.75em;
@@ -1115,9 +1081,6 @@ html:has(dialog.lightbox[open]) {
   header {
     view-transition-name: site-header;
   }
-  .lang-current {
-    view-transition-name: lang-current;
-  }
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation-duration: 0.22s;
@@ -1127,7 +1090,6 @@ html:has(dialog.lightbox[open]) {
      0.25s, and the header's own 0.15s background-color transition doesn't run on top, so the whole
      page changes colour at one speed */
   .theme-switching header,
-  .theme-switching .lang-current,
   .theme-switching .reading-progress {
     view-transition-name: none;
   }

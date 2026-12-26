@@ -80,10 +80,12 @@ Personal blog (blog.jayinnn.dev) built with **Hugo v0.167.0 (extended)**, using 
 - The accent `--maincolor`/`--hovercolor` is #00796B (5.3:1 on white; the original #00897B was 4.3:1, short of AA for the small text it colours: the active TOC entry, white text on teal hovers). The `rgba(0, 121, 107, …)` literals (scrollbar, target highlight) are the same colour. Dark mode uses `--darkMaincolor`.
 - Keyboard focus is one 2px teal `:focus-visible` outline (`main.css`; `dark.css` recolours it) on links, buttons, `summary`, code blocks (Chroma's `pre tabindex="0"`) and zoomable images (the theme toggle is a plain `button`); add new focusable elements to both selector lists.
 
-## The minimal look (`params.look = "minimal"`)
+## The looks (`params.look`: "bear", "photo" or "mark")
 
-- `static/css/minimal.css` loads after `main.css` and `dark.css` and turns the Markdown-marked book page into the minimal one; without the param the marked look returns. One type family (small print too; monospace only for code), two inks (`--ink`, `--muted`), one accent (links in running text), one 1px hairline (`--line`). No `#`/`*` marks, capsules, fills or boxes; current page and language are ink, the others muted.
-- It carries its own dark values (system and manual choice), so keep both blocks the same.
+- `static/css/looks.css` loads after `main.css` and `dark.css`. Shared by all: one type family (small print too; monospace only for code), two inks (`--ink`, `--muted`), one accent for links, one 1px hairline. Each look adds one thing: the bear and the About page's first paragraph on the home page (`partials/bear.html`; it sleeps in the dark theme), the author's pictures (`partials/cover.html`, `data/covers.toml`), or the Markdown `#`. Once one is chosen, drop the other two.
+- Dark values stand twice (system and manual choice): keep both the same.
+- `partials/lang-switch.html`: one link named after the other language, with the tools and apart from the menu. A post without that version says "English posts" / "中文文章" and leads to that list.
+- `_markup/render-link.html` marks links that show their address (`class="url"`), so they may break anywhere: Chinese text is justified.
 
 ## Multilingual (zh-tw default, en under `/en/`)
 

@@ -92,10 +92,10 @@
         <link href="https://fonts.googleapis.com/css?family=Roboto+Mono" rel="stylesheet">
 	{{- else -}}
         {{- /* The Latin of every page's first screen: site title, nav, headings and text (Charter),
-               dates and tags (Roboto Mono). Start them with the CSS rather than after it, so they're usually in before first
+               dates and tags too. Start them with the CSS rather than after it, so they're usually in before first
                paint (no swap). Same URLs as css/fonts.css resolves (no query string), with crossorigin, or
                they'd download twice. The Chinese fonts are too big to put ahead of the rest. */}}
-        {{- range cond (eq .Site.Params.look "minimal") (slice "charter-400" "charter-700") (slice "roboto-mono-v12-latin-regular" "charter-400" "charter-700") }}
+        {{- range slice "charter-400" "charter-700" }}
         <link rel="preload" href="{{ printf "fonts/%s.woff2" . | absURL }}" as="font" type="font/woff2" crossorigin>
         {{- end }}
         <link href="{{ partial "asset-url.html" "css/fonts.css" }}" rel="stylesheet">
@@ -131,9 +131,7 @@
 	</script>
 	<noscript><link id="dark-css" rel="stylesheet" type="text/css" href="{{ $darkCSS }}" {{ if eq .Site.Params.mode "auto" }}media="(prefers-color-scheme: dark)"{{ end }}></noscript>
 	{{ end }}
-	{{- if eq .Site.Params.look "minimal" }}
-	<link id="minimal-css" rel="stylesheet" type="text/css" href="{{ partial "asset-url.html" "css/minimal.css" }}">
-	{{- end }}
+	<link rel="stylesheet" type="text/css" href="{{ partial "asset-url.html" "css/looks.css" }}">
 	{{- if isset .Site.Params "customcss" }}
 		{{ range .Site.Params.customCSS }}
 		<link rel="stylesheet" type="text/css" href="{{ . | relURL }}">

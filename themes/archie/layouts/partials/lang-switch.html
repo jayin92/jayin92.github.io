@@ -1,43 +1,31 @@
-{{- /* The capsule in the nav, 中文 | EN: both languages always, the current one marked. The other one leads to
-         - this page's version in it (posts, home, archive, tags, about, search),
-         - for a post it doesn't have: that post's row in its archive, which names the language,
+{{- /* The language switch: one link, named after the language it leads to and written in it. It stands with
+       the tools (search, theme), apart from the menu, in the same place on every page. It leads to
+         - this page's version in the other language (posts, home, archive, tags, about, search),
+         - for a post it doesn't have: that language's list of posts, and says so ("English posts"),
+           at the row of this post,
          - for a tag it doesn't have: its list of tags; anything else: its home.
        data-same-post: js/lang-switch.js keeps the reader at the same section.
        Offered only when the other language has a published post, or this page is translated. */ -}}
 {{- $page := . -}}
-{{- $links := slice -}}
-{{- $offer := false -}}
 {{- range hugo.Sites -}}
   {{- $lang := .Language.Lang -}}
-  {{- $current := eq $lang $page.Language.Lang -}}
-  {{- $url := .Home.RelPermalink -}}
-  {{- $missing := false -}}
-  {{- $same := false -}}
-  {{- if not $current -}}
+  {{- if ne $lang $page.Language.Lang -}}
+    {{- $url := .Home.RelPermalink -}}
     {{- $found := false -}}
+    {{- $list := false -}}
     {{- range where $page.Translations "Language.Lang" $lang }}{{ $url = .RelPermalink }}{{ $found = true }}{{ end -}}
-    {{- $same = and $found $page.IsPage -}}
     {{- if not $found -}}
       {{- if and $page.IsPage (in .Params.mainSections $page.Type) -}}
-        {{- $missing = ne $lang (partial "post-lang.html" $page) -}}
+        {{- $list = true -}}
         {{- with .GetPage $page.Section }}{{ $url = printf "%s#%s" .RelPermalink (partial "post-anchor.html" $page) }}{{ end -}}
       {{- else if eq $page.Kind "term" -}}
         {{- with .GetPage $page.Data.Plural }}{{ $url = .RelPermalink }}{{ end -}}
       {{- end -}}
     {{- end -}}
-    {{- if or (partial "site-published.html" .Home) (and $found $page.IsPage) }}{{ $offer = true }}{{ end -}}
+    {{- if or (partial "site-published.html" .Home) (and $found $page.IsPage) }}
+    <a class="lang-switch" href="{{ $url }}" hreflang="{{ .Language.Locale }}" lang="{{ .Language.Locale }}"{{ if and $found $page.IsPage }} data-same-post{{ end }}>
+      {{- if eq $lang "en" }}English{{ if $list }}<span class="lang-posts"> posts</span>{{ end }}{{ else }}{{ cond $list "中文文章" "中文" }}{{ end -}}
+    </a>
+    {{- end -}}
   {{- end -}}
-  {{- $links = $links | append (dict "lang" $lang "locale" .Language.Locale "url" $url "current" $current "missing" $missing "same" $same) -}}
-{{- end -}}
-{{- if $offer }}
-<span class="lang-switch" role="group" aria-label="{{ i18n "language" }}">
-  {{- range $l := $links }}
-  {{- $name := cond (eq $l.lang "en") "EN" "中文" }}
-  {{- if $l.current }}
-  <span class="lang-current" aria-current="true" lang="{{ $l.locale }}">{{ $name }}</span>
-  {{- else }}
-  <a href="{{ $l.url }}" hreflang="{{ $l.locale }}" lang="{{ $l.locale }}"{{ if $l.missing }} class="lang-missing"{{ end }}{{ if $l.same }} data-same-post{{ end }} title="{{ if $l.missing }}{{ cond (eq $l.lang "en") "This post isn't in English yet: see all posts" "這篇還沒有中文版：看全部文章" }}{{ else }}{{ cond (eq $l.lang "en") "Read in English" "切換至中文" }}{{ end }}">{{ $name }}</a>
-  {{- end }}
-  {{- end }}
-</span>
 {{- end -}}

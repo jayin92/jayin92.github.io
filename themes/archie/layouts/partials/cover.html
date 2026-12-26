@@ -1,0 +1,10 @@
+{{- /* A post's picture for the home list (data/covers.toml). Args: page, large (the first post of the list) */ -}}
+{{- $src := index site.Data.covers .page.File.TranslationBaseName -}}
+{{- with $src }}{{ with resources.Get (strings.TrimPrefix "/" .) -}}
+  {{- $img := . -}}
+  {{- if eq .MediaType.Type "image/jpeg" }}{{ $img = .Filter images.AutoOrient }}{{ end -}}
+  {{- $drawing := eq .MediaType.Type "image/png" -}}
+  {{- $size := cond $.large "1360x680" "400x300" -}}
+  {{- $img = $img.Fill (printf "%s %s webp q82 %s" $size (cond $drawing "Top" "Center") (cond $drawing "drawing" "photo")) }}
+  <a class="cover{{ if $.large }} cover-large{{ end }}" href="{{ $.page.RelPermalink }}" tabindex="-1" aria-hidden="true"><img src="{{ $img.RelPermalink }}" width="{{ $img.Width }}" height="{{ $img.Height }}" alt=""{{ if not $.large }} loading="lazy"{{ end }} decoding="async"></a>
+{{- end }}{{ end -}}

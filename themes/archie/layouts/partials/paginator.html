@@ -1,10 +1,10 @@
 {{ $pag := $.Paginator }}
 {{ if gt $pag.TotalPages 1 }}
-<nav aria-label="Pagination">
+<nav aria-label="{{ i18n "pagination" }}">
 <ul class="pagination">
 	{{ if $pag.HasPrev }}
 	<li class="page-item">
-		<a href="{{ $pag.Prev.URL }}" class="page-link" aria-label="Previous">← Prev</a>
+		<a href="{{ $pag.Prev.URL }}" class="page-link" >← {{ i18n "page_prev" }}</a>
 	</li>
 	{{ end }}
 	{{ range $pag.Pagers }}
@@ -18,7 +18,7 @@
 	{{ end }}
 	{{ if $pag.HasNext }}
 	<li class="page-item">
-		<a href="{{ $pag.Next.URL }}" class="page-link" aria-label="Next">Next →</a>
+		<a href="{{ $pag.Next.URL }}" class="page-link" >{{ i18n "page_next" }} →</a>
 	</li>
 	{{ end }}
 </ul>
