@@ -121,7 +121,7 @@ header nav > a[aria-current] { color: var(--ink); }
   color: var(--muted);
 }
 .lang-switch {
-  display: inline;
+  display: inline-block;
   margin-right: 0.35em;
   padding: 0;
   border: 0;
@@ -533,4 +533,7 @@ html.search-open { overflow: hidden; }
 .morph { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
 .morph > .morph { position: absolute; }
 .morph > div:not(.morph) { position: absolute; width: 0; height: 0; }
+::highlight(morph) { color: transparent; }
+.morph i { font-style: inherit; }
+.morph i.over { position: absolute; left: 100%; }
 .morph :is(span, img) { position: absolute; max-width: none; white-space: nowrap; translate: -50% -50%; }
