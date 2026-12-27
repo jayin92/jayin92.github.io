@@ -1381,7 +1381,7 @@ sup:target a {
 }
 
 /* ── Newer/older post links (partials/post-nav.html, in single.html) ── */
-/* "← 較新的文章" on the left, "較舊的文章 →" on the right (the same directions as the pagination);
+/* "← 較舊的文章" on the left, "較新的文章 →" on the right;
    each is one block link: a small grey label over the title. Stacked on phones. */
 .post-nav {
   display: flex;
@@ -1396,7 +1396,7 @@ sup:target a {
   border-bottom: none;
   line-height: 1.5;
 }
-.post-nav-older {
+.post-nav-newer {
   margin-left: auto;
   text-align: right;
 }
