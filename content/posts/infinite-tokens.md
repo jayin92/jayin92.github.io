@@ -1,5 +1,5 @@
 ---
-title: "Token 無限的時代，（其中一件）值得研究的事"
+title: "Token 無限的時代，什麼值得研究？"
 date: 2026-12-27T01:45:00+08:00
 description: 為什麼我想用博士班的時間研究 Umwelt
 tags:
