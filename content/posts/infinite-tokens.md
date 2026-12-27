@@ -7,7 +7,7 @@ tags:
   - AI
   - Robotics
   - PhD
-  - Perspective
+  - Thoughts
 teaser: /image/infinite-tokens/unicorn-purifies-water.jpg
 teaserCaption: "同一條溪，許多種 Umwelt。"
 teaserCredit: "《獨角獸淨化水源》（1495–1505），[大都會藝術博物館](https://www.metmuseum.org/art/collection/search/467638)"

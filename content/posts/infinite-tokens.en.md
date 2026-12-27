@@ -7,7 +7,7 @@ tags:
   - AI
   - Robotics
   - PhD
-  - Perspective
+  - Thoughts
 teaser: /image/infinite-tokens/unicorn-purifies-water.jpg
 teaserCaption: "One stream, many Umwelten."
 teaserCredit: "*The Unicorn Purifies Water* (1495–1505), [The Met](https://www.metmuseum.org/art/collection/search/467638)"
