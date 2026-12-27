@@ -454,14 +454,12 @@ unified belief => unified belief
 會怎麼 => how does
 改變 => change
 
-#85e01305
+#37878c48
 我們 => we
 能不能 => Can
 研究 => investigate
 不同感測器組合下的 => under different sets of sensors
 unified belief => the unified belief
-
-#e1fcad0a
 視障者 => Blind people
 沒有視覺 => don’t have vision
 但他們依然擁有 => yet they still have

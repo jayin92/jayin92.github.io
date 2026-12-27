@@ -231,8 +231,14 @@ code { background-color: var(--wash); }
 /* A picture across the top of a post (partials/teaser.html) */
 /* cut low, so the title and the first lines are on screen with it */
 .teaser { margin: 0 0 1.5em; }
-.teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: none; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--focus, center); }
-.teaser.whole img { aspect-ratio: auto; }
+.teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: none; object-fit: cover; object-position: var(--focus, center); }
+.teaser:not(.whole) img { aspect-ratio: 5 / 2; }
+/* uncut, but on a wide screen never so tall that the title under it is off the first screen
+   (--ratio: width / height, from the partial, so the box is right before the picture loads) */
+@media screen and (min-width: 769px) {
+  .teaser.whole { width: min(100%, 58svh * (var(--ratio))); margin-inline: auto; }
+}
+.teaser img[data-zoom-src] { min-width: 0; cursor: zoom-in; }
 .teaser figcaption { margin-top: 0.6em; text-align: start; }
 .teaser figcaption p { margin: 0; font-size: 0.875rem; color: var(--muted); }
 

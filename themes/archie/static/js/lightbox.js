@@ -6,7 +6,7 @@
 // Labels come from data-* on this script's tag (i18n, _default/baseof.html).
 (function () {
     var data = (document.currentScript && document.currentScript.dataset) || {};
-    var images = Array.prototype.filter.call(document.querySelectorAll('.body img[data-zoom-src]'),
+    var images = Array.prototype.filter.call(document.querySelectorAll('.teaser img[data-zoom-src], .body img[data-zoom-src]'),
         function (img) { return !img.closest('a'); }); // linked images keep their link
     if (!images.length || typeof HTMLDialogElement === 'undefined') return;
 

@@ -13,8 +13,13 @@
 {{- $credit := .Params.teaserCredit -}}
 {{- if not $src }}{{ range .Translations }}{{ with .Params.teaser }}{{ $src = . }}{{ end }}{{ if not $focus }}{{ $focus = .Params.teaserFocus }}{{ end }}{{ end }}{{ end -}}
 {{- with $src }}
-<figure class="teaser{{ if eq $focus "whole" }} whole"{{ else }}"{{ with $focus }} style="--focus: {{ . | safeCSS }}"{{ end }}{{ end }}>
-	{{ partial "responsive-image.html" (dict "src" . "alt" ($caption | default $.Title | $.RenderString | plainify)) | replaceRE `loading="lazy"` `fetchpriority="high"` | safeHTML }}
+{{- $img := partial "responsive-image.html" (dict "src" . "alt" ($caption | default $.Title | $.RenderString | plainify)) | replaceRE `loading="lazy"` `fetchpriority="high"` -}}
+{{- $style := "" -}}
+{{- if eq $focus "whole" -}}
+	{{- with findRESubmatch `width="(\d+)" height="(\d+)"` $img 1 }}{{ with index . 0 }}{{ $style = printf "--ratio: %s / %s" (index . 1) (index . 2) }}{{ end }}{{ end -}}
+{{- else if $focus }}{{ $style = printf "--focus: %s" $focus }}{{ end }}
+<figure class="teaser{{ if eq $focus "whole" }} whole{{ end }}"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
+	{{ $img | safeHTML }}
 	{{- if or $caption $credit }}
 	<figcaption><p>{{ with $caption }}{{ . | $.RenderString }}{{ end }}{{ with $credit }} <span class="credit">{{ . | $.RenderString }}</span>{{ end }}</p></figcaption>{{ end }}
 </figure>
