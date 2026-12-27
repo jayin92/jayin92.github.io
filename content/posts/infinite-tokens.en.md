@@ -13,7 +13,7 @@ teaserCaption: "One stream, many Umwelten."
 teaserCredit: "*The Unicorn Purifies Water* (1495–1505), [The Met](https://www.metmuseum.org/art/collection/search/467638)"
 teaserFocus: whole
 cover: /image/infinite-tokens/unicorn-cover.jpg
-draft: true
+draft: false
 ---
 
 Two weeks ago, I went to the Taipei Music Center to enjoy the K21 concert, hosted by Kao Inc.{{< footnote >}}[K21](https://www.tmc.taipei/tw/blog/show/K21) was the 21st anniversary concert of the Taiwanese hip-hop label KAO!INC. (顏社), on December 12 and 13, 2026.{{< /footnote >}} The concert brought together all Kao Inc. artists, whether they had already left the brand or were new to it. I was very impressed by the performance; it brought back all my childhood memories and reminded me of the first time I listened to their songs. I don’t think a powerful VLM can feel what I feel, because I have senses and memories that a VLM does not. I want to study an intelligence that has a superior *Umwelt* compared with other creatures—yet right now, most of AI is sprinting in a very different direction.

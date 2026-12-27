@@ -14,7 +14,7 @@ teaserCredit: "《獨角獸淨化水源》（1495–1505），[大都會藝術�
 teaserFocus: whole
 cover: /image/infinite-tokens/unicorn-cover.jpg
 aiTranslated: true
-draft: true
+draft: false
 ---
 
 兩個星期前，我去臺北流行音樂中心看了顏社（Kao Inc.）主辦的 K21 演唱會。{{< footnote >}}[K21](https://www.tmc.taipei/tw/blog/show/K21) 是顏社二十一週年演唱會，2026 年 12 月 12、13 日演出。{{< /footnote >}}這場演唱會集結了顏社所有的歌手，不管是已經離開廠牌的，還是新加入的都齊聚一堂。那場演出讓我非常震撼，勾起了我滿滿的童年回憶，也讓我想起自己第一次聽他們歌的樣子。我不認為再強大的 VLM 能感受到我當時的感受，因為我擁有 VLM 所沒有的感官與記憶。我想研究的，是一種相較於其他生物、擁有更優越 *Umwelt* 的智慧——但現在大多數的 AI 研究，卻正朝著一個截然不同的方向狂奔。
