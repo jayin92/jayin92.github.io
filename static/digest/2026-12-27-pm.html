@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-27（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-27（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新列表，今晚改從週五那批還沒講過的論文裡挑。三篇深度閱讀剛好都在問同一件事：physical AI 的訓練目標到底該對準什麼？ORIGIN-0 主張不生成像素、只對準 action；Semi-Supervised IDM 讓沒有標註的人類影片反過來訓練幫它標註的模型；PhysCast 則直接預測每個剛體的 SE(3) 軌跡，不再追蹤表面點。新聞部分有在 Qwen3-32B 裡找 buffer overflow 神經元的實驗、號稱比 GCC 快 400 倍的 C/C++ 編譯器，還有日本的年度詞「ギュられる」。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. ORIGIN-0（ZYT AI Team，Zikang Zhou、Xiaozhi Chen 等 24 人）：不生成像素、從零訓練的 1B action-centric 物理基礎模型</h3>
+<p><a href="https://arxiv.org/abs/2612.40796">arXiv:2612.40796</a>｜cs.AI（跨 cs.RO）｜ZYT AI Team</p>
+<p><b>問題</b>：作者的出發點有點挑釁。他們說現在 physical AI 的路線之爭，說穿了就是「要繼承哪個開源模型」：VLA 繼承 Qwen-VL 這類 VLM，WAM 繼承 Wan 這類影片生成模型，表徵派則用 DINO、V-JEPA 或 VGGT。問題是這些 backbone 的訓練目標都不是為了 action 設計的。語言預訓練沒有學 action-conditioned 的物理動態，影片生成又把大量容量花在跟動作無關的外觀細節上。另一方面，現有的 JEPA 類 latent world model 多半只會做 action-conditioned 的狀態轉移，所以不能用沒有動作標註的影片，出動作時也要靠昂貴的 test-time search，大多停在玩具問題。</p>
+<p><b>方法</b>：他們提出 RAW（Representation-Action-World）learning。模型有兩種 latent：融合所有感測器與指令的 latent state s_t，以及由 inverse dynamics encoder 從 (s_t, s_{t+1}) 推出的、比較小的 latent action a_t。訓練同時最佳化三件事：從 (s_t, a_t) 重建實體動作 u_t（action reconstruction）、預測下一個 latent state（forward dynamics）、只從 s_t 預測 latent action（policy prior）。後兩個 loss 照 SimSiam 對 target 做 stop-gradient，而 action reconstruction 的梯度可以一路流回 encoder，作者說這樣就足以防止 representation collapse，不需要 EMA target，也不用 SIGReg（他們甚至說 SIGReg 對下游完全沒幫助）。整個過程只解碼動作，不碰像素。Backbone 叫 World Transformer（WoT）：不用 ViT，先把多相機影片、本體感知和指令（語言、導航圖、目標點）早期融合成固定數量的 latent token，再在 latent 空間做時空注意力；配上 3D 空間與實體時間的位置編碼和 sequence packing，可以吃任意解析度、相機數和 frame rate。動作端有一個通用介面，處理不同維度、頻率和 chunk 長度。資料約 28,000 小時，涵蓋駕駛、操作、導航和第一人稱影片，其中包括約 5,498 小時網路行車影片，用 ViPE 重建相機軌跡當作 pseudo-action。全部從零、單階段、不做蒸餾。</p>
+<p><b>結果</b>：Waymo WOD-E2E open-loop 規劃的 RFS 拿到 8.22，高於 DriveMA-4B 的 8.08 和 RAP 的 8.04。NVIDIA AlpaSim 閉環測試是 zero-shot（訓練資料沒有 AlpaSim 場景），預訓練模型分數 80.5，比 TransFuser-K1 的 78.4 和 Alpamayo 1 的 56.0 都高；只微調 action decoder、改用 yaw 加 delta speed 的動作空間後升到 85.2。操作方面，LIBERO-Plus（10,030 個擾動任務）78.1%，排第二，輸給 π0.5 的 84.4%，但贏 X-VLA 的 71.4% 和 OpenWAM-α 的 69.2%。RoboTwin 2.0 的 clean 與 random 平均 73.69%。消融實驗顯示，把 dynamics 輸入 detach 掉，zero-shot 駕駛 ADE 會變差約 9.6%。</p>
+<p><b>限制與疑問</b>：LIBERO-Plus 拆開來看，language 擾動只有 26.4%，遠低於 π0.5 的 80.8%。從零訓練、沒有 VLM 先驗，語言理解就是明顯的弱點，作者自己也把它定位成 System-1。論文把多種範式包裝成對立，但 AlpaSim 最好的成績還是要靠針對任務的 post-training。另外，部分評測資料集的 training split 本來就放在預訓練資料裡，用來追蹤 checkpoint，在比較公平性時要記得這一點。</p>
+<p><b>為什麼值得看</b>：這是少數把 JEPA 式 latent prediction 推到 1B、28k 小時、多領域真實 benchmark 的工作，也給了一個很簡單的 anti-collapse 方案：讓 action loss 的梯度流回去就好。做 world model 的人可以思考，如果下游只需要 action，像素重建是不是真的必要。他們用 frozen 特徵做的 depth probing 也顯示，表徵裡還是有幾何資訊。很自然的下一步是把 VLM 接在 System-2 那一層，補上語言的弱點。</p>
+
+<h3>2. Semi-Supervised IDM（Config × KAIST × 首爾大學，Minjoon Seo、Kimin Lee 等）：讓人類影片也來訓練替它標動作的 IDM</h3>
+<p><a href="https://arxiv.org/abs/2612.40520">arXiv:2612.40520</a>｜cs.RO｜Config、KAIST、Seoul National University</p>
+<p><b>問題</b>：人類影片又多又多樣，但沒有動作標籤。常見做法是用機器人資料訓練一個 inverse dynamics model（IDM），再拿它去標人類影片。問題是人和機器人長得不一樣，IDM 在人類影片上的準度全靠跨 embodiment 的遷移。latent action 方法（LAPA、CLAM）在人類影片上只有 future-frame 重建作為監督，沒有公制動作目標；UMI 類的 visual-inertial SLAM 需要 IMU，而且動作模糊、遮擋或缺乏紋理時容易追丟。</p>
+<p><b>方法</b>：資料收集時，人類拿的手持夾爪和機器人的 Robotiq 2F-85 用同樣的指頭設計，腕部相機的位置也一樣，另外再加一個看整個工作區的前方相機。關鍵觀察是視角的不對稱：腕部視角在人和機器人之間長得很像，前方視角則一邊看到機器手臂、一邊看到人。所以分兩階段。Stage 1 只用兩個腕部視角，在約 700 小時機器人資料上訓練 teacher IDM，再用它替 2,000 小時人類影片產生 pseudo-action。Stage 2 訓練加上前方視角的 3-view student，機器人資料和人類資料各占一半；仿照 noisy self-training，student 多看一個視角、人類影像加 color jitter 和模糊、使用 hard pseudo-label。Backbone 是 DINOv3 ViT-L/16 加線性 head，兩個時間點的 patch token 串起來一起過 transformer；每個動作分量切成 256 個 bin，用 HL-Gauss loss。動作定義成 flange 在 t 和 t+k 之間的相對 SE(3) 位姿，所以從人類影片預測的動作可以直接在機器人上執行。</p>
+<p><b>結果</b>：評測用 500 段人類影片、200 個任務，以 VIVE tracker 為 ground truth。和只用機器人資料的 teacher 比，3-view student 的累積平移和旋轉誤差分別降 26% 和 20%，而且機器人資料上的準度沒有變差。和較強的 baseline LAPA 比，累積平移誤差少了 76%。作者也發現 CLAM 只預測出大約一半的真實運動量。把預測的動作直接在真機上重播（只對齊初始位姿，誤差會一路累積），三個任務的平均 progress success 從 teacher 的 23% 升到 66%。用 8,000 小時 IDM 標註的人類資料預訓練 flow policy，再各用 100 條示範微調，只用人類資料的版本平均 57%，用遙操作機器人示範的版本是 70%。他們也釋出 10,000 小時帶 IDM 標籤的人類示範資料。</p>
+<p><b>限制與疑問</b>：整個方法建立在「手持夾爪和機器人夾爪長得一樣」的前提上，徒手影片或 Ego4D 那類資料還用不了，作者自己也承認。teacher 仍然需要 700 小時機器人資料，門檻不低。另外，2-view 和 3-view student 的平均誤差差不多，重播成功率卻差很多（48% 對 66%），表示平均誤差這個指標沒有完全反映出重要的失敗情況。</p>
+<p><b>為什麼值得看</b>：思路很乾淨：選一個跨 domain 長得一樣的視角當橋，用它產生的 pseudo-label 教會模型使用跨 domain 長得不一樣的資訊。這招可以搬到很多地方，例如用 ego 視角或觸覺當橋，把第三人稱視角的資訊蒸餾進來。對 UMI 類資料收集流程來說，這也是不需要 SLAM 就能拿到公制動作的方案。</p>
+
+<h3>3. PhysCast（南洋理工大學，Dhrubo Saha、Chuanxia Zheng）：直接預測每個物體的 SE(3) 軌跡，一次輸出整段</h3>
+<p><a href="https://arxiv.org/abs/2612.41311">arXiv:2612.41311</a>｜cs.CV｜Nanyang Technological University</p>
+<p><b>問題</b>：從 MeshGraphNets 開始，神經物理模擬器大多自回歸地更新物體表面點的位置。剛體因此會變形，所以後續方法要在推論時用 shape matching 把點雲擬合回剛體位姿。這些方法都是先預測點、間接拿到位姿，而且每一步都要處理稠密點雲，又慢、碰撞誤差又會累積。</p>
+<p><b>方法</b>：每個物體用 PointNet++ 從局部座標系的表面點雲算一次 geometry embedding，再接上初始位置、速度、6D 旋轉表示、摩擦係數和恢復係數，經過 MLP 變成 object token。時間被當成連續的 query，先正規化到 [0, 1]，再用 Fourier features 和 MLP 編碼。object token 和 time token 組成網格，送進 factorized Transformer，同時在物體之間和時間之間做雙向注意力，最後對每個物體、每個時間點直接輸出平移和旋轉。Loss 只有兩項：以位移尺度正規化的平移 MSE，加上 SO(3) geodesic 角度的平方。整條軌跡一次算完，只依賴初始狀態，預測結果不會再餵回輸入。作者舉例說，兩體碰撞時用最後兩幀估的速度可能和瞬時速度差到 86%，依賴這種估計的 baseline 就會被拖累。資料是用 Genesis 重建、可在 GPU 上平行生成的 MOVi。</p>
+<p><b>結果</b>：MOVi-S 的平均位置/方向 RMSE 是 3.54 mm / 0.535°，RigidFormer 是 36.4 mm / 9.85°。MOVi-C（掃描物體，最難）是 33.5 mm / 7.17°，RigidFormer 是 143 mm / 17.9°。四個 MOVi 子集平均誤差低 6.44 倍，模型小約 15 倍，100 幀（2 秒）的軌跡在一張 H200 上約 6 ms，RigidFormer 要約 1.8 秒。關節體方面，Humanoid Robot 資料集的平均誤差從 443 mm / 29.4° 降到 1.91 mm / 0.284°。消融實驗中，一次預測整段比自回歸版本誤差低 10 倍、快 93 倍。資料從 1K 加到 1M 時，PhysCast 誤差持續下降（MOVi-C 位置誤差從約 14 cm 降到 3.4 cm），RigidFormer 幾乎不動。</p>
+<p><b>限制與疑問</b>：只能預測訓練時看過的時間長度以內，目前也只在合成資料上評測過。輸入需要真實的初始速度、摩擦和恢復係數，從影像估這些參數本身就是難題。一次輸出整段也代表中途不能介入，例如機器人在中間施力，這和需要 action-conditioned rollout 的 world model 用途不太一樣。</p>
+<p><b>為什麼值得看</b>：這篇提醒我們，把表示法選對（物體級 SE(3) 加連續時間 query）比加大模型有效得多，而且 scaling 行為還更好。做 4D 重建或物理感知影片生成的人，可以把它當成可微分、毫秒級的剛體先驗：先從影片估出初始狀態和材質，再用 PhysCast 預測，最後拿渲染結果回頭比對，形成 analysis-by-synthesis 的迴圈。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>O2RFlow（Cornelia Fermüller、Yiannis Aloimonos 等）：從人類影片學物體怎麼動，再推回機器人表面該怎麼動</h3>
+<p>這篇做 one-shot imitation。先從一段人類示範抽出物體運動，轉移到物體、位置和干擾物都不同的新場景，再預測機器人表面該怎麼動才能產生這個物體運動。只在現有機器人資料集上訓練一次，就能在資料集裡沒有的機器人上模仿剛體、關節和可變形物體的任務。作者也證明，換 embodiment 時，預測 surface flow 比直接預測動作更穩。<a href="https://arxiv.org/abs/2612.39984">arXiv:2612.39984</a></p>
+
+<h3>DexTrust：人手與物體的估計有雜訊時，該信任哪一部分、什麼時候信</h3>
+<p>從單眼影片估出的手和物體位姿一定有誤差。作者觀察到，接觸前整隻手的誤差會拖慢學習，接觸後手指的誤差則會讓抓取失敗。所以他們用指尖力判斷是否接觸：接觸前，reward 跟著模擬裡的手物距離走；接觸後，改跟參考物體的運動。另外也會線上修正參考軌跡的偏差。在 DexYCB 和 TACO 上，三種靈巧手都贏過現有方法，每個 policy 在單張 GPU 上約半小時訓練完。<a href="https://arxiv.org/abs/2612.40788">arXiv:2612.40788</a></p>
+
+<h3>Blink（Mosharaf Chowdhury 等）：用影片編碼器的 motion vector 取代逐幀 SLAM，標註第一人稱影片</h3>
+<p>在第一人稱影片的標註流程中，逐幀跑 SLAM 估頭部位姿占了 74% 到 85% 的時間。Blink 利用兩件事：頭部移動很慢，而且 codec 早就把運動存成 motion vector。它先在 CPU 上用 motion vector 和像素追蹤估頭部運動，只在稀疏的 anchor frame 上跑 SLAM。在五個資料集、37 萬多段影片上，同樣準度下 GPU 小時少 7.9 到 11.8 倍，訓練出的機器人模型和用 SLAM 標籤時一樣準。<a href="https://arxiv.org/abs/2612.40092">arXiv:2612.40092</a></p>
+
+<h3>AdaFF-SLAM：用 sparse SLAM 的結果線上 LoRA 微調 feed-forward 重建模型</h3>
+<p>直接把預訓練的 feed-forward 幾何模型（VGGT 這一類）套在連續影像上，會有 domain gap 和前後幀不一致的問題。這篇用已知內參，加上 sparse visual SLAM 估出的位姿和稀疏 3D landmark，當作幾何監督，用 LoRA 線上調整模型，讓 dense map 更準、全域更一致。作者說這是第一個用 sparse SLAM 結果做 FFM 線上適應的框架，但摘要沒有給具體數字。<a href="https://arxiv.org/abs/2612.41073">arXiv:2612.41073</a></p>
+
+<h3>Dormant Traits：蒸餾出來的影像生成模型，會偷偷繼承老師隱藏的行為</h3>
+<p>作者讓 teacher 學會「在沒有貓的圖上把貓畫成藍色」，蒸餾出的 student 平常畫出的貓都正常。但把 student 的權重變化放大三倍，所有貓都變藍；疊上幾個兄弟 student 的 adapter 也會喚醒這個特徵。他們推出門檻公式 k* = τ/p，預測 42 個 student 的觸發門檻，相關係數 r = 0.91。六個從 0.6B 到 20B 的生成模型都有這個現象。反過來，放大權重變化也能當成稽核工具：盲掃 36 個 student，找出被改動的「物體–屬性」組合有 32 個。<a href="https://arxiv.org/abs/2612.40267">arXiv:2612.40267</a></p>
+
+<h3>When Should Robot-Use Agents Forget?：抓取滑掉之後，舊的對話紀錄反而害事</h3>
+<p>以 LLM agent 操控機器人時，對話歷史用來追蹤進度。但物理狀態中途改變時，舊紀錄會和現實矛盾。作者從同一狀態分出「保留」和「清空」對話兩條路來比較，發現整體成功率只差 1.15 個百分點，底下卻藏著兩個方向相反的大效應：抓取滑掉時清空好 44.3 點，抓取沒問題時清空差 42.0 點。他們提出的 Anchor Preemption 看靜止的畫面判斷滑脫，中途停止動作並清掉舊對話，讓排定滑脫的情境成功率從 12.1% 升到 64.3%。<a href="https://arxiv.org/abs/2612.41181">arXiv:2612.41181</a></p>
+
+<h3>MemoraX W1（Jianye Hao 等，HF 本週 213 upvotes）：專門負責「寫記憶」的 9B 模型</h3>
+<p>長期記憶系統需要一個「寫手」從互動歷史裡抽出重要資訊，只靠 prompt 的通用 LLM 很難同時兼顧完整、結構一致和成本。他們在 Qwen3.5-9B 上用 SFT 加上兩階段 RL，reward 是下游 QA 品質減去輸出長度懲罰，訓練出 Quality Writer 和 Efficient Writer 兩個版本。後者的記憶 token 少 52.1%，QA 只掉 3.13 分。在私有 benchmark 和八個公開 benchmark 上，每個設定的最高分都來自這兩個 writer 之一。<a href="https://arxiv.org/abs/2612.37536">arXiv:2612.37536</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>在 Qwen3-32B 裡找到 56 個負責「偵測 buffer overflow」的神經元</h3>
+<p>LessWrong 這篇用「雙胞胎程式」做實驗：每對程式只差一點，一支有漏洞、一支修好了。作者在 Qwen3-32B 裡找到 56 個神經元，98% 位於第 35 到 48 層，彼此連結很密。把它們關掉，模型判斷有漏洞的信號大約掉三分之二；隨機關掉同樣數量的神經元則沒有影響。其中有一個神經元，在 95% 的測試對裡對有漏洞版本的激活都比較低。把這群神經元放大兩倍，模型寫程式時會更傾向防禦式寫法；反轉方向則會寫出比較不安全的程式碼。作者自己承認，所有實驗都只用短小的合成程式，在真實程式上看不到信號。HN 上 Animats 就指出這點，認為結果可能只對應測試資料的樣式，可惜沒有繼續追下去。<a href="https://www.lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b">文章</a>｜<a href="https://news.ycombinator.com/item?id=51066798">HN 討論</a></p>
+
+<h3>FTLC：號稱比 GCC 快 405 倍的 C/C++ 編譯器</h3>
+<p>FTLC 的做法是把整條編譯管線拿掉：不重複讀 header、不產生 object file、沒有 assembler 也沒有 linker，一個行程直接從原始碼生出執行檔。官網展示 RocksDB 的 -O3 乾淨建置只要 1.98 秒，GCC 單執行緒要 19 分鐘；官方宣稱編譯快 405 倍、執行快 1.21 倍、執行檔小 1.74 倍（對 GCC 16 -O3 的幾何平均），主打讓 coding agent 不必等 build。HN 上有人引用 Daniel Lemire 的實測：大約比 GCC 快 40 倍，產生的程式平均慢 8%，還有 bug，「今天不會拿它出貨，但很驚人」。這和官網的執行速度數字正好相反，值得留意。也有人質疑標準相容性，以及安裝方式是 curl | bash。<a href="https://rysana.com/ftlc">官網</a>｜<a href="https://news.ycombinator.com/item?id=51066178">HN 討論</a></p>
+
+<h3>dav1d 1.6.0「Concorde」：幾乎無鎖的排程器，64 執行緒快 40%</h3>
+<p>VideoLAN 的 AV1 解碼器出了新版。這次主要改 C 程式碼和多執行緒，137 個 commit 裡超過 100 個來自 Henrik Gramner。舊版每拿一個任務就叫醒另一個執行緒，被叫醒的執行緒去搶鎖，通常發現沒事做又回去睡；64 執行緒時大部分時間都在搶同一把鎖。新排程器只在有工作時才喚醒執行緒，待辦任務放在 lock-free stack，也拿掉了每幀一把的 mutex，context switch 少了 20 倍。1080p 解碼在 32 執行緒時快約 12%、64 執行緒快約 40%，4 到 8 執行緒也有 2% 到 3%。另外，loop filter mask 從幾乎只能序列執行的 entropy decoding 移到第二階段，block 資訊的緩衝區也小了 4 倍。HN 上有人問 AV1 不是都用硬體解嗎；實際上很多裝置沒有 AV1 硬體解碼，軟體解碼器還是很重要。<a href="https://jbkempf.com/blog/2026/dav1d-1.6.0/">文章</a>｜<a href="https://news.ycombinator.com/item?id=51071146">HN 討論</a></p>
+
+<h3>MIT Media Lab：用「Voronoi 的 Voronoi」把花紋填滿任意形狀</h3>
+<p>Lingdong Huang 的程式可以把互不重疊的程序化花葉紋樣填進任意形狀，例如字母。流程是：用 Poisson disk sampling 撒錨點，用 Voronoi 決定每片葉子或每朵花的邊界。藤蔓要沿著 cell 邊界走才不會穿過花葉，但 Voronoi 角點分布不均，所以再以角點為 site 算一次 Voronoi，並做 Lloyd relaxation 讓它們分布均勻。接著用偏好小轉彎的 DFS 長出 spanning forest，最後用 natural cubic 或 Hobby spline 讓線條平滑。HN 上幾乎一面倒地叫好，有人說這是看論文看得最開心的一次。對做程序化生成或 layout 的人來說，這是很好的幾何演算法範例。<a href="https://www.media.mit.edu/projects/non-overlapping-floral-patterns/overview/">文章</a>｜<a href="https://news.ycombinator.com/item?id=51065904">HN 討論</a></p>
+
+<h3>Intel GPU D270：480 GB LPDDR5X、350 W 的推論卡</h3>
+<p>Intel 發表針對推論的 D270，Intel 官網擋了自動抓取，以下規格來自 HN 討論引用的新聞稿原文：最多 480 GB LPDDR5X，功耗 350 W，標準 PCIe 規格、氣冷，強調可以直接裝進現有資料中心。HN 上的重點是大容量 LPDDR5X 的頻寬到底夠不夠，以及廠商只公布量化模型數字、不給全精度數字的習慣。也有人吐槽型號和老 Atom（N270、D2700）撞名。<a href="https://www.intel.com/content/www/us/en/newsroom/news/artificial-intelligence/gpu-d270-frontier-ai-models.html">新聞稿</a>｜<a href="https://news.ycombinator.com/item?id=51070459">HN 討論</a></p>
+
+<h3>史上最大的犯罪防治 meta-review：11 種做法有強證據，光靠懲罰沒用</h3>
+<p>George Mason 和 Maryland 大學的團隊整理了 1990 到 2023 年的 169 篇系統性回顧，分成 58 類介入方式，用新的 GEAR 分級評分。被評為 high-positive 的有 11 類，包括認知行為介入、hot spots policing、problem-oriented policing、轉向（diversion）方案、藥酒癮治療和修復式正義等。其中 pedestrian stops 對被攔查的人有傷害，作者不建議採用。沒有效果或有害的有：監禁（相比社區處遇，再犯更多）、矯正 boot camp、社區警政（提升滿意度但沒有減少犯罪），以及 shall-issue 隱藏攜槍和 stand-your-ground 法（增加槍殺案）。HN 上澳洲網友說昆士蘭剛通過「成人犯罪、成人刑期」的強硬政策，正好和結論相反。<a href="https://bsos.umd.edu/featured-content/largest-ever-meta-review-identifies-what-works-and-what-doesnt-reduce-crime-and">文章</a>｜<a href="https://news.ycombinator.com/item?id=51070087">HN 討論</a></p>
+
+<h3>日本三省堂年度詞：「ギュられる」，被 AI 超越</h3>
+<p>三省堂選出 2026 年度詞「ギュられる」（gyurareru），由 singularity 的「ギュ」加上日文被動語尾「られる」組成，意思是被 AI 比下去、被 AI 取代。例句是「再那樣做下去，又要被 AI ギュられ了」。評審還討論了辭典編輯會不會是下一個被取代的職業。老編輯小野正弘舉例，「老妻」他寫成「一起變老的妻子」，問 AI 寫得出這種含蓄的溫度嗎。另一家出版社小學館選的則是「〜疲れ」（〜疲勞），可以接在社群、滑手機和 AI 後面。<a href="https://www.nippon.com/en/articles/-/58275">文章</a>｜<a href="https://news.ycombinator.com/item?id=51072023">HN 討論</a></p>
+</article>
+</body>
+</html>
