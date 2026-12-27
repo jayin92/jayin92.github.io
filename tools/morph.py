@@ -36,7 +36,7 @@ def is_text(e):
 
 
 def left_out(e):
-    return any(a.name in ('pre', 'dialog', 'script', 'style') or {'toc', 'post-nav', 'visually-hidden', 'translations', 'lang-label', 'sidenote',
+    return any(a.name in ('pre', 'dialog', 'script', 'style') or {'toc', 'post-nav', 'visually-hidden', 'translations', 'lang-label', 'sidenote', 'stat',
                   'footnotes', 'references', 'cite-this'} & set(classes(a))
                for a in [e, *e.parents] if a.name)
 

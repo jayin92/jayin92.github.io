@@ -50,6 +50,10 @@ back_to_top = "回到頂端"
 language = "語言"
 updated_on = "更新於"
 
+# partials/read-time.html
+[read_time]
+other = "約 {{ . }} 分鐘讀完"
+
 [entries_tagged]
 other = "標籤：{{ .Tag }}"
 

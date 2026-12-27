@@ -1,0 +1,14 @@
+{{- /* After the date of a post: about how long it takes to read.
+       400 Chinese characters a minute (Hong Kong students reading traditional Chinese silently: 403,
+       "The perceptual span in traditional Chinese", Language and Cognition 2023) plus 238 English words a
+       minute (Brysbaert 2019). Code is left out, a formula counts as one word, but Chinese typed inside
+       a formula counts as text.
+       data-same lets the language switch carry it over whole whatever the number (js/lang-morph.js). The
+       dot is CSS: the text of .meta must stay "發佈於" for its word pairs. */ -}}
+{{- $text := .Content | replaceRE `(?s)<(pre|script|style|svg)[ >].*?</(?:pre|script|style|svg)>` " " -}}
+{{- $text = $text | plainify | htmlUnescape -}}
+{{- $han := len (findRE `\p{Han}` $text) -}}
+{{- $text = $text | replaceRE `(?s)\$\$.+?\$\$` " x " | replaceRE `\$[^$]+?\$` " x " | replaceRE `\p{Han}` " " -}}
+{{- $words := len (findRE `[\p{L}\p{N}][\p{L}\p{N}'’.,-]*` $text) -}}
+{{- $minutes := math.Max 1 (math.Round (add (div $han 400.0) (div $words 238.0))) | int -}}
+{{ " " }}<span class="stat" data-same="read-time">{{ i18n "read_time" $minutes }}</span>

@@ -179,6 +179,9 @@ time, .meta, .count, .pagination { font-variant-numeric: lining-nums tabular-num
 .lang-label, .item-meta > .lang-label { order: -1; margin: 0; }
 .lang-label::before { content: none; }
 .lang-label::after { content: '·'; margin: 0 0.35em; }
+/* reading time (partials/read-time.html) */
+.stat { display: inline-block; }
+.stat::before { content: '·'; margin: 0 0.35em 0 0.1em; }
 article .title .lang-label { margin-left: 0.35em; }
 article .title .lang-label::before { content: '· '; }
 article .title .lang-label::after { content: none; }

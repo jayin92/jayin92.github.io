@@ -50,6 +50,10 @@ back_to_top = "Back to top"
 language = "Language"
 updated_on = "updated"
 
+# partials/read-time.html
+[read_time]
+other = "{{ . }} min read"
+
 [entries_tagged]
 other = "Entries tagged - \"{{ .Tag }}\""
 

@@ -10,7 +10,7 @@
 (function () {
     var KEY = 'lang-morph';
     var LINK = 'a.lang-switch, .translations a[data-same-post]';
-    var TEXT = 'h1,h2,h3,h4,h5,h6,p,li,td,th,figcaption,time,.tldr,.description,.meta';
+    var TEXT = 'h1,h2,h3,h4,h5,h6,p,li,td,th,figcaption,time,.tldr,.description,.meta,.stat';
     var NOT = '.translations, .toc, .post-nav, pre, dialog, .visually-hidden, .sidenote, .footnotes, .references, .cite-this';
     var MATH = /\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$]+?\$/g;
     var OUT = 90, MOVE = 640, WAVE = 170;
@@ -52,13 +52,13 @@
     }
 
     // The blocks of the page, each with a name that its translation can be found by. A date is the same
-    // date in both; the same words twice on a page are told apart by their order.
+    // date in both, a number about the post (data-same) the same number; the same words twice on a page are told apart by their order.
     function blocks() {
         var count = {};
         return Array.prototype.filter.call(main.querySelectorAll(TEXT), function (e) { return !e.closest(NOT); })
             .map(function (e) {
                 var b = letters(e);
-                b.id = e.tagName === 'TIME' ? '@' + e.getAttribute('datetime') : digest(b.text);
+                b.id = e.tagName === 'TIME' ? '@' + e.getAttribute('datetime') : e.dataset.same ? '@' + e.dataset.same : digest(b.text);
                 b.nth = count[b.id] = (count[b.id] || 0) + 1;
                 return b;
             });
