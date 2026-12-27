@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-28（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-28（週一）</h1>
+<p><b>今日導讀</b>：arXiv 過聖誕假期，週末沒有新的 announcement，今天的論文改從前兩天還沒碰過的部分挑。主軸是「用更少的東西做更多事」：用 pose rank 取代 frame index 讓影片模型自由組合視角、直接讀影片 codec 的 bit cost 決定 token 要花在哪、用不到 3M 參數的等變模型替凍結的 VLA 指路。新聞則是密碼學的一天：SHA-512 縮減步數碰撞大躍進，Google 同一天宣布 Gemini 不再幫忙破密碼。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. WorldVerse（中科院自動化所 × 騰訊混元，Zhaoxiang Zhang、Tengfei Wang 等）：把 frame index 換成 pose 排名，一個模型同時吃稀疏視角、連續軌跡和多條路線</h3>
+<p><a href="https://arxiv.org/abs/2612.39578">arXiv 2612.39578</a>｜cs.CV｜CASIA、UCAS、Tencent Hunyuan｜HF 37 upvotes</p>
+<p><b>問題</b>：用影片模型做 3D 場景探索，現在有兩派。view-based 方法可以把視角放在任意 pose，但不保證軌跡平滑；trajectory-based 影片模型動得順，但面對稀疏視角時把算力浪費在過場幀上，而且以 frame index 排序，換一條路線或回到舊地方時一致性就變差。作者想用一個模型把稀疏視角、連續軌跡、多路線重訪全部包下來。</p>
+<p><b>方法</b>：底座是 Wan2.1-I2V-14B（40 個 block、hidden 5,120）。第一個改動是 VAE 逐幀編碼、不做時間壓縮，乾淨的參考 latent 和加噪的目標 latent 串起來做雙向 joint attention。核心是 <b>RankRoPE</b>：每個視角取一個 6D pose 向量（縮放後的相機位置加前向方向），每個分量各自排序得到整數 rank，再把這些 rank 循環分配給 temporal RoPE 的 22 組 rotary pair（配額 4,2,4,4,4,4）。訓練時用 cosine annealing 在 1,000 個 update 內從 frame index 平滑過渡到 rank。3D 引導方面，點雲和 3DGS prior 都經過同一個 3DGS renderer（點雲變成 opacity 0.95 的各向同性 Gaussian），由一條 20 block、hidden 1,024 的 control branch 注入前 20 個 backbone block；另有 keep mask 讓使用者決定渲染區域要保留還是重畫。每個 block 的 Q/K 再加上 Plücker ray（zero-init projection）。40% 樣本把渲染輸入清零，逼模型只靠相機也能工作。訓練分五段：flexible-view 適應 1 萬步、RankRoPE 過渡 1 萬步、windowed AR fine-tune 5,000 步、PDD 初始化 2,000 步、PDMD 200 步，用 64 張 H20。最後得到 4 步的串流版 WorldVerse-AR。整個模型 17.24B，比底座多 5.17%，RankRoPE 本身零參數。</p>
+<p><b>結果</b>：Orbia 單圖探索總分 77.41，輸給 Atlas（81.19），但贏過閉源的 Canova-Space（75.59），開源第一，比 WorldCrafter 多 2.17。WorldExam 場景重訪 PSNR 26.69、score 94.88，第二名 NeoVerse 是 21.72 / 88.97，差了 4.97 dB。稀疏視角 NVS 在 DL3DV 拿 18.52 / 0.558 / 0.344（PSNR/SSIM/LPIPS），SEVA 是 16.88、AnyRecon 16.78；Mip-NeRF 360 是 17.04，但 SSIM 0.346 略低於 SEVA 的 0.359。最有說服力的是順序敏感度：把輸入視角打亂，WorldVerse PSNR 從 18.77 變 18.82，幾乎不動；FixAnything 的 flow cycle error 卻暴增到 24.295。消融裡 RankRoPE 比「全部 frame index 設 0」在稀疏/密集設定各多 0.88 / 1.13 dB；native 3D RoPE 在稀疏設定只有 14.43。</p>
+<p><b>限制與疑問</b>：只處理靜態場景，不建模物體運動或物理互動；上游重建的 pose 誤差大時對齊會壞掉。拿掉時間壓縮讓 token 數暴增，80 幀 832×480 在一張 H20 要 231.4 秒、八張也要 35.3 秒，離即時很遠。rank 是對當前這批視角排序的，加入新視角時舊視角的 rank 會跟著變，論文沒有深入討論這對長時間串流的影響。keep mask 用 oracle 時 PSNR 從 18.34 跳到 20.94，代表 mask 怎麼給還有很大空間。</p>
+<p><b>為什麼值得看</b>：RankRoPE 是一個便宜又通用的想法：位置編碼不一定要反映「第幾幀」，可以反映「在空間中的相對順序」，而且對輸入排列幾乎不變。做 scene-level world model、機器人多視角記憶或 active view planning 的人，都可以試著把它接到自己的 video DiT 上；也可以想想把 rank 換成連續的 pose embedding 會不會更好。</p>
+
+<h3>2. LLaVA-OneVision-2.5（Glint Lab × MVP Lab，Ziyong Feng、Jiankang Deng 等）：直接讀影片 codec 的 bit cost，決定每個區塊該看哪一幀</h3>
+<p><a href="https://arxiv.org/abs/2612.38897">arXiv 2612.38897</a>｜cs.CV｜LMMs-Lab｜HF 32 upvotes</p>
+<p><b>問題</b>：多數開源 VLM（Qwen3-VL、Qwen3.5、Molmo2、VideoChat3）都均勻抽幀，visual token 隨 frame rate 線性成長，所以串流助理通常只跑 1–4 fps，快速動作直接漏掉。作者前一代 OV2.0 也有問題：clip 層級的門檻讓 token 數不可預測，區塊挑選留下空間死角；串流系統則是回答時停止感知，或者線上離線用不同權重。</p>
+<p><b>方法</b>：核心是 <b>Adaptive Peak-Canvas（APC）</b>。它不算 optical flow，而是直接從 bitstream 讀每個 block 的編碼成本，依運動量分配固定數量的 I-anchor 和 P-canvas；每個空間位置取視窗內 bit cost 最高那一幀的 block，拼成一張「畫布」。例如 720×384 的一幀對應 120 個 token。線上版每秒固定輸出一個 I-anchor 加一個 P-canvas，不管輸入是 1 fps 還是 30 fps，token 數都一樣。架構是 OneVision-Encoder ViT、3×3 token merging adapter、Qwen3.5 backbone（M-RoPE），有 4B 和 9B，線上離線共用權重。串流回答用 <b>fork-and-commit</b>：parent stream 每秒預測 ⟨s⟩（沉默）或 ⟨R⟩（回答）；要回答時，child decoder 從凍結的 KV-cache snapshot fork 出去生成，生成完再 commit 回 parent 當記憶，所以回答期間感知不中斷。控制 token 用 Segment-Balanced Focal Loss。訓練五個 stage：558K caption 暖身、約 85M dense caption 圖片對齊、260M recaption 的圖文影片預訓練、100K token 的長影片指令微調（長影片佔 43%）、128K context 的線上離線聯合微調（串流佔 19%）。APC 樣本約佔 20–35%。優化器是 Muon。另外釋出 391.5K 個串流 QA、95K 支影片、12.6K 小時。</p>
+<p><b>結果</b>：9B 在 23 個 benchmark 中贏 Qwen3.5-9B 22 個：Video-MME 74.3 vs 73.0、MVBench 77.2 vs 67.1、EgoSchema 78.2 vs 67.4、LVBench 64.3 vs 61.5。時間定位差距最大：ActivityNet mIoU 61.7 vs 51.5、Charades 60.5 vs 49.8、QVHighlights 71.3 vs 58.6。token 效率上，十個 benchmark 用少 2.3–24.1 倍的 visual token 就追上 Qwen3.5-9B 的最佳分數；QVHighlights 用 1,055 個 token 拿 60.1，對方最佳 58.6 要 25,404 個。串流 OVO-Bench 72.0，贏 MOSS-VL-11B（70.2）和 JoyAI-VL-8B（61.4）。延遲方面，1 fps、回覆 2,048 token 時，序列式的最大 frame delay 是 25.2 秒（9B），fork-and-commit 降到 187 ms，解碼開銷不到 3%。空間任務也進步：RefSpatial-Bench 61.4 vs 40.0。</p>
+<p><b>限制與疑問</b>：3×3 merging 把九個 patch 壓成一個 token，OCRBench（83.1 vs 88.3）和 DocVQA 落後。Moment-Video 這個高 fps benchmark 反而小輸（25.7 vs 26.0），有點諷刺。MOSS-VL 在 backward tracing 和 ProactiveVideoQA 仍然領先。效率和消融多在 4B 或單卡 32 token/幀設定下做，20 fps 時 9B 每次回覆仍有 17 個 late frame。分數是各設定 sweep 後的最佳值，作者說 Qwen3.5 的 grid 至少一樣大，但這種比較還是要小心。</p>
+<p><b>為什麼值得看</b>：codec 早就幫我們算好「哪裡在動」，APC 證明這個免費的訊號可以直接拿來做 token 分配。對機器人和第一人稱影片特別有用：相機在動、畫面大部分不變，固定 token 預算下把注意力放在變化區塊。fork-and-commit 也很適合 VLA 這種要邊看邊做的場景，值得想想能不能把 action head 當成另一個 child decoder。</p>
+
+<h3>3. EquiKey（浙江大學 Grasp Lab × 港大，Huixu Dong 等）：一個不到 3M 參數的 SE(3) 等變 keypose 預測器，讓凍結的 π0.5 一次示範就學會新任務</h3>
+<p><a href="https://arxiv.org/abs/2612.40587">arXiv 2612.40587</a>｜cs.RO｜Zhejiang University、The University of Hong Kong、Torch Kernel</p>
+<p><b>問題</b>：generalist VLA 認得出物體、也會用熟悉的動作技能，但面對新任務時常常推不出精確的 3D 位姿。作者想要只用一條示範、完全不 fine-tune VLA backbone，就讓它學會新任務。</p>
+<p><b>方法</b>：先用 Qwen3.5-VL-27B 標註示範影片：關鍵時間點（normalized timestamp）、哪隻手、操作哪個物體，再把時間點對到末端軌跡，得到 SE(3) keypose；SAM3 在第一幀切出物體，做成只在訓練時用的 object-centric 軟監督。EquiKey 分兩段：全域的 SE(3)-Transformer score field 先定位物體、給出 crop 中心；局部 pose 模型用 vector neurons 預測平移偏移和兩個旋轉向量，正交化成旋轉矩陣。整體不到 3M 參數，而且對觀測做剛體變換，預測的 keypose 會跟著同樣變換。接到 π0.5 的方式很樸素：keypose 轉成 20 維的 state-action-keypose 表示、離散成 256 個 bin，<b>以文字形式塞進 understanding expert 的 prompt</b>；訓練時做 modality dropout（p=0.1）。執行時 EquiKey 只在第一個觀測跑一次，用時間排程器把 timestamp 映射到任務長度，選出當下的 keypose，VLA 依最新觀測產生動作。新任務只訓 EquiKey，VLA 凍結。</p>
+<p><b>結果</b>：RoboTwin 2.0 用 40 個任務訓共用 VLA，10 個任務留作 OOD，每個只給一條示範、各跑 100 次。成功率 Easy/Hard：π0 27.1/24.4、π0.5 34.6/32.3、X-VLA 30.3/29.2；一次示範的基線中 π0.5+LoRA 最強，50.6/43.3；EquiKey 77.1/76.9。真機（UR5、兩台 L515）上，Task-OOD（PnP Doll、PnP Drawer、Pour Water，各一條示範）最佳基線 18.3%，EquiKey 73.3%；Area-OOD 13.3% 對 66.7%。唯一輸的是 Area-ID（90.0 vs π0.5 的 93.3）。消融很清楚：換成非等變預測器掉到 42.1/40.8，幾乎回到沒有 keypose 的 34.6/32.3；把 keypose 改接 action expert 只有 59.7/61.4，不如當文字給 VLM 部分；只做 keypose 插值、不用 VLA 是 55.6/53.5。用 VLM 標註的 oracle keypose 是 85.7/84.1。</p>
+<p><b>限制與疑問</b>：keypose 只在開頭預測一次，屬於半開環，場景大幅變化就跟不上；稀疏 keypose 對動態、可變形或接觸密集的任務可能不夠。VLA 本身不是 SE(3) 等變的，評估規模也不大。時間排程器把 timestamp 線性映射到預期長度，如果實際執行快慢不同，選到的 keypose 會錯位，論文的 reach-based 排程反而更差（61.3/59.0），這點值得追問。</p>
+<p><b>為什麼值得看</b>：「大模型凍結、小的幾何模組負責精度」是很實用的分工，而且證據顯示等變性本身就是大部分增益的來源。把 keypose 當文字 prompt 而非 action conditioning 效果更好，也暗示 VLA 的語言部分其實很會「聽指示」。延伸方向很明顯：閉環重預測 keypose、或把 EquiKey 換成 feed-forward 3D 重建（VGGT 類）輸出的幾何。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Auriga-Atom（Chang Xu、Tao Huang、Jianyuan Guo 等）：把凍結的 planner 和凍結的 action model 疊成四層</h3>
+<p>雙臂操作裡，深思型 VLM planner 能驗證長計畫但很貴，反應式 action model 擅長接觸但在窄間隙和多階段任務上會飄。作者用三種介面把兩者組成四層階層，全部凍結。RoboDojo 16 個任務、各 800 回合，完成率從 planner 單獨的 49.5% 升到 52.3%，總 token 少 14.1%；換上更強的 planner 時（N=45）可從 53.3% 升到 88.9%，不用重訓。<a href="https://arxiv.org/abs/2612.40608">arXiv 2612.40608</a></p>
+
+<h3>SuTaR：用只在訓練時存在的 surrogate，教 VLA 學觸覺殘差</h3>
+<p>凍結觸覺 encoder、接輕量 adapter，再用一個訓練專用的 surrogate 引導殘差修正的搜尋，部署時只留 adapted policy。UniVTAC 六個模擬任務，GR00T 平均 72.0%（+24.7 點）、SmolVLA 69.0%（+41.8 點）；三個真機任務 62.7%，沒有 surrogate 的版本是 49.3%，GR00T 原版 26.7%。少量觸覺示範就有感的提升。<a href="https://arxiv.org/abs/2612.40558">arXiv 2612.40558</a></p>
+
+<h3>PanoDPG：全景重建裡，pose 和幾何要的解析度不一樣</h3>
+<p>雙分支：低解析度 equirectangular 影像估相機 pose，高解析度 cubemap 視角估細節幾何，兩邊用 register token 交換資訊，避開高解析度 token 的 all-to-all attention。最有意思的是觀察本身：「幾何受益於更高解析度，pose 準確度在中等解析度就到頂」。摘要沒給具體數字。<a href="https://arxiv.org/abs/2612.40650">arXiv 2612.40650</a></p>
+
+<h3>SpaceNeXt（Ming-Ming Cheng、Qibin Hou 等，HF 6 upvotes）：空間理解靠的是語言和幾何一致</h3>
+<p>VLM 對同一場景的等價問題常給出不一致答案。SpaceNeXt 讓 VLM 只負責認出每個被提到的物體，再把觀測抬到共享 3D 空間裡回答。凍結的 27B VLM 加上它，ReVSI-1K 平均 85.9；用 17K 筆資料訓練的 SpaceNeXt-4B 在完整 ReVSI 拿 76.5、VSTI-Bench 86.5，都超過最強開源基線。<a href="https://arxiv.org/abs/2612.30876">arXiv 2612.30876</a></p>
+
+<h3>EmbodiedPerf（HF 3 upvotes）：VLA 和全身控制器搶同一張 GPU 時會發生什麼事</h3>
+<p>一個量 inference 和任務層級延遲、能耗的 benchmark，特別關注高階 policy 和低階控制共用 GPU 的干擾。據此建的 performance model 預測延遲與能耗的誤差在 11.2% 和 3.1% 內；協調 runtime「Policy Backbone」把控制 P99 響應時間在 Jetson Thor 上降了最多 5.8 倍，人形機器人的落地成功從 50 次中 28 次升到 47 次。做真機部署的人很該看。<a href="https://arxiv.org/abs/2612.40954">arXiv 2612.40954</a></p>
+
+<h3>ReSink（HF 78 upvotes）：hybrid LLM 丟掉舊 KV 為什麼會開始鬼打牆</h3>
+<p>混合 linear recurrence 和 softmax attention 的模型，如果驅逐舊 KV 但保留 recurrent state，就會陷入重複迴圈，純 attention 模型不會。原因是零初始 linear state 讓邊界 token 變成一個 value 非零的共享 sink key。ReSink 不用訓練，只讓邊界 token 從零 state 計算；九個模型家族、七種驅逐策略上都有效，延遲開銷不到 0.7%，到 1M token 都不出迴圈。對做長影片 VLM 串流的人也有參考價值。<a href="https://arxiv.org/abs/2612.32186">arXiv 2612.32186</a></p>
+
+<h3>BudgetMix（Ransalu Senanayake 等）：下一批示範資料該從哪裡收？</h3>
+<p>把 policy hill climbing 的資料收集當成預算分配問題：用 surrogate 預測不同示範來源的混合比例對成功率的影響，並考慮每種來源的收集成本。五個模擬設定加 Unitree G1 真機，涵蓋 BC、diffusion 和 VLA，在達到所有成功率目標下，累積收集成本最多省一半。<a href="https://arxiv.org/abs/2612.39999">arXiv 2612.39999</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>SHA-512 縮減步數碰撞：37 步變成實際可做</h3>
+<p>清華的 Sitong Yuan、Hongbo Yu 在 IACR ePrint 發表新的 SHA-512 碰撞攻擊。依 HN 留言整理的表格：37 步只要 2^52.39 次 compression、約 99 MiB 記憶體，已是實際可行（之前最好是理論上的 2^75.2）；38 步 2^53.58（約 1,479 V100 小時），之前是 2^99；39 步 2^93.01。完整的 80 步沒有被攻破，是縮減版本的進展。<a href="https://eprint.iacr.org/2026/3595">論文</a>｜464 points｜<a href="https://news.ycombinator.com/item?id=51072633">HN 討論</a></p>
+<p>留言提醒 38 到 39 步之間有一個約 2^39 的「懸崖」，縮減步數的結果不能直接外推；也有人指出 Hongbo Yu 是 2005 年 MD5、SHA-1 攻擊論文的共同作者，而論文說 AI agent「主要用於實作程式碼」。</p>
+
+<h3>Google DeepMind：Gemini 加上專門擋密碼分析的 safeguard</h3>
+<p>Google 更新 Generative AI 禁止用途政策，明文寫「用我們的模型降低廣泛使用之密碼學的安全性是被禁止的」，並在最新的 Gemini（Carbon、Neon）上部署 AI classifier 擋下這類雙用途請求，範圍也包含削弱密碼學依賴的困難性假設。理由是 AI 輔助的密碼分析進展快，且 12 月 2 日 NSA、CISA 等發布加速遷移後量子密碼的公告，Google 和其他七家機構承諾支持。後量子遷移、安全審查、教科書層級的學習和形式化證明仍然允許。<a href="https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini/">原文</a>｜150 points｜<a href="https://news.ycombinator.com/item?id=51074534">HN 討論</a></p>
+<p>HN 上反對聲音很大：認為別人一樣會找到破解，這只是對防守方隱藏進展；也有人把它比作延後公開重大 CVE，但沒有明確期限。</p>
+
+<h3>Epoch AI：Nvidia 的 AI 晶片用掉全球 6–9% 的 EUV 產能</h3>
+<p>Epoch 從 die 面積、良率、每片晶圓曝光次數乘上出貨量，估計 Nvidia 旗艦晶片在 2026 年用掉 5.8–8.9% 的全球 EUV 產能，2023 年只有約 1%；曝光次數從 2023 年的約 70 萬次到 2026 年約 1,260 萬次，其中 HBM 佔 58%。全球 EUV 產能 2026 年只成長約 25%，Nvidia 的需求則成長約 72%。作者強調 2026 年有一半以上靠銷售預測、良率未公開是最大不確定性。<a href="https://epoch.ai/data-insights/nvidia-euv-capacity-share">原文</a>｜286 points｜<a href="https://news.ycombinator.com/item?id=51073598">HN 討論</a></p>
+<p>留言補充：Nvidia 實際能用的只有 TSMC、SK hynix、Samsung 的機台，所以在「它拿得到的產能」中佔比會更高；也有人估計它拿走約五分之一的新增產能。</p>
+
+<h3>OpenAI 在 GitHub 放出一篇「完整強 BSD 猜想」證明的 preprint</h3>
+<p>openai/math repo 出現一份標為「OpenAI Math Release preprint」、12 月 25 日版的文件，README 宣稱 BSD 的 leading coefficient 公式對 ℚ 上所有橢圓曲線成立，附 LaTeX 原始碼和 PDF。README 沒說是誰寫的、AI 參與多少、也沒有任何獨立驗證。這是千禧年難題等級的主張，在專家看過之前請當作未驗證。<a href="https://github.com/openai/math/tree/main/preprints/The-strong-Birch-and-Swinnerton-Dyer-conjecture-for-elliptic-curves-over-Q-December-25-2026">GitHub</a>｜96 points｜<a href="https://news.ycombinator.com/item?id=51072320">HN 討論</a></p>
+<p>HN 留言也沒有人報告數學家檢查過；有人說較弱的版本 12 月 19 日已有人宣稱解決，這次是強版本，也有人說這類結果「已經連數學部落格都不報了」。</p>
+
+<h3>JSON Huang：在 GPU 上平行解析 JSON</h3>
+<p>作者想做一個在吞吐量和能效上勝過 simdjson 的 GPU JSON parser，把解析拆成六步：判斷每個 byte 是否在字串內、找 token 邊界、算巢狀深度、找所屬的括號、組成 tape、檢查 RFC 8259 文法。這篇只講第一步：把「外面／字串內／跳脫」三態機的每個 byte 變成一個狀態函數，函數合成構成 monoid，於是可以用 Brent–Kung prefix scan 平行算完。還沒有 benchmark，留待後續文章。monoid + scan 這招對任何「看起來必須循序」的狀態機都通用。<a href="http://chunkofcoal.com/posts/gpu-json/">原文</a>｜306 points｜<a href="https://news.ycombinator.com/item?id=51075712">HN 討論</a></p>
+
+<h3>花四天假裝成人類的滑鼠</h3>
+<p>作者用 Playwright 自動點擊被某網站擋下，手動卻沒事，於是一路試了直線、Bézier、minimum-jerk、Fitts's law 擬合約 2,350 筆真人軌跡、以及重播真人錄製的 cursory。結論是曲線不是重點：真正露餡的是瀏覽器層訊號，例如舊版 Chrome 的 CDP 點擊 screenY 錯誤、pressure 是 0、按下只持續 0–0.3 ms 且永遠點正中央、每個 pointermove 只有 1 個 coalesced 位置（真滑鼠約 3.86 個）、座標是小數。修掉這些之後就不再被擋。對做 web agent 或 bot 偵測的人都很有料。<a href="https://sylvestre.dev/blog/human-mouse-movement">原文</a>｜284 points｜<a href="https://news.ycombinator.com/item?id=51035710">HN 討論</a></p>
+
+<h3>Asahi Linux 7.4 進度報告</h3>
+<p>M5 機器的初步 DeviceTree 已能開到 framebuffer；M3 有了 CPU operating point 資料（能源感知排程）和 KVM 支援。新的 V4L2 driver 把 Apple 的 MSR 縮放／旋轉硬體接進 VAAPI，影片縮放和色彩轉換可以不用 GPU；喇叭支援到 96 kHz、耳機孔 192 kHz；Taptic Engine 有了 HID driver，為 Force Touch 式深按鋪路。M4 之後的障礙 SPTM 則在 CCC 有專題演講。<a href="https://asahilinux.org/2026/12/progress-report-7-4/">原文</a>｜384 points｜<a href="https://news.ycombinator.com/item?id=51072336">HN 討論</a></p>
+</article>
+</body>
+</html>
