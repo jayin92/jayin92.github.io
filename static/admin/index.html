@@ -50,8 +50,8 @@
         var h = CMS.React.createElement;
         var js = function (v) { return v && v.toJS ? v.toJS() : v; };
         var words = {
-          zh: { on: '發佈於 ', updated: ' · 更新於 ', ai: ['由 AI 從', '英文原文', '翻譯。'], cite: '引用本文' },
-          en: { on: 'Posted on ', updated: ' · updated ', ai: ['Translated from my ', 'Chinese post', ' with AI.'], cite: 'Cite this post' },
+          zh: { on: '發佈於 ', updated: ' · 更新於 ', ai: ['由 {by} 從', '英文原文', '翻譯。'], cite: '引用本文' },
+          en: { on: 'Posted on ', updated: ' · updated ', ai: ['Translated from my ', 'Chinese post', ' with {by}.'], cite: 'Cite this post' },
         };
         var months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
         var day = function (v) { return v ? String(v).slice(0, 10) : ''; };
@@ -77,6 +77,7 @@
           var teaser = get('teaser');
           var caption = get('teaserCaption');
           var credit = get('teaserCredit');
+          var by = function (text) { return text.replace('{by}', get('translator') || 'AI'); };
           return h('div', { className: 'content' }, h('main', null, h('article', null,
             teaser ? h('figure', { className: get('teaserFocus') === 'whole' ? 'teaser whole' : 'teaser', style: get('teaserFocus') && get('teaserFocus') !== 'whole' ? { '--focus': get('teaserFocus') } : null },
               h('img', { src: String(props.getAsset(teaser)), alt: '' }),
@@ -87,7 +88,7 @@
                 date ? t.on + shown(date, en) : '',
                 updated > date ? h('span', { className: 'updated' }, t.updated + shown(updated, en)) : null,
                 get('draft') ? h('span', { className: 'draft-label' }, 'DRAFT') : null),
-              get('aiTranslated') ? h('div', { className: 'meta translations' }, t.ai[0], h('a', null, t.ai[1]), t.ai[2]) : null),
+              get('aiTranslated') ? h('div', { className: 'meta translations' }, by(t.ai[0]), h('a', null, t.ai[1]), by(t.ai[2])) : null),
             tldr ? h('div', { className: 'tldr' }, h('strong', null, 'tl;dr:'), ' ', tldr) : null,
             h('section', { className: 'body' }, props.widgetFor('body')),
             get('cite') && date ? h('section', { className: 'cite-this' },

@@ -75,4 +75,4 @@ other = "Divider between “{{ .Before }}” and “{{ .After }}”"
 
 # A post with aiTranslated: true, linking the original
 [ai_translated]
-other = "Translated from my {{ .Link }}Chinese post</a> with AI."
+other = "Translated from my {{ .Link }}Chinese post</a> with {{ .By }}."

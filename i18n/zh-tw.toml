@@ -75,4 +75,4 @@ other = "比較「{{ .Before }}」與「{{ .After }}」的分界位置"
 
 # A post with aiTranslated: true, linking the original
 [ai_translated]
-other = "由 AI 從{{ .Link }}英文原文</a>翻譯。"
+other = "由 {{ .By }} 從{{ .Link }}英文原文</a>翻譯。"

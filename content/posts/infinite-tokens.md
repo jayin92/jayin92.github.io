@@ -14,6 +14,7 @@ teaserCredit: "《獨角獸淨化水源》（1495–1505），[大都會藝術�
 teaserFocus: whole
 cover: /image/infinite-tokens/unicorn-cover.jpg
 aiTranslated: true
+translator: Gemini 4 Neon
 draft: false
 ---
 

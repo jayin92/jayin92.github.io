@@ -223,6 +223,12 @@ collections:
         i18n: true
         options: [{ label: "No", value: null }, { label: "Yes, say so under the title", value: true }]
         hint: For the translated version only.
+      - label: AI translator
+        name: translator
+        widget: string
+        required: false
+        i18n: true
+        hint: The model to name in that line, such as Gemini 4 Neon. Empty says AI.
       # Front matter lastmod: single.html shows "· 更新於 <date>" when it's later than the date (and the
       # sitemap/JSON-LD use it). No default, so opening or saving a post never fills it in by itself.
       - label: Last updated
