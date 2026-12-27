@@ -405,7 +405,7 @@ Umwelt => Umwelt
 它不會改變 => they will not affect
 牠的任何行動 => any of its actions
 
-#7ab28624
+#42b866fe
 講得有點遠了，那 => So
 我真正想研究的 => I really want to study
 問題 => the problem
@@ -423,6 +423,45 @@ Umwelt => Umwelt
 某些情況下 => in some cases
 我也會用 => I will also use
 unified belief => unified belief
+
+#dde50a6a
+我說的 => I mean by
+self-onboarding => self-onboarding
+是什麼 => What
+
+#f8a591d7
+Self-onboarding => Self-onboarding
+是指 => is
+機器人透過 => of a robot
+自己設計的 => it designs itself
+動作 => through actions
+去理解 => to understand
+一顆新感測器讀數 => a new sensor’s readings
+的能力 => the ability
+這裡的「理解」 => By “understand”
+是指 => I mean that
+機器人 => the robot
+在給定 => given
+自己動作的情況下 => its own action
+能夠預測 => can predict
+這顆感測器的讀數 => the sensor’s reading
+即使是 => even
+它沒試過的 => it hasn’t tried
+動作 => for actions
+
+#f24a527a
+這個定義 => This definition
+也有 => has
+一些邊界情況 => some edge cases
+例如 => for example
+有些訊號 => some signals
+改變 => change
+並不是因為 => not because of
+機器人自己的動作 => the robot’s own actions
+而是因為 => but because
+環境變了 => the environment changed
+
+#1feaa21
 這個問題 => This problem
 非常有趣 => is very interesting
 
@@ -473,7 +512,7 @@ unified belief => the unified belief
 研究機器人 => studying a robot
 卻是做得到的 => is possible
 
-#ec60bd29
+#7d9c2ac1
 感知（sensing） => Sensing
 這件事 => is
 對我來說 => to me
@@ -491,34 +530,13 @@ unified belief => the unified belief
 各種不同的感測器 => different kinds of sensors
 並讓機器人 => and make the robots
 做到 self-onboard => self-onboard
-我稱之為 => what I call
-機器人透過 => of a robot
-自己設計的 => it designs itself
-動作 => through actions
-去理解 => to understand
-一顆新感測器讀數 => a new sensor’s readings
-的能力 => the ability
-我偏好 => I prefer
-這樣定義 => this definition of
-理解 => understanding
-一顆感測器 => a sensor
-如果機器人 => if robots
-在給定 => given
-自己動作的情況下 => their own action
-能夠預測 => can predict
-這顆感測器的讀數 => that sensor reading
-那它就理解了 => then they understand
-這顆感測器 => the sensor
-不過 => but
-這也有 => this has
-一些邊界情況 => some edge cases
-例如 => for example
-有些訊號 => some signals
-改變 => change
-並不是因為 => not because of
-機器人自己的動作 => their own actions
-而是因為 => but because
-環境變了 => the environment changed
+也許就能 => Then maybe we can
+窺見 => get a glimpse of
+用一種 => through a
+我們沒有的 => we don’t have
+感官 => sense
+去感受世界 => the world feels like
+會是什麼樣子 => what
 另外 => Another thing
 我也想特別提一下 => I want to point out
 作者 => the author
