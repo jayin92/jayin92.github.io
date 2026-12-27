@@ -1,5 +1,5 @@
 ---
-title: "(One of) the Things Worth Studying in the Era of Infinite Tokens"
+title: "What is worth studying in the era of infinite tokens?"
 date: 2026-12-27T01:45:00+08:00
 description: Why I want to spend my PhD studying Umwelt
 tags:

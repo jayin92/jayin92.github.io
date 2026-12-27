@@ -28,13 +28,13 @@ Schulte 等人 => Schulte et al.
 CC BY 4.0 => CC BY 4.0
 經裁切 => cropped
 
-#15e4634c
-Token => Tokens
-無限的 => Infinite
-時代 => in the Era of
-（其中一件） => (One of)
-值得研究的 => Worth Studying
-事 => the Things
+#6b8dfea9
+Token => tokens
+無限的 => infinite
+時代 => in the era of
+（其中一件） =>
+值得研究的 => is worth studying
+事 => What
 
 #b8517d8e
 兩個星期前 => Two weeks ago
