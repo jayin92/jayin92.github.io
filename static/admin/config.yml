@@ -164,6 +164,12 @@ collections:
         widget: string
         required: false
         i18n: true
+      - label: Teaser credit
+        name: teaserCredit
+        widget: string
+        required: false
+        i18n: true
+        hint: Optional. The work, its maker and license, on a smaller line under the caption.
       # null (left out of the file) = the middle. Any other "x% y%" can be typed in the file by hand.
       - label: Part of the teaser to keep
         name: teaserFocus
@@ -172,6 +178,7 @@ collections:
         i18n: duplicate
         options:
           - { label: Middle, value: null }
+          - { label: "All of it, not cut", value: whole }
           - { label: Top, value: "50% 0%" }
           - { label: Upper part, value: "50% 25%" }
           - { label: Lower part, value: "50% 75%" }

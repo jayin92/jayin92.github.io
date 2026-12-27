@@ -1,14 +1,16 @@
-{{- /* Same markup as Hugo's built-in figure, but the <img> goes through responsive-image.html */ -}}
+{{- /* Same markup as Hugo's built-in figure, but the <img> goes through responsive-image.html, and `credit`
+       (maker, source, license; Markdown) is a smaller line of its own under the caption */ -}}
 <figure{{ with .Get "class" }} class="{{ . }}"{{ end }}>
   {{- if .Get "link" }}<a href="{{ .Get "link" }}"{{ with .Get "target" }} target="{{ . }}"{{ end }}{{ with .Get "rel" }} rel="{{ . }}"{{ end }}>{{ end }}
   {{ partial "responsive-image.html" (dict "src" (.Get "src") "alt" (.Get "alt" | default (.Get "caption") | default (.Get "title"))) }}
   {{- if .Get "link" }}</a>{{ end }}
-  {{- if or (or (.Get "title") (.Get "caption")) (.Get "attr") }}
+  {{- if or (.Get "title") (.Get "caption") (.Get "attr") (.Get "credit") }}
   <figcaption>
     {{- if isset .Params "title" }}<h4>{{ .Get "title" }}</h4>{{ end }}
-    {{- if or (.Get "caption") (.Get "attr") }}<p>
+    {{- if or (.Get "caption") (.Get "attr") (.Get "credit") }}<p>
       {{- .Get "caption" | markdownify }}
       {{- with .Get "attrlink" }}<a href="{{ . }}">{{ end }}{{ .Get "attr" | markdownify }}{{ if .Get "attrlink" }}</a>{{ end }}
+      {{- with .Get "credit" }} <span class="credit">{{ . | markdownify }}</span>{{ end }}
     </p>{{ end }}
   </figcaption>
   {{- end }}

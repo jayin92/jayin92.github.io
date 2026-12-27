@@ -232,14 +232,27 @@ code { background-color: var(--wash); }
 /* cut low, so the title and the first lines are on screen with it */
 .teaser { margin: 0 0 1.5em; }
 .teaser img { display: block; width: 100%; min-width: 0; max-width: 100%; height: auto; max-height: none; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--focus, center); }
-.teaser figcaption { margin-top: 0.5em; text-align: right; }
+.teaser.whole img { aspect-ratio: auto; }
+.teaser figcaption { margin-top: 0.6em; text-align: start; }
 .teaser figcaption p { margin: 0; font-size: 0.875rem; color: var(--muted); }
 
 @media screen and (max-width: 768px) {
   .teaser { width: calc(100% + 2 * var(--gutter)); max-width: none; margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
-  .teaser img { border-radius: 0; aspect-ratio: 9 / 4; }
+  .teaser img { border-radius: 0; }
+  .teaser:not(.whole) img { aspect-ratio: 9 / 4; }
   .teaser figcaption { padding: 0 var(--gutter); }
 }
+
+/* Captions that wrap: lines of about the same length, no lone word on the last one; Chinese breaks at
+   its punctuation, not inside a word */
+.teaser figcaption p, .body > figure:not(.gallery, .compare) figcaption p { text-wrap: balance; }
+:is(.teaser, .body > figure:not(.gallery, .compare)) figcaption p:lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* Footnotes, in the margin and at the end: clearly smaller than the text (17px and up) */
+.body :is(.sidenote, .footnotes) :is(p, li), .body .footnotes li p { font-size: 0.875rem; line-height: 1.6; }
+
+/* where a picture is from: its own line, whatever the width of the screen */
+.credit { display: block; margin-top: 0.15em; font-size: 0.8125rem; opacity: 0.85; }
 
 /* "Cite this post" (partials/cite-this.html) */
 .cite-this { margin-top: 3em; }
@@ -342,6 +355,11 @@ a .line-end::after { content: ''; position: absolute; inset: 0 0 auto; height: 0
 
 /* …captions too: at 400 they would fetch the lighter Chinese file as well */
 figure h4 { font-weight: var(--regular); }
+/* …and the ones with a link or a photo credit (figure caption="…") */
+.body > figure:not(.gallery, .compare) figcaption p { margin: 0.6em 0 0; font-size: 0.875rem; line-height: 1.6; text-align: start; color: var(--muted); }
+
+/* English inside Chinese text, <span lang="en">: with its own quotes and apostrophes */
+.body span[lang="en"] { font-family: var(--serif); }
 
 /* Reading a post. Lines are short enough for the space to go between paragraphs rather than between
    lines (1.8 in Chinese; 1.5 to 2 and at least 1.5 lines from baseline to baseline: W3C clreq,

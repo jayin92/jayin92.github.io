@@ -76,10 +76,11 @@
           var tags = (get('tags') || []).filter(Boolean);
           var teaser = get('teaser');
           var caption = get('teaserCaption');
+          var credit = get('teaserCredit');
           return h('div', { className: 'content' }, h('main', null, h('article', null,
-            teaser ? h('figure', { className: 'teaser', style: get('teaserFocus') ? { '--focus': get('teaserFocus') } : null },
+            teaser ? h('figure', { className: get('teaserFocus') === 'whole' ? 'teaser whole' : 'teaser', style: get('teaserFocus') && get('teaserFocus') !== 'whole' ? { '--focus': get('teaserFocus') } : null },
               h('img', { src: String(props.getAsset(teaser)), alt: '' }),
-              caption ? h('figcaption', null, h('p', null, caption)) : null) : null,
+              caption || credit ? h('figcaption', null, h('p', null, caption, credit ? h('span', { className: 'credit' }, credit) : null)) : null) : null,
             h('div', { className: 'title' },
               h('h1', { className: 'title' }, title),
               h('div', { className: 'meta' },

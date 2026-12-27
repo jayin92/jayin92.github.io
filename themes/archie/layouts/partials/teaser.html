@@ -1,18 +1,21 @@
 {{- /* A picture across the top of a post, above its title. Front matter (one language is enough):
          teaser: /image/some-post/view.webp
          teaserCaption: "optional, **Markdown** ok"
-         teaserFocus: "50% 30%"   (optional: the part to keep, across and down; the middle if left out)
+         teaserCredit: "optional, the work, its maker and license: a smaller line of its own under the caption"
+         teaserFocus: "50% 30%"   (optional: the part to keep, across and down; the middle if left out;
+                                 whole = the picture uncut, here and as the newest post on the home page)
        Shown cut to a low strip (look.css); a click opens the whole picture.
        It is then also the post's picture in the home list (partials/cover.html, unless `cover` names
        another) and in link previews (partials/page-image.html). */ -}}
 {{- $src := .Params.teaser -}}
 {{- $focus := .Params.teaserFocus -}}
 {{- $caption := .Params.teaserCaption -}}
+{{- $credit := .Params.teaserCredit -}}
 {{- if not $src }}{{ range .Translations }}{{ with .Params.teaser }}{{ $src = . }}{{ end }}{{ if not $focus }}{{ $focus = .Params.teaserFocus }}{{ end }}{{ end }}{{ end -}}
 {{- with $src }}
-<figure class="teaser"{{ with $focus }} style="--focus: {{ . | safeCSS }}"{{ end }}>
+<figure class="teaser{{ if eq $focus "whole" }} whole"{{ else }}"{{ with $focus }} style="--focus: {{ . | safeCSS }}"{{ end }}{{ end }}>
 	{{ partial "responsive-image.html" (dict "src" . "alt" ($caption | default $.Title | $.RenderString | plainify)) | replaceRE `loading="lazy"` `fetchpriority="high"` | safeHTML }}
-	{{- with $caption }}
-	<figcaption><p>{{ . | $.RenderString }}</p></figcaption>{{ end }}
+	{{- if or $caption $credit }}
+	<figcaption><p>{{ with $caption }}{{ . | $.RenderString }}{{ end }}{{ with $credit }} <span class="credit">{{ . | $.RenderString }}</span>{{ end }}</p></figcaption>{{ end }}
 </figure>
 {{- end -}}

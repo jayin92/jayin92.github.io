@@ -1,10 +1,13 @@
 {{- /* A post's picture in the home list. Args: page, large (the newest post, across the whole column).
        Which one, first match: the post's front matter `cover: /image/...` or `teaser:`, data/covers.toml, the first photograph in the
        post (a local JPEG or WebP at least 1000px wide). None of these, or `false` in covers.toml:
-       the post is a line of text. */ -}}
+       the post is a line of text.
+       With `teaserFocus: whole`, the newest post shows its teaser uncut, whatever `cover` says. */ -}}
 {{- $page := .page -}}
 {{- $src := $page.Params.cover | default $page.Params.teaser -}}
 {{- if not $src }}{{ range $page.Translations }}{{ with .Params.cover | default .Params.teaser }}{{ $src = . }}{{ end }}{{ end }}{{ end -}}
+{{- $whole := false -}}
+{{- if .large }}{{ range slice $page | append $page.Translations }}{{ if and .Params.teaser (eq .Params.teaserFocus "whole") }}{{ $whole = true }}{{ $src = .Params.teaser }}{{ end }}{{ end }}{{ end -}}
 {{- $key := $page.File.TranslationBaseName -}}
 {{- if and (not $src) (isset site.Data.covers $key) -}}
   {{- $src = index site.Data.covers $key -}}
@@ -20,6 +23,8 @@
   {{- if and $drawing (not $.large) -}}
     {{- /* drawings whole, on white (look.css) */ -}}
     {{- $img = $img.Fit "400x300 webp q90 drawing" -}}
+  {{- else if $whole -}}
+    {{- $img = $img.Resize "1360x webp q82 photo" -}}
   {{- else -}}
     {{- $img = $img.Fill (printf "%s Center webp q82 photo" (cond $.large "1360x680" "400x300")) -}}
   {{- end }}
