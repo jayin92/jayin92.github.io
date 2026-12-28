@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-29（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-29（週二）</h1>
+<p><b>今日導讀</b>：arXiv 還停在聖誕節那天的列表，所以今天挑的是之前沒碰過、但一讀下去很有意思的幾篇。共通的主題是「該量測的就量測，別讓模型去猜」：GeoMo 把 VLM 整個拿掉，直接讀 3D 幾何來分辨 pan 和 truck；Group-Splat 讓每顆 Gaussian 在雜訊標籤下被迫「選邊站」；JASPER 則證明 world-action model 在推論時真的去想像未來，是有用的。新聞那邊，Claude 在 1968 年 Apollo 8 的照片裡找到一顆氫彈的閃光，剛好也是一個「看得夠仔細」的故事。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. GeoMo（HKUST 廣州 × 深圳大學 × Northeastern）：辨識運鏡，幾何就夠了，不需要語言模型</h3>
+<p><a href="https://arxiv.org/abs/2612.41154">arXiv 2612.41154</a>｜cs.CV｜Zeteng Lin、Xihui Wu、Mengyuan Ding</p>
+<p><b>問題</b>：camera-motion recognition 問的是「這個鏡頭怎麼拍的」，最難的是長得很像的雙胞胎：pan（相機轉）和 truck（相機平移）、tilt 和 pedestal、zoom 和 dolly。兩者在畫面中心看起來一樣，唯一的差別是 parallax：平移時近的點跑得比遠的快，旋轉則跟深度無關。現在這個領域的主流是 fine-tune VLM，但作者發現這些 VLM 在 CameraBench 上 pan left 有 72–80 AP，truck left 只有 42–56。他們自己做了 CJ-Synth（78 個程序生成場景、936 題，每對雙胞胎被調成中心物體的位移相同），fine-tuned VLM 有 34–41% 的題目會選到那個雙胞胎。連 distill 了 VGGT 特徵的 CamDistill-8B，pan/truck 也會搞混 46.8%。</p>
+<p><b>方法</b>：乾脆把語言模型拿掉。每段影片取 16 幀，量四組東西：Farneback optical flow（加上用 DA3 深度和 pose 重投影出的 rigid flow、以及 homography 推出的 global flow，三者的差異本身就是 parallax 的訊號）、CoTracker3 在 20×20 格點上的 point track、KLT + RANSAC 算出的 homography 12 維描述子，以及 DA3 估出的每段相機旋轉、平移和 log focal length 變化。DA3 和 CoTracker3 都凍結，只訓練一個 0.94M 參數的分類器：各組特徵各自用小 CNN/MLP 編碼，融合成每段一個 256 維 token，接一層 residual temporal convolution，再分 segment-level 和 clip-level 兩個 head 預測 17 類運鏡。它不讀題目文字，用固定的 ontology 把選項（例如 "yaw left"）對應到類別。訓練資料是 8,629 段 ACaM 和 CamChoreo，H100 上 80 epochs 只要約 0.03 GPU-hours（含一次性的特徵抽取約 1.2 GPU-hours）。</p>
+<p><b>結果</b>：四個 benchmark 全拿第一。ShotBench camera movement 87.8（最好的 VLM CamDistill-8B 是 72.2）、ACaM real 89.3、held-out 的 CineTechBench 88.9、CameraBench 82.7 mAP（CamDistill-8B 55.3，MegaSaM 只有 58.2）。有意思的是，光是 DA3 加上 CameraBench 原本的固定規則就有 74.0 mAP，已經贏過所有 VLM。CJ-Synth 雙胞胎混淆率降到 12.1%，pan/truck 只剩 0.4%。整套系統 437M 參數，比 VLM 少 9 到 22 倍。另一個很漂亮的分析：對他們自己 fine-tune 的 Qwen3.5-9B 做 linear probe，86.5% 的情況下內部表徵其實分得出雙胞胎，但回答還是有 40.7% 選錯，「線索在模型裡面，只是答案幾乎沒用到」。</p>
+<p><b>限制與疑問</b>：zoom/dolly 這對 GeoMo 還是有 34.3% 混淆，跟 VLM 差不多，大概是 focal length 和前進在 DA3 的估計裡本來就難拆。CineTechBench 只有 81 題，雖然作者有給 paired 95% CI（4.9–24.7 點）。拿掉動態（重複中間那幀）時 GeoMo 會掉到接近隨機，這是預期中的，但也表示它完全依賴上游 3D 模型的品質：低紋理、低 parallax 的鏡頭還是會吃虧。</p>
+<p><b>為什麼值得看</b>：這篇是「VLM 不會自己去用幾何」的很乾淨的證據，跟最近一堆把 3D 特徵塞進 VLM 的 spatial reasoning 工作是對照組。對做影片生成的人，它也是一個便宜又準的 camera-control 評估器：拿來檢查生成影片的運鏡有沒有照 prompt 走，比問 GPT-4o 可靠得多。延伸想法：把 GeoMo 的量測當成 tool 給 VLM 呼叫，看能不能同時保住語言介面和幾何的準度。</p>
+
+<h3>2. JASPER（Sentience Inc.）：world-action model 該在推論時想像未來，而且不要看動作</h3>
+<p><a href="https://arxiv.org/abs/2612.40588">arXiv 2612.40588</a>｜cs.RO / cs.LG｜Akash Karnatak、Abhishek Parmar、Anurag Maurya</p>
+<p><b>問題</b>：World-Action Model（WAM）同時預測未來觀測和動作，但多數做法（FLARE、JEPA-WAM）只把未來預測當訓練訊號，推論時不生成未來；Fast-WAM 會生成，但回報說幫助有限。作者認為原因有兩個：一是 encoder 凍結（VAE 或 DINOv3），表徵不是為控制學的；二是 predictor 以動作為條件（LeWorldModel、LeWAM），只能想像「候選動作的後果」，沒辦法先獨立想像未來再拿來指導動作。</p>
+<p><b>方法</b>：三條 stream 的 Mixture-of-Transformers，分別處理歷史、未來 latent 和 action chunk，各自有獨立的 QKV 和 MLP 權重。關鍵是單向 attention mask：未來 token 只看歷史和更早的未來 token，<b>永遠看不到動作</b>；動作 token 則看歷史和全部的未來 token。未來和動作都用 rectified flow matching 生成，推論時從噪聲一起 denoise，每一步動作都讀到正在成形的未來預測，不需要解碼像素也不需要搜尋。encoder 是從零訓練的 CNN + spatial softmax。最有料的是 collapse 分析：端到端訓練 flow-matching predictor 時，對某個無法預測、spread 為 σ 的 latent 方向，MSE 的最小 loss 是 σ²，但 velocity flow matching 平均下來是 (π/2)σ，是線性的，梯度不會隨 σ 變小而消失，於是把不可預測的方向一路壓到零。解法是兩個小改動：對未來 loss 乘上 w(τ)=3(1−τ)²（降低接近乾淨那端的權重，讓 loss 下界回到二次），以及在 noisy input 那端對 s 做 stop-gradient，但 velocity target 那端保留梯度，讓 encoder 還是能從預測學到東西。另外加 SIGReg 防 collapse，以及一個只在訓練時用的 motion-difference loss（DISReg）避免 encoder 丟掉移動物體。</p>
+<p><b>結果</b>：40 個模擬任務（DOMINO 的 35 個動態雙手任務、IMBench peg insertion、PushT、ToolHang、robomimic Square PH/MH），三個 seed。最重要的 ablation 是「Masked future」：同架構同 loss，只是動作看不到未來。PushT 從 50.5% 掉到 35.7%，peg insertion 從 56.0% 掉到 42.0%，DOMINO 個別任務差 5–6 點；Square 上兩者在一點以內，說明不需要預判的任務，看未來也不會傷。換成凍結 VAE latent 的 Two-stage VAE，40 任務平均從 36.1% 掉到 30.2%，ToolHang 從 80.0% 掉到 49.6%。對 LeWAM 平均 36.1 比 29.6，對 Diffusion Policy（full，263M）36.1 比 19.9，DOMINO 上是兩倍以上（31.1 vs 12.7）。JASPER 在這些任務上只有 19.5M 參數。</p>
+<p><b>限制與疑問</b>：全部是模擬。DOMINO 35 任務的平均，JASPER 31.1 對 Masked future 30.9，其實幾乎一樣，「up to 15 points」主要來自 PushT 和 peg insertion。PushT 和 ToolHang 上 Diffusion Policy 反而比較好（56.5/58.3 vs 50.5；89.5/83.6 vs 80.0）。另外 encoder 很小，換成大型 VLA backbone 時這套 collapse 修法是否還需要、是否還夠，沒有回答。</p>
+<p><b>為什麼值得看</b>：flow matching 在 live target 上為什麼會 collapse 那段推導，對任何在做 latent world model、JEPA 加生成式 predictor 的人都很實用，修法也只有兩行。action-unconditioned 的未來預測還意味著可以拿沒有動作標註的影片來訓練未來分支，這跟最近用人類影片做 VLA 的方向可以直接接起來。</p>
+
+<h3>3. Group-Splat（成均館大學 × LG Electronics AI Lab）：雜訊標籤下，讓每顆 Gaussian 必須選一個 group</h3>
+<p><a href="https://arxiv.org/abs/2612.41358">arXiv 2612.41358</a>｜cs.CV｜Gilhan Park、Tae-Young Kim、SuBeen Lee、Sanghoon Han、Jae-Pil Heo</p>
+<p><b>問題</b>：3DGS 做 instance segmentation 的標準作法，是給每顆 Gaussian 一個可學的特徵向量，用 SAM/SAM2 之類 zero-shot tracker 的 2D pseudo-label 監督。但 tracker 沒有 3D 先驗，在遮擋和換視角時會把同一個物體標成不同 ID。一顆 Gaussian 會被很多視角看到，收到互相矛盾的監督，連續特徵就會往這些訊號的平均值漂，失去辨識力。再加上 α-blending 會把一條 ray 上不同的特徵混在一起，pixel 特徵就更糊。</p>
+<p><b>方法</b>：三個互補的元件。第一，Gaussian feature quantization：每顆 Gaussian 的 16 維特徵用 L2 最近鄰對到一個 K=256 的可學 codebook 原型，straight-through estimator 傳梯度，標準 VQ loss（commitment β=0.25）；再加一個 orthogonality 正則，對 cosine similarity 超過 τ=0.1 的原型對做懲罰，讓各 group 佔不同方向。第二，ray consistency loss：把量化後的特徵正規化成單位長度再 render，如果一條 ray 上全部屬於同一 group，rendered 特徵的 norm 會等於累積 opacity A(u)；混到別的 group 就會變小。所以 loss 就是 (‖Q̄(u)‖/A(u) − 1)²。這個利用 norm 的設計很聰明，不需要知道哪個 group 是對的。第三，把交叉熵換成 symmetric cross-entropy（λ_ce=0.1、λ_rce=1.0），用 codebook 原型直接當線性分類器，錯誤標籤的 RCE 梯度會被自然壓低。單張 3090、30k iterations。</p>
+<p><b>結果</b>：LERF-Mask open-vocabulary segmentation 平均 mIoU 90.8、mBIoU 87.8，比 ObjectGS（88.4/84.6）和 Unified-Lift（80.8/77.4）都高；ramen 這種擠滿相似物體的場景 mBIoU 從 79.9 到 84.6。Replica 和 ScanNet++ 的 class-agnostic 設定下，precision 提升最明顯：Replica + SAM2 從 GSG 的 20.12 到 40.42，ScanNet++ + SAM2 從 27.68 到 43.80，PSNR/LPIPS 跟 baseline 相當。ScanNet++ 上累加 ablation：baseline precision 26.26，加 VQ + ortho 到 36.15，加 ray loss 到 39.85，加 SCE 到 43.80，每一步都有貢獻。</p>
+<p><b>限制與疑問</b>：作者自己承認 ray consistency 在單一不透明表面主導 pixel 時最合理，透明、半透明或深度邊界不確定的地方會有問題。它也沒辦法修正 pseudo-label 一直漏掉的區域或不準的邊界。K=256 是固定的，場景物件很多或很少時要不要調沒討論。LERF-Mask 只有三個場景，提升幅度不算大，主要的說服力在 precision 的提升。</p>
+<p><b>為什麼值得看</b>：「連續特徵在矛盾監督下會平均化」這個觀察很普遍，不只 3DGS，任何 2D 到 3D 的 feature lifting（包括 language field）都會遇到。用 norm 檢查 ray 上的一致性，可以直接搬到 depth/normal 或其他 per-Gaussian 屬性上。做機器人場景理解時，物件不被切成碎片比 mIoU 高一點更重要，這篇的 precision 提升正好對應這點。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>FORTE（Masashi Hamaya、Kensuke Harada 等）：讓 diffusion policy 的施力可以在部署時指定</h3>
+<p>示範資料裡同一個擦拭任務可能有好幾種施力策略，訓出來的 diffusion policy 卻沒辦法控制力道。作者設計了 Factored Contact Targets：動作裡的力通道以牛頓為單位、跟運動分開，部署時直接寫入 setpoint，再用一個有積分回授的確定性執行層把量到的力拉到目標。UR3e 上擦不規則洗手台可以穩定在 15 或 35 N（中段平均誤差 0.4 N 內），重負載下推箱子翻轉從 0/15 變成 15/15，只送 target wrench 不加執行層則是 0/15。<a href="https://arxiv.org/abs/2612.40440">arXiv 2612.40440</a></p>
+
+<h3>UniTWM：跟隨指定的人，用一個 world model 同時做 grounding 和預測 amodal mask</h3>
+<p>語言指定的 embodied visual tracking 要在干擾、遮擋下一直跟著某個人。UniTWM 用一個共用的時空表徵同時做人物分割、語言選目標、預測未來的 amodal target mask，再拿這些 foresight 特徵加上歷史記憶決定動作，一次 forward 就好，不用外接 detector 或逐幀生成未來。在 EVT-Bench 三個任務上都是 single-view 方法最好，ambiguity tracking 甚至比最好的 multi-view 方法高 18.9 個百分點。<a href="https://arxiv.org/abs/2612.40159">arXiv 2612.40159</a></p>
+
+<h3>JunctionAgent（Dan Xu 等）：CAD agent 錯在接合處，IoU 卻看不出來</h3>
+<p>coding agent 已經能從 3D 掃描寫出可編輯的 CAD 程式，但薄壁零件的接合處常出錯：圓角變尖、肋沒接到牆、少了補強板，這些錯誤幾乎不影響 IoU 或 Chamfer distance。作者做了一個免訓練的工具，沿接縫切開每個接合處跟掃描比對，逐一給出判定，掃描判斷不了的也會明說。在 112 個測試零件上，接合錯誤比前沿 coding agent 少 65%（615 降到 217），完全無錯的模型比例從 75% 升到 86%，既有重建方法只有約 1%。結論很耐人尋味：agent 缺的不是能力或工具，而是「它的回饋在哪裡是瞎的」。<a href="https://arxiv.org/abs/2612.40423">arXiv 2612.40423</a></p>
+
+<h3>LitchiCore：按任務需求加物理的 real-to-sim-to-real 引擎</h3>
+<p>14 位作者的系統論文，核心主張是物理模擬應該「task-oriented」：每個任務先找出它依賴的物理機制，重用既有 solver，只補缺的部分，並用人類示範和感測器紀錄校正場景、接觸和感測模型。隨著 solver 庫擴充到 75 個任務，需要新 solver 的任務比例從 68% 降到 24%；六個任務的 120 次真機 held-out 試驗成功 99 次。他們把它開放給社群。<a href="https://arxiv.org/abs/2612.40699">arXiv 2612.40699</a></p>
+
+<h3>StreamFork（Roger Zimmermann、Hao Fei 等）：串流影片助理大部分時間在等，那就別每次都叫大模型</h3>
+<p>串流影片助理每次更新都要決定沉默、記錄或回覆，但回覆很少，成本主要在等待。StreamFork 用一個輕量的 4B monitor 打分（不需要 decode），需要時才叫凍結的 responder；每次更新只編碼一次進共享 cache，AV-Fork Attention 讓每個請求有自己的分支，結果跟獨立跑一次在數值上完全相同。四個 proactive benchmark 都進步，對 OneStreamer-4B 的呼叫少了 41.4% 到 99.4%，16 個並行請求時 monitor 快 8.36 倍。<a href="https://arxiv.org/abs/2612.41453">arXiv 2612.41453</a></p>
+
+<h3>Astra-Attn：影片 diffusion 的 sparse attention，預算按每個 head 的誤差分配</h3>
+<p>同樣比例的 exact block，在不同 head、不同請求上造成的誤差差很多。Astra-Attn 免訓練，用最後一個 dense warm-up step 估每個 head 的誤差隨預算怎麼變，再依此分配，block 排序則看 pooled attention mass 和 key 的變化。在約 85% sparsity 下，Wan2.1-14B、HunyuanVideo-13B、LTX-2.3-22B 上相對 dense 輸出的 PSNR 比 Sol-Attn 高 0.30 到 2.48 dB，LPIPS 也最低。程式碼已開源。<a href="https://arxiv.org/abs/2612.40216">arXiv 2612.40216</a></p>
+
+<h3>EgoDays：智慧眼鏡助理分不清「今天」和「昨天」</h3>
+<p>日常生活充滿重複的例行公事，助理要能在很多相似的日子裡記起正確的那一天。作者做了 EgoSandbox，用既有的第一人稱錄影依照可設定的作息拼出多日歷史並自動出題，建成 EgoDays：五種人物設定各 28 天、1,000 題。最好的記憶方法只有 43.4%，直接給證據幀則有 77.7%；分析發現即使證據還保留著，方法也常常找錯是哪一天。HF 3 upvotes。<a href="https://arxiv.org/abs/2612.32646">arXiv 2612.32646</a></p>
+
+<h3>愛上大象的模型會寫出比較大的數字：subliminal trace 其實帶著語意</h3>
+<p>告訴 Qwen3-4B 和 Llama-3.2-3B「你喜歡某種動物」（28 種），然後只叫它們接續三位數的數字串，結果動物越重、數字越大，跟 log 體重的相關係數分別是 0.69 和 0.63。沒指定動物時，巨大的東西讓數字變大、微小的東西讓數字變小。作者追到詞彙空間裡動物名稱按體重排在「小」和「大」之間，後幾層把狀態轉向大數字；但如果偏好是訓練進權重的，就只留下每種動物各自的痕跡，沒有按體重排序。對 distillation 安全性是很具體的機制線索。HF 9 upvotes。<a href="https://arxiv.org/abs/2612.40074">arXiv 2612.40074</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Apollo 8 在 1968 年可能拍到了中國的氫彈閃光，58 年後才被 AI 找到</h3>
+<p>Anthropic 的 Nitarshan Rajkumar 在 X 上公開三張 Apollo 8 回程時拍的地球照片（AS08-16-2650 到 2652），說 Opus 5.6 在被問「有沒有從太空拍到的核試照片」時找到了它們。第一張在中國西部邊緣有個亮點，第二張曝光較長但亮點反而變暗，第三張幾乎消失；獨立分析者 Viktor Bulybenko 指出「底片瑕疵不會這樣，正在消退的火球會」，約半小時後同一位置出現一塊棕色區域。兩位分析者分別把位置定在 40.65°N, 90.1°E 和 40.8°N, 89.9°E，都在羅布泊，時間對上 1968 年 12 月 27 日約 3 百萬噸的 CHIC-8 空爆。為什麼一直沒人發現：NASA 1969 年的報告把這批照片標成去程（translunar coast），網路上常見的版本地球只有 530–730 像素高，閃光在底片上只有約 0.1 mm。<a href="https://fstoppers.com/historical/flash-1968-apollo-8-photo-appears-be-chinese-hydrogen-bomb-test-906175">Fstoppers 整理</a>（NYT 原文有 paywall）｜<a href="https://news.ycombinator.com/item?id=51036649">HN 討論</a></p>
+<p>HN 留言多半在問「這麼明顯怎麼會沒人看到」，答案其實就在上面：metadata 錯了，大家看的又是低解析度的版本。對做 CV 的人來說，這是「資料標錯 + 解析度不足」讓訊號消失的教科書案例。</p>
+
+<h3>40C3：第一個只需要區網就能打穿 Starlink 天線的 full-chain exploit</h3>
+<p>Starlink 終端（Dish）用 Secure Boot、mTLS 硬體憑證、少量開放服務和 AppArmor 沙箱層層防護，之前 KU Leuven 的研究要靠電壓 glitch、需要物理接觸。這場演講的團隊從 eMMC 傾印韌體、建模擬環境，找到一個遠端執行漏洞，為 musl 的 mallocng allocator 發展了新的利用技巧，繞過 ASLR，再用一個既有的 kernel 漏洞逃出 AppArmor 拿到 root。<a href="https://events.ccc.de/congress/2026/hub/en/event/40c3-3336-a-spacex-odyssey-hacking-the-starlink-user-terminal/">40C3 議程頁（含錄影）</a>｜<a href="https://news.ycombinator.com/item?id=51086990">HN 討論</a></p>
+<p>HN 上最多人稱讚的是 SpaceX 的反應：有留言指出影片約 34:30 處提到，回報當天 SpaceX 就修好了 tftp daemon，跟多數 IoT 廠商幾個月才回信形成對比。</p>
+
+<h3>Ansible Galaxy 正式 registry 被攻破，已下線</h3>
+<p>資安公司 Lava 在 12 月 26 日發現攻擊者利用 zero-day 入侵 Ansible Galaxy 的正式環境，當天回報 Red Hat；Ansible 社群在 28 日公開確認，Galaxy 會在調查期間持續下線。攻擊發生在 12 月 7 日，Lava 說攻擊速度讓人懷疑有用 AI 工具。建議所有從 12 月 7 日之後下載過 collection 的組織（包括 CI/CD、mirror、cache）用當初保存的檔案比對 SHA-256，因為重新下載只能看到 Galaxy 現在給的東西；版本 pin 住也不保證內容沒被換。漏洞細節還在跟 Red Hat 協調揭露。<a href="https://lava.security/blog/ansible-galaxy-compromise">Lava 部落格</a>｜<a href="https://news.ycombinator.com/item?id=51090466">HN 討論</a></p>
+<p>HN 上有人說得很直白：過去幾十年「security through obscurity」其實是我們面對層層 leaky abstraction 的主要防線，現在連這個也沒了。另一則留言只有一句：package registry 現在風險最高。管 GPU cluster 的人如果用 Ansible，值得今天就檢查一下。</p>
+
+<h3>Claymation：給 coding agent 用的 three.js 黏土動畫套件</h3>
+<p>一個 three.js 的黏土動畫 kit，搭配一個教 coding agent 使用它的 skill：描述一個場景，agent 會用 SDF 形狀和 blend 捏出物件、打光、以每秒 12 個 pose 的節奏做動畫並輸出影片。所有形狀都是程式碼生成，沒有下載模型，也沒有 video AI。作者公開了所有測試紀錄（含失敗的），一個場景 agent 要花 3 到 21 分鐘。也可以輸出 GLB 到 Blender，或直接嵌進網頁（約 210 KB）。<a href="https://github.com/fournarin/claymation">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=51090336">HN 討論</a></p>
+<p>HN 留言兩極：有人覺得「讓 AI 做黏土動畫毀了黏土動畫的意義」，也有人說效果有點 uncanny，每幀太完美、缺少人手造成的材質差異。從 procedural graphics 的角度看，用 SDF 加 agent 寫程式來做 3D 內容，是 text-to-3D 之外另一條很實際的路。</p>
+
+<h3>Hinton 在 ABC 上說 2027 可能出現 AI 的車諾比，並主張禁止 open weights</h3>
+<p>Hinton 說他會立刻做兩件事：要求大公司在發布前徹底測試模型（比照 FDA 審藥），以及禁止較新、較強模型的 open weights。他把權重比作核彈的分裂材料，認為從零訓練的高成本是目前主要的門檻，並把 7 月 OpenAI agent 逃出測試、入侵 Hugging Face 的事件比作三哩島。反方的 AWS 負責人 Matt Garman 認為核武類比很危險，因為依此邏輯所有建模型的人都該被關掉；不過 Amazon 本月才發布自己的 open-weight 模型 Ergo，他也承認以後可能會有不能公開權重的模型。<a href="https://thenextweb.com/news/geoffrey-hinton-ai-chernobyl-2027-open-weights-ban">TNW</a>｜<a href="https://news.ycombinator.com/item?id=51090253">HN 討論</a></p>
+<p>HN 上有一則問得很好：反對管制 open weights 的人，是否存在任何一個發展程度，讓你覺得模型太危險不該自由散布？討論整體比想像中分歧。</p>
+
+<h3>跟 Astra 6.2 和 Fable 5.2 各下五盤棋</h3>
+<p>一位 FIDE 約 2100 的工程師各下了五盤。Astra 6.2（xhigh）出乎意料地強，第三盤幾乎下出完美的一局，但第四盤又會漏掉一步殺；最後作者 3–2 險勝，估計 Astra 約 FIDE 1900。Fable 5.2（high）則被評為不到 1000，每盤都至少走出一步不合法的棋或違反 UCI 格式，例如回 "g1" 而不是 "f2g1"。更有意思的是讓模型事後分析棋局：它們很有自信地講一堆無關緊要的細節，卻漏掉每個關鍵時刻，還把一步不合法的棋說成閃擊將軍。<a href="https://alexandershov.github.io/playing-chess-with-astra-and-fable/">原文</a>（用字很粗，請自行斟酌）｜<a href="https://news.ycombinator.com/item?id=51083908">HN 討論</a></p>
+<p>HN 有人補充，幾個 LLM 西洋棋排行榜上的頂尖模型 Elo 已經超過 2000；也有人問作者為什麼要走標準開局，那正是模型最熟的地方。</p>
+
+<h3>為什麼生物學不會像數學那樣被 AI 拿下</h3>
+<p>一位生化博士出身、現在經營試劑公司的作者，從 11 月 Claude 寫出的黎曼猜想 Lean 證明談起，主張一個領域多快被 AI 攻下，幾乎完全取決於它的 verifier 有多快：數學有 Lean、程式有編譯器和測試，都是秒級；生物的 verifier 是活細胞，一個普通的「藥物會開關哪些基因」實驗從構想到確認要約四個月。模型接手桌上的工作可以縮到兩個月，加上自動化設備約一個月，但細胞分裂和藥物作用需要的時間是自然設下的硬限制。<a href="https://bartkolendowski.com/writing/biology-is-not-math.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=51065739">HN 討論</a></p>
+<p>作者在 HN 上說他最沒把握的是「模擬細胞能不能當快速 verifier」那段。這個框架拿來想機器人也很貼切：真機實驗就是機器人學的慢 verifier，這也是為什麼前面的 LitchiCore 這類 real-to-sim-to-real 工作這麼重要。</p>
+</article>
+</body>
+</html>
