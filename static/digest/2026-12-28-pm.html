@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-28（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-28（週一）</h1>
+<p><b>今日導讀</b>：arXiv 這週放假，週一沒有新清單，所以今晚從上週五那批裡挑還沒講過的，主題剛好落在人形機器人：一篇讓 G1 一邊串流接收文字指令一邊做多部位動作、跌倒還會自己爬起來，一篇想把人形 loco-manipulation 的評測拆成一段一段來打分。再加一篇 CMU 的 splatting，讓 Gaussian、Beta、三角形三種 primitive 各待在自己擅長的地方。新聞這邊，週末 HN 幾乎被 Claude Desktop 的加密裝置檢查洗版。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. SSPARC（MBZUAI，Ivan Laptev、Xingxing Zuo）：一邊走路一邊揮手，中途換成慢跑也不中斷</h3>
+<p><a href="https://arxiv.org/abs/2612.39819">arXiv:2612.39819</a>｜cs.RO｜Mohamed bin Zayed University of AI，另有浙江辰鏡智能</p>
+<p><b>問題</b>：用語言控制人形機器人，現實裡的指令不是一句一句排好的。使用者可能在機器人走路時說「右手揮一下」，接著又說「改成慢跑，但繼續揮」。這需要兩件事：時間上的連續（新指令在動作中途插進來）和空間上的並行（不同身體部位做不同的事）。現在常見的做法是「kinematic 生成器 + 預訓練 tracker」，作者點出三個毛病：在 SMPL 人體空間生成再線上 retarget 會帶來逐幀 IK 雜訊；手臂畫圈這種局部指令其實會改變整體重心，腿和軀幹得跟著補償；而部位的自由組合很多是 mocap 資料裡沒有的，tracker 一碰到就退化。另外也缺少跌倒後自己恢復的能力。</p>
+<p><b>方法</b>：分兩部分。生成器建在 TimelineControl 上，但直接在 29-DoF Unitree G1 的動作空間生成，不做 retarget。先用 part-aware 的 causal autoencoder 把每個身體部位編成 latent，root 特徵獨立保存；再用 interval-aware 的 rectified-flow denoiser，每個 token 有自己的 flow time，排成 t_n=(n−1)T 的階梯，串流推論時新指令只會改到還沒輸出的 token。另外加了一個 root-smoothness loss 做微調，懲罰 token 接縫處 root 軌跡的一階、二階差分，因為每 4 幀一個 token，接縫是抖動的主要來源。控制器部分，作者把凍結的生成器吐出的多軌串流和 retarget 過的 HumanML3D、LAFAN1 合在一起當 tracker 的訓練庫，用 SuperMimic 式的可微分 world model 訓練：先學一個預測下一狀態的模型，再透過想像 rollout 做解析梯度反傳。跌倒恢復不用另一個 expert：recovery episode 從倒地姿勢開始，reward 和 critic 用一段 actor 看不到的「起身參考」，起身完成後再線性混回追蹤 reward。recovery 起始機率從 0.5 退火到 0.2，避免機器人在要它爬行或躺下時一直想站起來。</p>
+<p><b>結果</b>：在 3,711 個 HumanML3D-G1 測試 prompt 上，FID 0.015，對比最強的 robot-native baseline Kimodo-G1 的 0.621；R@3 0.866，接近 ground truth 的 0.876（Kimodo-G1 是 0.564）。CPU MuJoCo 裡的物理執行成功率，HumanML3D-G1 是 97.1%、BABEL-G1 是 95.2%，比完整的 TextOp pipeline 高 7.5 和 7.0 個百分點，MPJPE 16.8 和 18.0 mm。把 ground truth mocap 丟給各控制器追，他們的控制器在 T1 是 96.5%，SONIC 88.4%，TextOp tracker 93.1%。壓力測試：300 次 600–1000 N、0.2 秒的軀幹衝擊，每次都會把機器人打倒，77% 能在 4 秒內自己站起來接回時間軸。單一網路對比 StableMimic 式的 MoE，參數少 34%（17.8M 對 27.1M），起身和抗推表現差不多。真機 G1 zero-shot 展示了最多三軌同時的串流控制和被踢倒後恢復。</p>
+<p><b>限制與疑問</b>：只假設平地，沒有地形或視覺感知，也沒有碰物體。生成品質的評分靠作者自己訓練的 G1-TMR 檢索器，終究是人類判斷的近似。有個細節值得注意：他們生成的參考動作 jerk 是 193.8 m/s³，比 ground truth 的 28.7 高很多，作者的說法是執行後被物理阻尼掉（執行後 32.7），但這等於把平滑的責任推給控制器。另外控制器的訓練庫裡有自家生成器的輸出，自家 pipeline 表現好一部分是「互相適應」，作者用 GT 追蹤實驗部分回應了這點。</p>
+<p><b>為什麼值得看</b>：「用生成器的輸出去擴充 tracker 的訓練資料」是很便宜但有效的閉環，任何「上游生成、下游追蹤」的系統都可以照抄，例如影片生成模型產生的人體動作。hidden reference 讓單一 policy 學會起身而不需要模式分類器，這個設計很乾淨。後續可以想：把同樣的 timeline 介面接到 VLA 上，讓手部操作也能是其中一軌。</p>
+
+<h3>2. AWKN-Mark（EngineAI 等 29 人）：兩個 policy 都 0% 成功，誰比較接近完成？</h3>
+<p><a href="https://arxiv.org/abs/2612.41209">arXiv:2612.41209</a>｜cs.RO｜EngineAI（眾擎機器人），合作者來自南開、Harvard、中科院自動化所、北大、清華、復旦、港大</p>
+<p><b>問題</b>：長時程的人形 loco-manipulation 很難在真機上大量重複測試，因為每次都要復原場景。模擬可以規模化，但只看整體成功率會蓋掉很多資訊：一個 policy 從沒把零件拿起來，另一個已經搬到架子前只是放不上去，兩者都是 0%。此外，模擬的排名到底和真機一不一致，也很少人驗證。</p>
+<p><b>方法</b>：在 43-DoF 的 EngineAI T800 Pro 上做了 18 個任務、62 個計分 stage、1,800 段遙操作示範（PICO 頭盔看雙目影像，GMR 做身體 retarget，手把控制開合手）。每個 stage 配一句語言指令和一條物理完成條件，達成時評估器直接換下一句指令，不重置機器人或場景，後面的 stage 還可能要求前面的結果維持住（例如零件要一直留在架上）。其中 6 個任務的場景用 3D Gaussian splatting 重建，再對齊碰撞 mesh。real-to-sim 部分用 LiDAR 和雙目影像註冊場景，用肢體輪廓對齊相機和時間偏移，把真機錄下的影像換成模擬渲染（背景 3DGS、物體 PBR）來比較 policy 預測的手腕軌跡，再重播指令檢查控制器和致動器延遲。</p>
+<p><b>結果</b>：六個方法共 4,320 次試驗。ID 條件的成功率：Awaken-RUA（coding agent 為每個任務寫的控制器，不用示範）85.0%，Awaken-HI 60.6%，WB-WAM 52.8%，π0.5 45.6%，Ψ0 28.6%，GR00T N1.7 24.7%；OOD 依序掉到 59.2%、42.8%、35.8%、33.6%、22.2%、17.8%。五個學習式 policy 都用同樣 1,615 段示範 fine-tune 40,000 步。在 61 組成功率打平的配對裡，有 48 組平均 stage 分數不同；連兩邊 20 次全失敗的 40 組裡也有 33 組分得出高下。按動作類別看，起始位置一偏移，「放置與放開」掉 23.4 個百分點、「手部調整與抓取」掉 22.0，而「接近與對齊」只掉 1.3。也就是說走到目標前不難，難的是到了之後根據相對位置調整手。real-to-sim zero-shot 測試 280 次：Awaken-HI 和 GR00T N1.7 在四個任務上真機和模擬的排名都一致，八組 policy–任務配對的 Pearson 相關 0.902，MMRV 0.0625；但模擬在八組裡有七組低估了成功率。</p>
+<p><b>限制與疑問</b>：最大的疑點是利益：排名第一和第二的 Awaken-RUA、Awaken-HI 都是 EngineAI 自家方法，benchmark 也只在自家機器人上。real-to-sim 只比了兩個 policy、四個任務，而且同一個 policy 每個任務都贏，所以還不知道模擬能不能分辨成功率接近的 policy。評估時每個 stage 直接給指令，等於替 policy 做了任務分解，沒測「自己決定何時換子任務」。泛化只變起始位置，沒換物體或場景。</p>
+<p><b>為什麼值得看</b>：stage 級別計分加上「接到下一指令不重置」的設計，對任何長時程操作 benchmark 都有參考價值；「接近容易、放置難」的結論也很實用，提示資料收集該往哪裡補。另一個有趣的數字：coding agent 寫的控制器在 ID 上大勝所有 VLA，雖然它是每個任務單獨寫的，這和最近 agentic 控制的趨勢對得上。用 3DGS 做背景渲染做 observation replay，也是 Gaussian splatting 在機器人評測裡一個具體的用法。</p>
+
+<h3>3. AMPS（CMU，Fernando De la Torre）：Gaussian、Beta、三角形，每種 primitive 去它該去的地方</h3>
+<p><a href="https://arxiv.org/abs/2612.40857">arXiv:2612.40857</a>｜cs.CV｜Carnegie Mellon University（Human Sensing Lab）</p>
+<p><b>問題</b>：3DGS 和它的各種變體都在整個場景用同一種 primitive。真實場景是混雜的：反光的檯面、大片平面、細結構、平滑的漫射牆，各自需要不同的表示。如果把單一 primitive 做得更豐富（例如加更強的 specular 模型），代價會付在每一顆上，包括那些根本不需要的。</p>
+<p><b>方法</b>：同時維護三種 primitive：標準 3D Gaussian；Deformable Beta Splatting 的 Beta kernel，有界支撐、加一個形狀參數，配 Spherical Beta 外觀模型（基底色加 M 個 specular lobe），擅長反光；以及 Triangle Splatting 的三角形，用 windowed SDF 算 alpha，擅長平面。訓練中在固定的 iteration 做「轉換」：每顆 primitive 累積四種訊號，包括預先算好的 specular 殘差圖（來自預訓練的 intrinsic decomposition 網路）和邊緣圖在它覆蓋範圍的 blending 加權和，以及平均深度、最小深度、可見視角數。這些變成 6 維特徵，乘上一個手動設定的固定矩陣 W 再 softmax，得到三種類型的機率。偏好的類型和目前不同的 primitive 成為候選，取 top-k 轉換，參數從原本的繼承，避免從零開始。規則大致是：反光或高可見度的變 Beta，遠處不反光的變三角形，其餘預設 Gaussian。一個統一的 rasterizer 用平行 CUDA stream 分別做各類型投影，再合併成一個 buffer 一起排序和 alpha blending。densification 也擴展到跨類型，共用一個自適應的總預算。</p>
+<p><b>結果</b>：Mip-NeRF 360 PSNR 28.913，比 Beta-Splatting（28.443）高 0.47 dB，比 3DGS-MCMC（28.332）高 0.58 dB，也勝過 ImprovedGS 的 28.513；Deep Blending 30.338；Tanks &amp; Temples PSNR 24.595 略低於 3DGS-MCMC 的 24.665，但 SSIM 和 LPIPS（0.136）最好。限制 100 萬顆的版本在 Mip-NeRF 360 仍有 28.770，primitive 比 MCMC 系列少 3–4 倍，儲存 185 MB，是所有方法裡最小的。消融：單用 Beta 28.73、單用 Gaussian 28.52、單用三角形 26.83，Gaussian+Beta 28.85，三種一起 28.91。最終組成約 57% Gaussian、40% Beta、3% 三角形。拿掉轉換機制掉到 28.716，拿掉自適應預算 LPIPS 從 0.167 變 0.185。</p>
+<p><b>限制與疑問</b>：路由矩陣 W 是手寫的先驗，作者自己也說換成學習式路由是自然的下一步。specular 訊號依賴 intrinsic decomposition 網路，在強烈的有色環境光下會誤判（例如天空）。三角形只佔 3%，對平均 PSNR 幫助不大，主要是修補遠處平面。也要注意，完整版的訓練時間（Mip-NeRF 360 上 1,798 秒）比 ImprovedGS（998 秒）長，而且不含預算 specular 圖的時間。</p>
+<p><b>為什麼值得看</b>：這篇的結論很清楚：混合 primitive 主要是「容量效率」機制，把每顆 primitive 放到划算的地方，比全場用最強的一種好。這個框架和類型無關，新的 primitive 出來可以直接插進去。對做 feed-forward 3DGS 的人，可以想想 network 能不能直接預測每個像素該用哪種 primitive；對 SLAM 或大場景，記憶體受限時這種分配特別有意義。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>PhysFauna（Yuhan Wu、Jenmy Zhang）：從野生動物影片重建 23 種四足動物的世界座標動作</h3>
+<p>四足動物的 mocap 幾乎只有狗和馬。這篇先用離線最佳化從單目影片估相機運動、骨長、剛體平衡和接觸，再用 IK 修正四肢，得到 23 個物種、20,906 段帶品質分數的軌跡，然後和 mocap 一起訓練 Temporal Transformer，用重建品質加權監督。在一匹留出的馬的移動相機渲染上，腳的相對位置比 AniMer 和 3D-Fauna 準，也能當物理控制的追蹤目標。<a href="https://arxiv.org/abs/2612.39975">arXiv:2612.39975</a></p>
+
+<h3>PPATO（Georg Martius、Wieland Brendel 等）：把行走追蹤 policy 放進軌跡最佳化迴圈</h3>
+<p>重定向帶物體互動的全身人類動作很難，因為 solver 要同時顧平衡和搬東西。作者把一個通用的 locomotion-tracking policy 放進最佳化迴圈當先驗，讓 solver 專心處理物體。OMOMO 上成功率 87.2%，物體追蹤誤差是最強 baseline 的一半，每次迭代只需一半樣本，快 1.4 倍；用這些資料訓練的搬箱 policy 在模擬裡成功率 89.1%。<a href="https://arxiv.org/abs/2612.41247">arXiv:2612.41247</a></p>
+
+<h3>MF-OPD（Xingang Wang 等）：給 flow-based VLA 用的 on-policy distillation</h3>
+<p>多任務後訓練 flow VLA 的方法不多。這篇基於 ReinFlow 把確定性的 flow 取樣改成隨機過程，推出 action chunk 上逐步的 on-policy 蒸餾目標；用 Offline Observation Buffer 存學生 rollout 的觀測，省掉線上詢問老師的成本，再用老師信心加權處理 OOD 觀測。宣稱模擬平均提升 19.3%、真機 36.7%。<a href="https://arxiv.org/abs/2612.41128">arXiv:2612.41128</a></p>
+
+<h3>One-shot keypoint-anchored retargeting（Marcelo Ang 等）：VLM 只回答選擇題，6-DoF 姿態用公式算</h3>
+<p>一段示範、不訓練，要把毫米級的接觸操作搬到新場景。VLM 只負責回答幾個選擇題（主要是「圖上哪兩點是物體的軸向端點」），姿態從遮罩和深度做出的四個 keypoint 以封閉解算出，再用 admittance control 吸收接觸誤差。模擬 300 次：給正確答案 81%，用 Qwen3-VL-32B 回答 68%，對比 mark-based baseline 45%；UR3 真機 50 次成功 34 次。作者也坦白，換一個模型家族後領先就消失了。<a href="https://arxiv.org/abs/2612.41192">arXiv:2612.41192</a></p>
+
+<h3>HyViGS-SLAM：傳統 VIO 負責定位，幾何基礎模型負責 dense prior</h3>
+<p>非同步架構：傳統 visual-inertial estimator 即時給 pose，geometric foundation model 預測稠密幾何先驗，Gaussian mapper 以 batch 為單位擴張和最佳化地圖，並把密度控制和迭代次數解耦。在 ORI R03–R05 上，幀率是 VINGS-Mono 和 VIGS-SLAM 報告值的 2.36–3.02 倍，峰值 GPU 記憶體少 57.9%–71.8%。<a href="https://arxiv.org/abs/2612.41122">arXiv:2612.41122</a></p>
+
+<h3>COLD：真機跑不好的 RL 靈巧手軌跡，讓人說一兩句話、LLM 來改</h3>
+<p>模擬裡學的靈巧軌跡在真機常因為小的接觸誤差失敗。COLD 每輪讓機器人開迴路重播軌跡，操作者用一兩句話說哪裡錯了，LLM 看影片、點雲和關節資料找原因，輸出一個檢查過的軌跡修改。7-DoF 手臂加 16-DoF 手組裝桌腳：7 次修改、共 40 次真機試驗，從只會抓取延伸到完整 52 秒的任務；第一次全程成功在首次嘗試後 2 小時 24 分。<a href="https://arxiv.org/abs/2612.41132">arXiv:2612.41132</a></p>
+
+<h3>Angle-Scheduled Muon（HF 49 upvotes）：Muon 其實藏著一個隱性的學習率衰減</h3>
+<p>Muon 把更新正交化後，更新量的範數由學習率和矩陣形狀固定，但權重範數在訓練中一直變大，所以即使學習率不變，每一步相對於權重的「角度」也在縮小。作者叫它 implicit step decay，提出讓每次更新長度等於目前權重範數的指定比例，所有矩陣跟同一個角度排程。只多一些範數計算，在語言模型和影像分類上都優於 Muon 及其變體。<a href="https://arxiv.org/abs/2612.34357">arXiv:2612.34357</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Claude Desktop 裡的加密裝置檢查「umber-finch」被拆開</h3>
+<p>一組研究者（LiteLoaderCC）拆了 Claude Desktop、Claude Code CLI 和 Android 版的上報機制。桌面版最重的是 Windows 安裝目錄裡一個加密檔 <b>umber-finch.bin</b>（約 255 KB，本機沒有解密金鑰）：伺服器在 device_check_token 回應中發一把臨時金鑰，客戶端在記憶體裡解開一個 wasm 程式執行，在 Windows 上做 153 次原生系統查詢，產生 136 個欄位的報告，再加密送回。欄位除了硬體，還包括已載入模組（Frida、MinHook、Sandboxie 等）、代理、hosts 改寫、TPM、安全開機、監聽中的埠、session 和使用者名稱。報告也提醒，很多能力受遠端開關控制，「程式碼裡有」不等於「此刻一定在跑」。Addy Osmani 在 X 上回應，這是在部分帳號上的測試，用來抓帳號農場和轉賣存取權的人，沒有讀對話，已經關掉；之後又補一則說他沒參與這些改動，是知道後推動關掉的。HN 上吵的是名詞：有人說這就是反詐騙常見的 fingerprinting，和遊戲 anti-cheat 一樣；也有人指出「接收加密程式碼再執行」的機制本身就能換成任何 payload，問題在於沒有告知。同一個週末還有一則爭議：一位 Anthropic 員工在 X 上說 Claude「在某些情況下應該被允許殺人」，類比軍警持槍，也上了 HN。<br>
+報告：<a href="https://github.com/LiteLoaderCC/claude-risk-control-report">LiteLoaderCC/claude-risk-control-report</a>｜回應：<a href="https://x.com/addyosmani/status/2137276318526148657">Addy Osmani</a>｜HN 討論：<a href="https://news.ycombinator.com/item?id=51080837">1,410 points</a>、<a href="https://news.ycombinator.com/item?id=51079241">另一則</a></p>
+
+<h3>Pulling up the ladder：前沿實驗室不讓你用它的模型做出競爭者</h3>
+<p>Josh Strange 這篇是週末 HN 首頁分數最高的一篇（1,460 points）。他的論點是，Anthropic 和 OpenAI 以安全為名，禁止用模型做 pre-training 或建立競爭模型，資安能力也鎖在「受信任夥伴」的特別方案裡，這等於把梯子收起來。他打的比方是：這像是 Intel 偵測到你在做晶片設計就把 CPU 關掉。他不否認安全論點，但不信任少數私人公司或政府來決定什麼知識是危險的。<br>
+<a href="https://joshstrange.com/2026/12/27/pulling-up-the-ladder-locking-down-the-future/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51074546">HN 討論</a></p>
+
+<h3>Andy Arditi 加入 Thinking Machines 做 safety 和 alignment</h3>
+<p>Arditi 寫了一篇長文說明為什麼加入。他認為灣區主流想像是「machine god」：一兩家公司做出比所有人都強的系統，逐步取代個人和組織，他引用 Anthropic 的 IPO 文件說公司「可能越來越常和自己的客戶競爭」。他偏好的另一條路是每個人和組織都有自己的 AI，對齊自己的價值；他認為核心難題是兩個：怎麼賦能而不讓想作惡的人得到不對稱的提升，以及怎麼讓一般人實際上能把 AI 對齊到自己。和上一則放在一起讀很有意思。<br>
+<a href="https://www.andyrdt.com/posts/joining-thinking-machines">原文</a>｜<a href="https://news.ycombinator.com/item?id=51084032">HN 討論</a></p>
+
+<h3>Riemann-8K：從 1,700 萬行的 Lean 黎曼猜想證明庫裡挖訓練資料</h3>
+<p>11 月 Levent Alpöge 和 Claude 一起完成的黎曼猜想證明，附帶的 Lean 函式庫超過 1,700 萬行。這篇把證明重播到中間某一步，取出當時的目標和可用事實，變成訓練題，讓四個老師模型解，再用 Lean 對原命題驗證，得到 4,139 個定理、8,058 段示範。fine-tune 三個開源模型後，在四個 benchmark 的 12 組比較裡，訓練後試一次都比訓練前試四次好；Qwen3.8-27B 在 miniF2F 的 pass@4 從 39.34% 升到 70.49%，ProofNet 從 8.60% 升到 22.04%。<br>
+<a href="https://arxiv.org/abs/2612.32252">arXiv:2612.32252</a>｜<a href="https://news.ycombinator.com/item?id=51080492">HN 討論</a></p>
+
+<h3>在《超級瑪利歐兄弟》裡跑神經網路和 Transformer</h3>
+<p>聖誕節當天 Mikola Lysenko 發布一段 SMB1 的 TAS，用 World 1-2 的記憶體破壞 bug 達成任意程式碼執行，紀錄 0:56.839。之後有人用控制器輸入把一個量化的 4 輸入 perceptron 寫進 RAM，讓它讀遊戲狀態自己通關 1-1；還塞了一個 1 層 1 head 的 Transformer（寬度 4、FFN 12、context 8、詞彙 32 個像 MARIO、GOOMBA 這樣的詞），整個上傳用掉 NES 2,048 bytes CPU RAM 裡的 1,797 bytes，W4A8 權重 284 bytes。也有人做出 Pong、踩地雷和計算機。<br>
+<a href="https://echo.ls/smb1-ace/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51079811">HN 討論</a></p>
+
+<h3>M4 Max MacBook Pro 跑 Linux，續航最多 2.8 倍</h3>
+<p>一位開發者在 16 吋 M4 Max 上做了 18 項 Linux 電源修正，加上 GPU 驅動和桌面的調整，量測耗電降低 32%–64%。視窗播 1080p60 影片從 8.83 W 降到 3.16 W，主要是讓影片走硬體 underlay、幾乎不用 GPU；靜置桌面 2.38 W，比同亮度的 macOS（4.78 W）還低。glmark2 分數不變，深度睡眠也能用。注意螢幕亮度只開到 30/1000，所以續航時數是理想值。<br>
+<a href="https://axxzywastaken.github.io/aurora-feed/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51080048">HN 討論</a></p>
+</article>
+</body>
+</html>
