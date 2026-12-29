@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-29（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-29（週二）</h1>
+<p><b>今日導讀</b>：arXiv 還停在聖誕節那份清單，但 HF 今天冒出一批 12/26 之後的新論文。今晚的主題是「把協調和執行拆開」：台大讓一個共享的 Brain 只負責預測未來、各台手臂自己出動作；騰訊把生成世界拆成先打骨架、再逐點焊上細節；UIUC 則讓 VLA 用自己的 attention 當負樣本，不訓練就變準。新聞面，Claude Desktop 的裝置檢查事件有了官方收尾，Morris Worm 的原始碼在 38 年後重見天日。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Look Ahead Together, Act Locally（台大電信所 × NVIDIA，Yu-Chiang Frank Wang 等）：共享的「大腦」只預測未來，各台機器人自己出動作</h3>
+<p><a href="https://arxiv.org/abs/2612.45387">arXiv:2612.45387</a>｜cs.RO｜National Taiwan University、NVIDIA（Sheng-Yu Huang）｜HF 今日 9 upvotes</p>
+<p><b>問題</b>：多機器人操作一直卡在兩難。Decentralized 的做法每台機器人一個 policy，好重用、好替換，但每台只看得到自己的鏡頭，不知道隊友做到哪了；centralized 的做法（像 GauDP 先從所有視角重建 3D Gaussian，再用一個 policy 同時輸出全隊動作）有全局資訊，卻把協調和動作生成綁死在同一個模型裡，換掉一台手臂就得整個重訓。</p>
+<p><b>方法</b>：拆成兩階段。第一階段訓練 Brain：一個 Qwen2.5-0.5B 的 VLM（凍結的 DINOv2 + SigLIP 視覺編碼器）吃所有機器人當下的 RGB 和語言指令，再接上每台機器人各 M 個 learnable query。query 之間雙向 attention，所以每台機器人的 query 都能看到全部視角。從第 8、13、18、23 層取出 query 的 hidden state 串起來當 guidance，經過一個 QFormer 式的 projector，去對齊 <b>H=8 步之後</b>的未來觀測丟進凍結 VGGT 得到的 3D 特徵（L2 loss）。重點是 VGGT 會聯合處理所有未來視角，所以即使是某台機器人視角的特徵，也帶著整個協作場景的幾何。Brain 唯一的訓練訊號就是這個對齊，沒有 action loss。第二階段把 Brain 凍結，每台機器人的 Action Expert 從預訓練的單臂 diffusion policy（ResNet-18 + 1D U-Net）初始化，在每個 block 加一個 zero-init 的 cross-attention residual adapter 去讀 guidance。先只訓 adapter 50 epoch，再一起 fine-tune 150 epoch。推論時 VGGT 和 projector 都不需要。</p>
+<p><b>結果</b>：RoboFactory 六個 2–4 台機器人的任務平均 86.8%±3.0%，最強的 decentralized baseline CLS-DP 是 37.7%、centralized 的 GauDP 是 19.7%。差距最大的是有嚴格先後順序的任務：三台堆方塊 85.4%（最佳 baseline 20%）、四台拍照 78.6%（11%）。RoboTwin 2.0 四個雙臂任務平均 73.5%，Decentralized-DP 55.0%、GauDP 53.0%。Ablation 很有說服力：把目標改成「當下」的 3D 特徵（H=0）掉到 68.0%；Brain 和 Expert 只用 action loss 一起訓，直接崩到 9.8%；把單臂預訓練也加給 baseline，Decentralized-DP 也只到 62.0%。換老師也行：DA3 76.5%、逐視角的 DINOv2 83.8%。最後還示範了模組化：把拍照任務裡兩台拿相機的 Expert 換成 GR00T N1.7（只 fine-tune action head），成功率 72% → 78%，Brain 和其他兩台完全沒動。</p>
+<p><b>限制與疑問</b>：全部在模擬裡，沒有真機。Brain 每一步要吃所有機器人的影像，等於還是需要集中式的通訊和算力（附錄有 payload 和延遲數字，但正文沒講）。guidance 的品質受限於 VGGT：手臂遮住物體、視角重疊少的時候，對齊目標本身就是錯的。另外 joint training 掉到 9.8% 有點太戲劇化，值得看是不是 adapter 設定在聯合訓練時本來就不穩。</p>
+<p><b>為什麼值得看</b>：這是一個很乾淨的「world model 當協調器」設計：Brain 只學預測未來的幾何，不碰動作，所以任何 policy 都能接上去。對做 3D foundation model 的人來說，它示範了 VGGT 特徵可以當成「未來表示」的監督訊號，不一定要真的生成影片。延伸想法：把 H 變成多個時間尺度、用 4D 重建模型當老師，或是把同樣的 Brain 拿去當單臂長程任務的 subgoal 預測器。</p>
+
+<h3>2. TerraWeld（騰訊混元 × 四川大學 × HKUST 等）：生成的全景不一致，那就先打骨架，再一個位置一個位置焊上細節</h3>
+<p><a href="https://arxiv.org/abs/2612.42213">arXiv:2612.42213</a>｜cs.CV｜Sichuan University、Tencent、HKUST、Zhejiang University、East China Normal University（Tengfei Wang、Chunchao Guo 等）｜HF 今日 14 upvotes</p>
+<p><b>問題</b>：生成世界現在很會做 novel view，但要把這些生成出來的視角重建成一個「能一直走、走回來還一樣」的 3D 場景很難。不同生成視角之間幾何和外觀對不上，重建時就會出現雙層表面和糊掉的紋理。之前的做法（deformation-aware 最佳化、反覆修圖再重訓）殘餘的不一致還是會把細節洗掉。</p>
+<p><b>方法</b>：輸入是上游生成器產生的稀疏全景圖和已知相機，相機全程固定。三步：(1) <b>TerraAlign</b>：先用 camera-conditioned 的 WorldMirror 2.0 預測每個 cube face 的深度，再用 RoMa v2 在重疊的視角對之間找對應點，最佳化一個 64×64 patch 網格上的 scale 和 shift（在 inverse depth 上，雙線性內插成逐像素場），loss 是對應點 3D 距離的 Huber 加上 ARAP 式的局部剛性正則。(2) <b>TerraInit</b>：改自 SplatAnything 的 feed-forward Gaussian predictor，以每個像素的表面 footprint 為基準預測 scale 和旋轉的殘差，用預測深度訓練來縮小 train–test 落差。(3) <b>TerraFix + 3D Spot-Welding</b>：TerraFix 是從 FLUX2-4B 訓練的單步、以參考圖為條件的 DiT，用 L2+LPIPS+DINOv2 再加 GAN 訓練，負責修 Gaussian 渲染的瑕疵。Spot-Welding 每次只取一個場景位置，渲染周圍幾個方向、修好之後把修好的圖<b>固定住</b>，連續做 10 次 Gaussian 更新再換下一個位置。生成的原圖只當 TerraFix 的參考，不直接當監督。</p>
+<p><b>結果</b>：50 個場景（16 室內、34 室外，寫實到繪畫風都有）。全景 track 上，驗證視角 PSNR 21.04 / SSIM 0.592 / LPIPS 0.267，最強的 baseline GSFixer 是 18.79 / 0.513 / 0.390；探索路徑上的 DROID 重投影誤差 0.241、flow-cycle 誤差 0.753，GSFixer 是 0.304 和 0.948。給 WRT 和 VGGT-X 一樣的 WM2 深度，也還是輸。Perspective track 上 MUSIQ 62.08，高於 Hy-World 2.0 的 56.68。深度對齊的 ablation 很有意思：逐像素 scale+shift 擬合誤差最低，但 held-out 的 P90 比原始深度還差，patch 版本則每個場景的 held-out 中位數都最好，典型的「自由度太高就過擬合」。</p>
+<p><b>限制與疑問</b>：相機固定，所以 pose 錯很大就救不回來；TerraFix 會改掉參考圖沒有的細節。評估只用一個內部的全景 NVS 生成器，而且視角都在觀測區附近。指標大多是 MUSIQ、CLIP-IQA+ 這類無參考的美學分數，PSNR 對照的也是「生成的」驗證圖，不是真實幾何。每個場景要 8 張 4090 做 620 次更新，還不算輕。</p>
+<p><b>為什麼值得看</b>：如果你在做 Gaussian splatting 或 feed-forward 重建，這篇把「生成圖不一致」拆成幾何和外觀兩個問題分開處理，思路很實用。Patch-wise 的 inverse-depth 修正是一個可以直接拿去用在任何 feed-forward 深度上的小工具；「固定修好的 target、重複更新」也比 Difix3D+ 那種每步重新修圖省呼叫次數。可以接著想：把 TerraAlign 換成可微分的 pose 一起最佳化，或用在真實多視角拍攝的雜訊深度上。</p>
+
+<h3>3. ContrastFlow（UIUC × UC Irvine × Apple，Svetlana Lazebnik、Unnat Jain 等）：VLA 其實看對了地方，只是動作沒跟上，那就拿它自己當負樣本</h3>
+<p><a href="https://arxiv.org/abs/2612.27445">arXiv:2612.27445</a>｜cs.RO｜University of Illinois Urbana-Champaign、UC Irvine、Apple｜HF 今日 6 upvotes</p>
+<p><b>問題</b>：generalist policy 遇到和訓練不同的場景，常常照著訓練時的動作分布做事。例子：盤子和小碗互換位置之後，π0.5 還是把碗放到盤子「以前」的位置。作者觀察到一件有趣的事：這時模型的 text-to-vision attention 其實已經正確地落在新位置的盤子上，問題是生成的動作沒有充分條件在這些區域上。</p>
+<p><b>方法</b>：測試時的 guidance，不用訓練、不用額外模型。每次 replanning 時，從 vision-language tower 某一層取指令 token 對視覺 token 的 attention，平均所有 head 和指令 token，得到每個視覺 token 的分數。先濾掉 attention sink：固定位置的 sink 每台相機事先標一次，其他的用「空間上孤立的亮點」偵測，換成鄰居平均。然後把分數最高的 ρ 比例 token 的 embedding 歸零，得到遮掉證據的影像。在 flow integration 的每一步，同一個 noisy action chunk 跑兩次：v 是原本的，v₋ 是遮掉的，最後用 v + ω(v − v₋)。概念上就是 classifier-free guidance，但負樣本不是「拿掉指令」，而是「拿掉模型自己最在意的視覺區域」，所以不需要訓練時做 condition dropout。真機上用上一步的 attention 做 mask，兩個 forward 合成一個 batch，額外延遲很小。</p>
+<p><b>結果</b>：RoboLab-120（120 個沒看過的任務、1,200 次 rollout）上 π0.5 從 27.1% 到 33.7%，困難任務增幅最大（+11.8）；同表的 ACG、CAG、TAG、PCD 都比較低。LIBERO-PRO 換位置的四個 suite，π0.5 從 26.9% 到 33.1%，Cosmos3 從 19.1% 到 23.9%（Object suite 12.4% → 23.4%）。Cosmos3 本身已經有對指令的 CFG，加上 ContrastFlow 還能再加 4 個點，表示兩者互補。對照組：同樣比例改成隨機遮或遮最低 attention 的 token，成功率接近或低於 base。真機 xArm7 四個精細對齊任務全部超過兩倍：插線 25% → 75%（目標位移的 OOD 擺法 0% → 70%）、插頭換插座 20% → 62.5%、離心機放管 25% → 60%，而且橫跨三種架構的五個模型（π0.5、MolmoAct2、Anchor-Align、Cosmos3-Edge、Qwen-GR00T）都有效。分析顯示動作計畫的變異數降了約 49%。</p>
+<p><b>限制與疑問</b>：方法的前提是 attention 本來就對；attention 錯的時候，guidance 只會更自信地錯（作者在附錄有分析 attention 對但動作錯的例子，反過來的情況比較少談）。ρ 和 ω 在不同模型、benchmark 上設定不一樣（Cosmos3 在 LIBERO-PRO 用 ρ=5%、ω=3），雖然作者說有一段穩定範圍，但實際部署還是得調。推論成本至少是兩倍的 forward。</p>
+<p><b>為什麼值得看</b>：幾乎可以零成本加到手上任何 flow-based VLA 或 world action model 上，值得當成新的 baseline 先試。它也提供一個診斷角度：如果 attention 對而動作不對，問題在 action head 的條件化，而不是感知。延伸方向：把 mask 換成 SAM 這類物件層級的區域，或拿來做主動學習，挑 attention 和動作不一致的 rollout 補資料。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Crumble（Gül Varol、Gerard Pons-Moll 等）：用 145 萬筆有雜訊的自動標註，換掉 HOI 重建的測試時最佳化</h3>
+<p>用現成的 foundation model 分別重建人和物體，再靠單目深度把兩者對齊，自動標了 145 萬筆 in-the-wild 人物互動。標籤個別有雜訊，但量夠大，訓練出的 Crumble 從單張圖同時預測全身姿態、物體姿態和互動距離場。在 Open3DHOI 上不用任何初始化或測試時最佳化就贏過所有方法，凍結特徵拿去做 3D 接觸估計還在 DAMON、3DIR 拿到 SOTA。<a href="https://arxiv.org/abs/2612.44439">arXiv:2612.44439</a></p>
+
+<h3>Code2World2Action：讓 coding agent 先在模擬裡把任務寫成程式，再拍成影片給 world action model 跟</h3>
+<p>從一張 RGB-D 建出場景的物理孿生，coding agent 把指令寫成程式，在孿生裡反覆修改到模擬機器人做成功，再從機器人視角渲染成「twin video」，讓 WAM 用即時觀測閉環跟著做。七個沒看過的 RoboTwin 2.0 任務上，同一個 WAM 用 twin video 平均 61.6%，用人類影片 54.6%；真機放罐子 30 次成功 24 次。<a href="https://arxiv.org/abs/2612.42338">arXiv:2612.42338</a></p>
+
+<h3>View4D（浙大，Xiaowei Zhou、Sida Peng 等）：從一段影片生成「相機也在動」的同步多視角影片</h3>
+<p>之前的 open-world 多視角影片生成只支援靜止相機。View4D 用把相機 pose 當相對位置編碼的 multi-view attention 維持跨視角一致，可選的幾何注入模組會利用從輸入影片抽出的 3D 結構，再用混合訓練把合成多視角影片和真實圖片、影片一起用上。可以看成從單軌跡的 world model 往 4D 觀測走的一步。<a href="https://arxiv.org/abs/2612.35197">arXiv:2612.35197</a></p>
+
+<h3>TouchOrPose：從影片預測觸覺的模型，到底是看到力，還是只看到手勢？</h3>
+<p>在 EgoTouch 上，每隻手放一張固定的壓力圖就能拿到最佳模型 66% 的重疊分數。作者做了 99,374 組「手勢幾乎一樣但壓力不同」的配對：HOPE、TouchAnything 分別答對 70%、75%，只看 pose 是 55%。但有動作捕捉的地方，直接查最相近的已錄 pose 平均壓力就能贏 HOPE、和 TouchAnything 打平。拿人類影片的預測觸覺去訓機器人之前，值得先跑這個檢查。<a href="https://arxiv.org/abs/2612.44071">arXiv:2612.44071</a></p>
+
+<h3>SpeedCUA（MIT，Paul Pu Liang）：4B 執行、27B 監督的即時 computer-use agent</h3>
+<p>小模型快但不會規劃，大小模型搭配又通常是會卡住的同步呼叫。這裡 4B executor 做 GUI 和寫程式動作，27B supervisor 給計畫、糾錯、驗收、必要時接手。訓練用 Collaborative Self-Play RL：每輪固定一方更新另一方，獎勵是成功加上步數少的 bonus。在 OSWorld-Verified 和 OSWorld 2.0 上達到同尺寸專門 CUA 的 SOTA，而且快很多。<a href="https://arxiv.org/abs/2612.41976">arXiv:2612.41976</a></p>
+
+<h3>LLaDA3.0-Live（inclusionAI，HF 今日 37 upvotes）：開源的全雙工語音模型，背景還能派工給 agent</h3>
+<p>串流音訊編碼器加 7.9B MoE（1.3B active）的 Thinker 和串流 Talker，把聽、說、派工放在同一條因果時間軸上，處理停頓、附和和插話。Thinker 同時用 autoregressive 和 block diffusion 目標訓練，做自我 speculative decoding；Talker 首幀延遲約 10 ms。打斷延遲 600 ms、恢復 990 ms，Full-Duplex-Bench v3 拿 53。<a href="https://arxiv.org/abs/2612.44721">arXiv:2612.44721</a></p>
+
+<h3>TopoFT：把 TRELLIS.2 生成的 mesh 調成比較規矩的拓樸</h3>
+<p>TRELLIS.2 的 O-Voxel 支援任意拓樸，代價是常出現 non-manifold 結構。作者發現問題主要來自第二階段的 shape-SLat 生成，於是把 mesh 層級的 group-relative advantage 拆成加總起來相等的 token attribution，局部地強化好的軌跡、壓抑壞的。四個 benchmark 上 non-manifold 邊和點都減少，激進 QEM 簡化的達標率從 52.7–91.0% 提升到 95.8–99.4%。對要拿生成資產去 3D 列印或模擬的人很實用。<a href="https://arxiv.org/abs/2612.36843">arXiv:2612.36843</a></p>
+
+<h3>GIFGen-Bench：影像模型畫 sprite sheet 做 GIF，畫得好不代表動得對</h3>
+<p>205 個案例、19 個維度，測 16 個影像模型。11 個商用模型裡有 9 個跨幀一致性超過 80，但循環連續性沒有一個超過 68.9；序列越長，動作壞得比一致性快。作者的 agentic workflow 先規劃每一幀動作、在偵測到的格線處切 sheet、再檢查修補，不改模型本身，十個模型平均加 8.1 分，開源模型加 11.4 分。<a href="https://arxiv.org/abs/2612.44940">arXiv:2612.44940</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic 移除 Claude Desktop 的「詐騙防治測試」，承認程式碼範圍超過需要</h3>
+<p>昨晚報導過的 Umber Finch 加密模組有了官方說明。Anthropic 的支援文件說，這是 12 月 15 到 27 日在不到 10% 的 Free、Pro、Max、Ultra 帳號上跑的測試，目的是抓大量註冊假帳號、轉賣給被封鎖或不支援地區使用者的行為；Team、Enterprise、API 和終端機版 Claude Code 都沒有。收集的包括雜湊過的機器 ID、硬體序號、TPM 公鑰，硬體型號、磁碟加密和防毒狀態、是否用 VPN 或 proxy、時區語言、是否被遠端存取或由公司管理，以及是否有偽裝裝置的工具；不讀對話或輸入。文件承認「這段程式碼比測試所需更廣，可能允許存取我們沒有收集的資料」，資料會刪除，移除版本是 stable 通道 20.3155.2。另外有人做了 <a href="https://github.com/LayoutXML/Umber-Finch-check">umber-finch-check</a>，只讀本機紀錄和 log，告訴你這個檢查跑到哪一步。<a href="https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude">官方說明</a>｜<a href="https://news.ycombinator.com/item?id=51097445">HN 討論</a>｜<a href="https://news.ycombinator.com/item?id=51093851">HN（檢查工具）</a></p>
+<p>同一天 HN 第一名是社群做的 <a href="https://de-claude.net/">DeClaude</a> 網站，號召取消訂閱，整理封號、申訴和替代方案（<a href="https://news.ycombinator.com/item?id=51093837">HN，1,700 分</a>）。留言裡比較有意思的角度：有人指出 FAQ 自問「我的帳號有被包含嗎？」卻沒有真正回答；也有人提醒官方文件自己寫了 iOS 和 Android app 也有類似測試，問這怎麼過 App Store 審查的。另一派則說，這波反彈顯示太多人原本把單一廠商當成唯一選項。</p>
+
+<h3>Morris Worm 的原始碼在 38 年後被找到，而且「1/7 重複感染比例」不是真正的元兇</h3>
+<p>Stratosphere Lab 的 Sebastian Garcia 在 40C3 發表：38 年來所有人看的都是 Purdue 那份刻意刪減、還故意弄壞的反編譯版本。他寫信給 30 多位當年的分析者，Spafford 的備份磁帶已經讀不出來，最後是某個不能具名、保存審判資料的機構有兩捲磁帶的副本。裡面約 300 個檔案，包括 Morris 自己用 crypt 加密的 6 個 tar 備份（10/15 到 11/2，可以看到 worm 一步步長出來）、536 bytes 打 512 bytes buffer 的原版 fingerd exploit（400 bytes NOP sled），以及藏在 gcore 記憶體傾印裡、XOR 混淆過的 Sun-3 和 VAX 二進位。最有趣的是模擬：他重建 1988 年約 6 萬台主機的網路，把比例設成 0/7（每次都檢查），網路照樣掛掉。原因是被標記要死的 worm 還會繼續攻擊約 23 分鐘才真的退出，新感染進來的速度比舊的死掉快。程式碼已放上 Internet Archive。<a href="https://www.stratosphereips.org/blog/2026/12/26/hunting-for-the-worm">原文</a>｜<a href="https://news.ycombinator.com/item?id=51095312">HN 討論</a>。留言裡有人替 87 歲、回信說「沒力氣找了」的 David Gries 抱不平，覺得這種大量寄信本身就是負擔。</p>
+
+<h3>Linux man-pages 專案因為缺錢停止維護</h3>
+<p>維護者 Alejandro Colomar 在 12/25 寫信說，過去兩年靠贊助維護 man-pages，但金額從一開始就偏低、從沒調漲，贊助商還從 5 家掉到 3 家，每年續約要拖好幾個月；Google 那邊對 shadow 專案的安全補助也停了。Sovereign Tech Agency 沒回應，Linux Foundation 本身也不是贊助者。他宣布「暫時且無限期」停止 man-pages 和 shadow 的工作。<a href="https://lwn.net/ml/all/ay2sbs7hA4yy04_x@devuan/">郵件原文</a>｜<a href="https://news.ycombinator.com/item?id=51093501">HN 討論</a>。HN 熱門留言從另一個角度看：技術寫作是被 AI 衝擊最大的職位之一，底下立刻有人回「叫 AI 從原始碼生成就好」，正好示範了問題所在。</p>
+
+<h3>一位 DeepSeek 工程師的年度回顧：開源、「大睡理論」和為什麼留下來</h3>
+<p>Fred Gao 翻譯了 DeepSeek kernel 工程師劉勝與（前北大未名超算隊隊長、負責 DeepSeek V4.1 主要 attention kernel）的年終文章。他談「大睡理論」：既然 AI 進步這麼快，乾脆好好睡覺等下一代模型。他的回答是，未來的模型會讓他現在的工作失去意義，但如果現在不做，那些模型就不會出現；他也認為 recursive self-improvement 會逐步把人移出 AI 開發，「哪裡還有人在迴圈裡，哪裡就是瓶頸」。他留在 DeepSeek，是因為覺得它最接近「讓一般人生活變好」的理想，先前的文章對封閉模型公司（特別是 Anthropic）用詞相當重。<a href="https://www.fredgao.com/p/inside-the-mind-of-a-deepseek-engineer">原文</a>｜<a href="https://news.ycombinator.com/item?id=51093131">HN 討論</a></p>
+
+<h3>Meta 開源 Stem Fission：人類聽眾評分和真實分軌一樣好的音源分離模型</h3>
+<p>把歌曲分成人聲、鼓、貝斯和其他。v1-Large 有 10.3 億參數、bf16 要 7 GB VRAM；v1-Small 4.4 億參數，快約 40 倍，可以在消費級硬體上跑；另外有一個去人聲殘響的模型。MIT 授權，權重在 HF。README 說平均而言人類聽眾給它輸出的評分和 ground truth stems 一樣高。同一天 Meta 還放了支援四軌以上的 DeFormer。<a href="https://github.com/facebookresearch/stem-fission">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=51094636">HN 討論</a></p>
+
+<h3>2027 年進入公有領域的作品：《科學怪人》《德古拉》、M、小熊維尼作者</h3>
+<p>Public Domain Review 的年度清單：美國是 1931 年出版的作品，包括 Chaplin 的《城市之光》、Browning 的《德古拉》、Whale 的《科學怪人》、Fritz Lang 的《M》、Woolf 的《海浪》、《Joy of Cooking》和 Cab Calloway 的〈Minnie the Moocher〉。「作者死後 70 年」的國家迎來 1956 年過世的 A. A. Milne、Brecht、Jackson Pollock；「死後 50 年」的國家（包括台灣在內的多數亞洲國家）則是 1976 年過世的 Agatha Christie、Max Ernst、Man Ray、Heidegger、Britten 和 Fritz Lang。<a href="https://publicdomainreview.org/features/entering-the-public-domain/2027/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51092981">HN 討論</a></p>
+
+<h3>音樂祭裡的蚊子實驗：喝啤酒、不擦防曬、和人同床的人比較招蚊子</h3>
+<p>荷蘭 Lowlands 音樂祭的 pop-up 實驗室，465 位參與者把手臂貼在有小孔的透明籠子上，蚊子可以聞但咬不到，選擇手臂還是糖水。結果吸引力和喝啤酒正相關、和擦防曬負相關，回答「和別人同床」的人也比較招蚊子；高低吸引組之間的前臂皮膚菌相則沒有顯著差異。作者自己也承認是寬鬆控制、偏向愛科學的觀眾。論文標題叫〈Blood, sweat, and beers〉。<a href="https://journals.plos.org/plosntds/article?id=10.1371/journal.pntd.0014875">PLOS NTD</a>｜<a href="https://news.ycombinator.com/item?id=51092939">HN 討論</a></p>
+</article>
+</body>
+</html>
