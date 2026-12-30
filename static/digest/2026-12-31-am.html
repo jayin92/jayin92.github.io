@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-31（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-31（週四）</h1>
+<p><b>今日導讀</b>：今天的主題是「模型不知道自己在哪裡」。feed-forward 3D 重建會把兩間長得一樣的飯店房間疊在一起，影片 world model 繞著沒看過的物體轉一圈就把它換成別的東西，機器人 policy 換了一台手臂就不會動。三篇深度閱讀各自補上了缺的那塊：odometry、一個 3D asset，或一套跨機器人的動作協定。快速瀏覽則有四篇在幫 world action model 省推論時間。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Odo3R：飯店的兩間雙胞胎房間，feed-forward 3D 重建分不開，那就把 visual odometry 塞進 attention</h3>
+<p><a href="https://arxiv.org/abs/2612.46116">arXiv:2612.46116</a>｜cs.CV / cs.RO｜Yi Huang、Yao Zhu（論文未列單位）</p>
+<p><b>問題</b>：VGGT、π³ 這類 feed-forward 模型一次 forward 就能從影像算出 point map 和相機位姿，但長影片放不進一次 pass，只能讀稀疏的 keyframe。π³ 對輸入順序是 equivariant 的，於是遠處兩張 keyframe 之間唯一的線索就是外觀。走廊兩側一模一樣的飯店房間，就會被重建在同一個位置。作者發現就算讀進每一幀，π³ 和 VGGT 還是會合併；Pi3X 給它 ground-truth pose 也一樣。反過來，visual odometry 能靠連續運動分開兩間房，但累積的 drift 會讓「回到同一間房」被重建成兩間。兩種線索剛好在相反的地方出錯。</p>
+<p><b>方法</b>：odometry 不用另外的模型，直接用凍結的 π³ 在重疊的短窗口上跑（約 2.4 秒、10 fps），再透過共用幀把局部軌跡串起來，在一張 RTX 4090 上 11.62 fps。接著在 π³ 的 decoder 之間插入五個 pose-injection block（架構同 Pi3X，用 geometric transform attention，只吃兩張 keyframe 之間經尺度正規化的相對位姿），輸出層初始化為零，原模型權重全凍結，新增 63.0M 參數。關鍵在訓練資料：把 HM3D 的樓層沿走廊切開、接上轉了 180° 的複製房間；用 ScanNet++ 的 3DGS 渲染「照片級雙胞胎」；再用 AI agent 寫的 Blender 程式生成飯店樓層。每段 clip 都讓外觀和刻意加了 drift、tracking break、尺度跳動的 odometry 互相矛盾。loss 包含所有 keyframe 對的相對位姿誤差（不同房間或不同次造訪的 pair 權重加倍）、depth/point loss、對凍結 depth 的 anchor loss 和跨幀重投影一致性。depth 只訓練一份 point branch 的副本，推論時丟掉。</p>
+<p><b>結果</b>：主指標是 joint success：同一場景中「雙胞胎房沒被合併」的比例乘上「回訪 ghosting 在容忍度內」的比例，取 0 到 50 cm 的 AUC。在作者實地錄的 HotelTwins-Real（6 家飯店）上，π³ 是 0.03，Odo3R 是 0.79，Odo3R (Pi3X) 0.83。比較對象中，Pi3X 加同一份 odometry 只有 0.11，DROID-SLAM 0.47，LingBot-Map 2.0 0.26，連 Pi3X 給 GT pose 也只有 0.48。HotelTwins-Sim 上 Odo3R 0.87，HM3D-Twins 0.72。在 172 段真實 LaMAR 長路徑上，π³ 有 39 段頭尾塌在一起，Odo3R 一段都沒有。同樣的訓練套在 VGGT、MapAnything 上也有效（HotelTwins-Real 0.68、0.75）。拿掉 odometry 的 ablation 直接掉回 0.05。</p>
+<p><b>限制與疑問</b>：如果 odometry 自己就把兩個地方搞混，兩條線索一致，Odo3R 也會跟著合併；回訪時轉角估錯超過 90°，多半會複製出第二間房。室外的重複立面還沒測。另一個疑問是 drift 的模擬方式（隨機遊走加跳動）跟真實 VO 的失敗模式有多像，論文主要靠真實飯店錄影來回答。</p>
+<p><b>為什麼值得看</b>：這篇很乾淨地說明了 feed-forward 重建的盲點不是容量，而是缺少「順序」這個資訊，而且只需要在凍結模型上加 adapter 加上「線索互相矛盾」的訓練資料就能補。對做機器人建圖或 AR 的人，HotelTwins 會是一個好用的壓力測試；也可以延伸到把 IMU 或輪速計當另一種 pose prior 注入，或用同樣思路處理動態場景。</p>
+
+<h3>2. 影片 world model 繞物體一圈：背景 90% 都對，物體只有 38% 還是原本那個（MBZUAI × Microsoft Research India 等）</h3>
+<p><a href="https://arxiv.org/abs/2612.45474">arXiv:2612.45474</a>｜cs.CV｜MBZUAI、Aalto、Microsoft Research India、ANU、Linköping；Salman Khan、Fahad Shahbaz Khan 等</p>
+<p><b>問題</b>：camera-controlled 的影片 world model 被拿來當機器人、自駕的模擬器，但當鏡頭轉到輸入圖沒拍到的那一面時，模型只能靠訓練時學到的東西去「猜」。作者問兩件事：物體的身分在背面還保得住嗎？訓練資料裡見過的物體是不是比沒見過的保得更好？現有 benchmark（VBench、WorldScore 等）都沒拿揭露出來的那一面去對 ground truth，也沒有依照跟訓練資料的距離分組。</p>
+<p><b>方法</b>：benchmark 有 40 個物體。20 個「熟悉」物體來自 DL3DV，這是五個受測模型都訓練過的資料集，作者翻遍所有影片挑出繞單一物體且角度夠的；20 個「陌生」物體來自 Sketchfab、Smithsonian 3D 模型和 Tanks and Temples 的 Truck，用 Gemini 3 Pro Image 把快照合成到真實背景裡。陌生的定義是量出來的：用 DINOv2-L 對五個模型的 526,657 張訓練幀算 10-NN 平均 cosine 距離，必須高於第 95 百分位（實際中位數在 99.5）。五個模型是 GEN3C、Uni3C、RealCam-I2V、SANA-WM、SolarWM，各自從一張圖加 100 到 150 字的 caption 繞 360°。用 Pi3X 估出生成影片的相機位姿，取 45°、90°、135°、180° 四個視角。評分有兩種：RVF 拿生成視角跟同角度的真實圖逐部件比對；EVF 不需要真實圖，而是對照事先從輸入圖寫好的「這個角度應該看到什麼」。評審是 Qwen3.8-27B，並用 Claude Opus 5.5 當第二位評審、兩位人類標註 290 幀做驗證（Spearman 0.76 / 0.70）。</p>
+<p><b>結果</b>：在 1,393 個鏡頭有到位的視角中，背景保留率 89.8%，物體只有 38.4%。熟悉物體在 RVF 上 46.5 對 32.6、EVF 上 61.8 對 44.9，差距 13.9 和 16.8 分，五個模型、四個角度全都顯著。VBench 的指標幾乎分不出兩組，甚至在背景一致性上偏好陌生物體；鏡頭轉最少的 RealCam-I2V 在 RVF/EVF 墊底，在 VBench 卻排第一。修補方法完全免訓練：用 EVF 標出失敗影片（200 支陌生裡標出 95 支，熟悉裡 42 支），用 Gemini 生成側面和背面、TRELLIS 提升成 3D asset，再沿相機軌跡渲染，透過各模型原本的條件輸入（例如 GEN3C 的 3D cache）只在前段 denoising 步驟引導。137 支被標出的影片 RVF 從 26.3 升到 59.2、EVF 從 29.9 升到 76.4，熟悉度差距縮到 4.8 和 2.6。</p>
+<p><b>限制與疑問</b>：每組只有 20 個物體；「陌生」只是相對於公開的相機控制訓練資料，底層 base model 的預訓練資料不公開，可能見過。修補流程依賴閉源的 Gemini 影像生成，等於把「猜背面」外包給另一個更大的模型，對真正陌生的物體能猜多準仍是問號。</p>
+<p><b>為什麼值得看</b>：如果你把影片 world model 當模擬器，這篇提醒你：背景好看不代表物體對，而常用的 embedding 指標看不出這件事。EVF 這種「先寫期望再逐點檢查」的 VLM 評分方式很容易搬去評自己的模型。另一個延伸方向是把 3D asset 引導換成模型自己維護的 3D 記憶，或拿來當機器人資料生成時的品質把關。</p>
+
+<h3>3. Unified-System0：用一個 111 維的動作協定，讓凍結的 policy 直接跑在別台機器人上</h3>
+<p><a href="https://arxiv.org/abs/2612.45982">arXiv:2612.45982</a>｜cs.RO｜Fengxiaoxiao Li、Zhipeng Zhang 等（論文未列單位）</p>
+<p><b>問題</b>：大家已經習慣把機器人系統分成 System2（規劃的 agent）和 System1（policy），而且跨機器人的資料在訓練時已經混在一起了，但部署時 policy 還是輸出特定機器人的動作空間。換一台機器人就得重新適配；反過來，底層控制器升級了，又很難分辨成功率變化是控制器的功勞還是 policy 行為改變。作者主張要有一個可以獨立演進的 System0：共用的物理執行層。</p>
+<p><b>方法</b>：核心是 111 維的 Action Interface：頭、左右手掌、腰各一個 7D 位姿增量（28D）、底盤線速度與角速度和積分出的位移（9D）、左右手各 22 個標準關節角加夾爪開度（46D），再加四隻腳各 7D 增量（28D）。三種更新規則分得很清楚：重複送增量會往前推，重複送絕對值則是維持姿勢。另有 capability mask（這台機器人沒有這個部位）和 observation mask（示範資料沒觀察到這個通道），兩者分開。每台機器人的 System0 用一份 Embodiment JSON 描述，把增量累加在自己維護的目標狀態上（而不是落後的量測值），用有界的全身最佳化解關節，多指手用逐對 affine 校正把標準手型對到不同手上，並在每個物理 substep 依量測到的底盤位姿重新投影末端目標，補償底盤漂移。升級控制器時則重播位元組完全相同的指令串，分段追蹤誤差是出在解碼、運動學求解還是實際追蹤。</p>
+<p><b>結果</b>：在 ALOHA-AgileX 上訓練的 policy（原機 75.87%），零樣本搬到 ARX-X5、Franka Panda、UR5-WSG 做 RoboTwin 50 個任務，完全不對齊時平均 17.83%，對齊初始工具姿態後 40.32%，再對齊腕部相機 45.08%，連底座位置也對齊後 57.92%（Franka 12.28%→54.43%，UR5 11.38%→58.97%）。BEHAVIOR-1K 上從 R1 Pro 搬到三台行動操作機器人，原本外觀下平均 30.00%，只把外觀渲染成 R1 Pro 的樣子就到 36.67%。控制器升級方面，固定指令下 PETAL 在 100 個任務上從 38% 到 44%，Go2 動態動作通過率從 50% 到 100%，沒有退步。展示還包括同一段 PICO 遙操作在四台機器人上重播、從第一人稱影片到實體 Kitt15 按電梯鈕、Go2 三連跳。</p>
+<p><b>限制與疑問</b>：大部分量化實驗在模擬中；Kitt15 只有 12% 到 26%，顯示形態差太多時協定也救不了視覺分布偏移。外觀換皮就能加分，代表瓶頸有一大塊在感知而非動作。作者自己列的後續工作包括更多雙足、輪式平台的實機驗證，以及多指手的指尖接觸約束。</p>
+<p><b>為什麼值得看</b>：這是少數把「跨機器人」從訓練資料層拉到執行時期介面的工作，而且 ablation 很清楚地把相機、底座、工具姿態三種對齊的貢獻拆開。做 VLA 的人可以把它當成一個標準輸出頭的提案來看；做控制的人會喜歡固定指令重播的升級評估方式。想延伸的話，可以讓 VLA 直接預測 111D 並學會讀 capability mask。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>InstantWAM（ICLR 2027）：world action model 不必每次重規劃都從雜訊開始</h3>
+<p>上一輪規劃中還沒執行的那段未來，其實大部分仍然有用。InstantWAM 第一次從頭生成，之後把剩下的 suffix 帶進下一個窗口，擾動回 flow 上再用一次觀測條件的評估修正，由模型自己的 action attention 決定這段繼承的未來還能用多久，免訓練。平均 NFE 從 10 降到 1.62，規劃呼叫快 3.19 倍，RoboTwin 91.27%（10 步 FastWAM 是 91.83%），LIBERO 95.75%。<a href="https://arxiv.org/abs/2612.46840">arXiv:2612.46840</a></p>
+
+<h3>DASH：用 Picard iteration 平行精煉，加速 world action model</h3>
+<p>另一種免訓練加速：從上一個接受的狀態用影片和動作的聯合速度外插初始化，再用 Picard iteration 同時精煉多個位置，降低序列深度。接受準則用離線校準的敏感度，估計兩種模態的取樣不一致對最終動作偏差的貢獻，接受符合預算的最長前綴。RoboTwin 2.0 上 1.89 到 2.66 倍、LIBERO-Plus 上 1.75 到 2.04 倍加速，成功率相當。Mengdi Xu 等。<a href="https://arxiv.org/abs/2612.46000">arXiv:2612.46000</a></p>
+
+<h3>ED-WAM：看即將執行的動作收斂了沒，決定要不要提早結束 denoising</h3>
+<p>比較最近幾次預測中，下一次觀測前要執行的那段動作的末端幾何、夾爪指令和動作階段，一致就提早退出；不同階段有最低步數。省略的步驟用離線擬合的殘差修正來近似，不多跑網路。相較 Fast-WAM，LIBERO 和 RoboTwin 2.0 的整體推論分別快 1.7 倍和 3.5 倍，平均成功率沒有下降。<a href="https://arxiv.org/abs/2612.46225">arXiv:2612.46225</a></p>
+
+<h3>ReCAST-WAM：資料增強別汙染「未來」的監督目標</h3>
+<p>WAM 用乾淨示範 fine-tune 後，場景一亂就掉很多。作者指出問題在共用的因果影片 tokenizer：把干擾物混進整段 clip 會汙染未來目標，只改第一幀也會透過因果時間卷積洩漏到未來 latent（最多 20.99% 的偏移）。ReCAST 只把別的場景的 donor 幀混進當前觀測並單獨編碼，洩漏降為 0。RoboTwin 2.0 Random 場景上 Fast-WAM 從 4.20% 到 55.28%，OpenWAM-α 從 48.78% 到 71.90%；實機在嚴重雜亂下與 π0.5 相當或更好。<a href="https://arxiv.org/abs/2612.46953">arXiv:2612.46953</a></p>
+
+<h3>PROFIT：code-to-video 不用先渲染 3D 代理影片</h3>
+<p>用 Blender 這類場景程式控制影片生成很精確，但現有做法要先渲染一段代理影片再經 VAE 編碼。PROFIT 把場景程式編譯成每幀幾何、場景屬性和 3D 地板網格，用 3D encoder 直接映到凍結 video DiT 的參考 latent 空間。條件生成比無貼圖 3D 代理快 42 到 240 倍，整體快 1.11 到 1.57 倍；Physion 上物體 bounding box 重疊最高提升 3.2 倍。<a href="https://arxiv.org/abs/2612.45812">arXiv:2612.45812</a></p>
+
+<h3>PanoExchange（Jiwen Lu、Jie Zhou 等）：多個 agent 的 world model 共用一張全景狀態</h3>
+<p>各 agent 的透視視角覆蓋有限，各自看都合理但彼此對不上。作者把多 agent 生成改成同時預測一個明確的共享場景狀態（全景影片）和各 agent 的觀測：先用深度引導把初始觀測投到稀疏全景再補完，生成時用 PanoExchange Attention 依幾何對應雙向交換特徵。並建了配對透視和全景影片、相機位姿與動作的 PanoXAgent 資料集。<a href="https://arxiv.org/abs/2612.47118">arXiv:2612.47118</a></p>
+
+<h3>VividWorld：一群 agent 用 3D 工具從一句話蓋出可探索的動態世界</h3>
+<p>與其讓影片 world model 硬撐長時間一致性，不如直接蓋顯式 3D。planner agent 先查資料、寫出世界規格（構圖、可行走區域、品質要求、動態行為），依「從可到達視點看得到多少」分配建模細節，builder agent 建模和做動畫，獨立的 reviewer 檢查渲染、走訪序列和動作片段，supervisor 依回饋要求修改。摘要沒有給量化數字。<a href="https://arxiv.org/abs/2612.46643">arXiv:2612.46643</a></p>
+
+<h3>GWM-Elysium-v1：agent 規劃加即時影音串流的互動 world model</h3>
+<p>把 Omni Planner 和 Omni Streaming Renderer 圍繞一個有狀態的多模態參考序列共同設計，並把雙向 base model 轉成少步數、可控的因果串流渲染器，七個任務共用。segment-aligned scoring 把 238 個多輪 session 的接縫斷裂率從 17.5% 降到 0.6%；作者稱在 RefVIE-Bench、WorldDraft 等排第一，超過商業模型。<a href="https://arxiv.org/abs/2612.45408">arXiv:2612.45408</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Ladybird 瀏覽器推出 Windows 版 alpha</h3>
+<p>從零自己寫引擎、不用 Chromium 也不用 Gecko 的 Ladybird，從 2026.53.0 版開始有原生 Windows 版：用 Direct3D 繪製、GPU 解碼影片、網頁內容跑在 sandbox 裡，會自動更新，目前只支援 x64。Andreas Kling 說原本打算晚很多才做，是因為太多人要求才提前；alpha 期間不保證安全性，被打穿了請回報。<a href="https://ladybird.org/posts/windows-alpha/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51120999">HN 討論</a>（624 分）。留言有人說像 2006 年第一次用 Firefox 的感覺，也有人回報還沒有內建 SOCKS5 和 uBlock。</p>
+
+<h3>一篇用互動圖解講 LLM 怎麼運作的長文</h3>
+<p>Jonathan Huang 從 bigram 語言模型的機率表講起（「is」後面接 Paris 50%、Berlin 30%），再一路到 token、embedding、attention、MLP 和預測下一個 token，每一步都有可以按「Run」的小圖。作者特別註明圖中數字都是編的，方便理解。適合拿去給非本行的朋友看。<a href="https://www.jonathanlhuang.com/llms/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51120884">HN 討論</a>（431 分）。留言補了一個用試算表講 GPT 的類似資源，也有人抱怨文字淡出的效果讓人沒辦法先跳讀。</p>
+
+<h3>Unute：第一個經過形式化驗證的 WebAssembly 編譯器，而且規格是人自己寫的</h3>
+<p>Shun Kashiwa、Deian Stefan 等人用 Rocq 寫了 Unute。有趣的是失敗經驗：他們第一次完全交給 AI agent，得到一個有 10 萬行機器檢查證明、通過所有 Wasm 規格測試的編譯器，但它的規格看似合理卻有細微錯誤。第二次改成建立在 WasmCert-Coq 和 CompCert 上、自己寫約 2,400 行規格、編譯器約 4,000 行，agent 大約 20 小時生成約 5 萬行證明。SPEC 2006 上速度與 wasm2c（Clang 編譯）相當，是 vWasm 的兩倍以上。<a href="https://arxiv.org/abs/2612.42643">論文</a>｜<a href="https://news.ycombinator.com/item?id=51115843">HN 討論</a>。最高票留言引了論文裡的例子：某個前提在部分模組上根本無法滿足，導致整個定理是空洞地成立，這正是「讓 AI 寫證明，人要管規格」的理由。simonw 則指出程式碼還沒公開。</p>
+
+<h3>Withings 撤回封鎖 GrapheneOS 的更新</h3>
+<p>Withings 先前的 Android app 更新要求 Google Play Integrity 認證的作業系統，結果 GrapheneOS 和 microG 使用者的體重計、血壓計 app 都不能用了。客服公告說這從來不是目標，1 月 4 日的 27.01 版會恢復原狀，分批推送。<a href="https://support.withings.com/hc/en-us/community/posts/54581480694033">公告</a>｜<a href="https://news.ycombinator.com/item?id=51121469">HN 討論</a>。有留言者說他的 LLM 已經幫他把 Withings 血壓計的 BLE 協定摸清楚，完全不需要 app 和雲端。</p>
+
+<h3>月球的無線電頻譜要分配了</h3>
+<p>IEEE Spectrum 報導，2027 年 10 到 11 月在上海舉行的 ITU 世界無線電通信大會（WRC-27），預計首度討論月面和月球軌道通訊的專用頻段。NASA、ESA、JAXA 已經規劃了共用的 LunaNet 協定；但月球標準時間、斷線處理等細節不在這次範圍。研究 disruption-tolerant networking 的學者說，月球鏈路可能一斷就是幾小時到幾天，資料要先存下來，恢復後從斷點續傳。<a href="https://spectrum.ieee.org/moon-radio-spectrum">原文</a>｜<a href="https://news.ycombinator.com/item?id=51119713">HN 討論</a></p>
+
+<h3>掉進 USB-C 的兔子洞</h3>
+<p>一位網路工程師買了便宜的 USB-C 供電交換器，發現只能用 A-to-C 線：廠商省掉了兩顆 5.1 kΩ 的 CC 電阻，合規的 USB-C 電源偵測不到就不送電，USB-A 則永遠送 5 V。另一個坑是 USB-C 母頭轉其他公頭的轉接頭本來就不合規範：被動轉接只接一組 USB 3 腳位，插反了就默默掉到 480 Mbps，他用了好幾個月才發現。<a href="https://chuck.is/usb-c/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51121362">HN 討論</a></p>
+
+<h3>「網站營業時間：週一到週五 9 點到 5 點」：一份年底關站清單</h3>
+<p>Adrian Krebs 整理了 2026 年 12 月到 2027 年 1 月因為預防或事故復原而關閉、限制的線上服務，目前 18 國 138 個組織，德國 32 個、澳洲 28 個最多，類別以教育和政府為大宗。最新幾筆包括法國國民議會網站（公告稱遭到「規模和強度前所未有的一波網路攻擊」）、Springer Nature 12 月 24 日主動關閉多個系統，投稿受影響，以及捷克 J&amp;T Banka 的網銀。清單在 GitHub 上開放大家補。若你最近投稿 Springer 期刊遇到問題，原因可能就在這。<a href="https://www.adriankrebs.ch/blog/holiday-shutdowns/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51117176">HN 討論</a>（339 分）</p>
+
+<h3>40C3：你的終端機比你以為的更會洩漏身分</h3>
+<p>Ryan Castellucci 的演講原本只想偵測終端機支不支援 24-bit color，最後做出一台客製 SSH server，靠送幾 KB 精心設計的 escape sequence、讀終端機的 answerback 回應，就能推測確切版本、視窗大小、字型，甚至更多。幾乎所有終端機都自稱 xterm，所以 terminfo 幫不上忙；他認為這跟 2010 年代瀏覽器 fingerprinting 的處境很像，只是過去沒人有誘因，而「SSH app」正開始出現。他也說 Tor 對這種追蹤幾乎沒幫助。<a href="https://media.ccc.de/v/40c3-3767-fingerprinting-the-terminally-online-lies-damned-lies-and-term-xterm-256color">影片</a>｜<a href="https://news.ycombinator.com/item?id=51118740">HN 討論</a>。一則留言補充：TERM 原本只是相容性提示，不是身分宣告，而 tmux、screen 會自己回答部分查詢，遠端看到的其實是外層終端、多工器和使用者設定混在一起的結果。</p>
+
+<h3>標題：「SpaceX 暗中用 Anthropic 的 AI 訓練 Grok」</h3>
+<p>這則是紐約時報的報導，Reuters 也有轉述，但兩者都擋掉了抓取，我沒讀到原文，以下只是 HN 留言的轉述，請當成未證實。一位留言者說文章寫 SpaceX 把 Claude 用在工作和寫程式、也用在訓練，文中解釋了 distillation 但沒直接說 SpaceX 這麼做，之後 Anthropic 提出抗議、SpaceX 停止使用；他覺得寫法很曖昧。其他留言多在爭論「大家不是都互相蒸餾嗎」。<a href="https://www.nytimes.com/2026/12/30/technology/ai-elon-musk-spacex-anthropic-openai.html">原文（付費牆）</a>｜<a href="https://news.ycombinator.com/item?id=51121955">HN 討論</a>（273 分）</p>
+</article>
+</body>
+</html>
