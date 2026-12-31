@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2027-01-01（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2027-01-01（週五）</h1>
+<p><b>今日導讀</b>：新年快樂。arXiv 還沒放新年的新清單，所以今天從週四那批裡挑昨晚沒寫到的。主題有兩條：一是「人類資料怎麼變成機器人的動作」，AnthroVLA 只讓高階 policy 管手腕和腳踝，WeaveWAM 只用公開資料訓出一個 31B 的 world action model；二是 Microsoft 的 TRELLIS.3，把生成、補洞、編輯、拆零件全部變成同一個模型的同一個操作。新聞那邊，AI 桌面工具的隱私問題連續第二天上 HN 首頁，這次輪到 ChatGPT Desktop。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. TRELLIS.3（Microsoft Research × 清華 × 中科大，Jiaolong Yang 等）：一個 3D 生成模型，給 agent 當雕刻刀</h3>
+<p><a href="https://arxiv.org/abs/2612.49085">arXiv:2612.49085</a>｜cs.CV｜Tsinghua University、Microsoft Research、USTC｜<a href="https://microsoft.github.io/TRELLIS.3">專案頁</a></p>
+<p><b>問題</b>：現在的 3D 生成大多是「一張圖進、一個 mesh 出」。但實際做 3D 是反覆的：先粗胚、看一看、修一塊、補一塊。TRELLIS 和 TRELLIS.2 本身就是兩個網路（一個猜粗的 voxel occupancy，一個在 sparse latent 裡補細節），補洞、拆零件、局部編輯又各要另一個模型。模型之間傳幾何要 decode 成 mesh 再 encode 進另一個 VAE 的 latent，來回幾次，邊界會出縫，沒動的地方也會慢慢漂。</p>
+<p><b>方法</b>：作者把所有操作都寫成同一件事：在指定的「target domain」裡生成幾何。domain 可以是整個體積、一個局部盒子、一個空洞或表面附近的一層薄殼；條件有三種，semantic reference（文字、圖、零件裁切，決定生什麼）、spatial cue（對齊到 3D 的 DINOv3 特徵或點雲，決定放哪裡）、geometric context（周圍乾淨的幾何，決定怎麼接上）。表示法不用 SDF 也不用 UDF，而是每個 voxel 中心指向最近表面點的位移向量：不需要分內外，所以能表示開放曲面和 non-manifold 結構；又會平滑地穿過零，兩個平行面的場平均起來剛好是中間那個面。這個向量再映到單位 3-sphere 上，變成有界的四通道場。網路是不用 VAE 的 local–global 3D DiT：每個 16³ 的 macro-block 壓成一個 token 做全域 attention，block 內的細節走 local skip connection；直接在場上做 flow matching，參數化學 JiT 直接預測乾淨的場，再加 Internal Guidance。可訓練參數 3.88B，凍結的 Qwen3-VL-2B 和 DINOv3 共 2.43B。資料是 94 萬個資產（Objaverse-XL、ABO、HSSD、TexVerse），還寫了一個「unbaking」流程，把 normal map 上的浮雕積分回頂點位移；零件資料另外整理了帶標註的組合件。因為編輯時只寫 target domain，外面的場值一個 bit 都不變，連續編輯沒有 re-encoding drift。</p>
+<p><b>結果</b>：image-to-3D 用同一個 checkpoint 從粗到細跑四階段，最後到 2048³，在 14 個主題、210 個案例上比 TRELLIS.2、Pixal3D、Hi3D 1.0（都跑在 1536³）和 UltraShape。自動指標互有輸贏：ULIP-2 第一（0.4177，TRELLIS.2 是 0.4173），Uni3D 第二，DINO-align 最高（0.704 對 Pixal3D 0.700）。多模態模型評分四項全第一，例如 richness 4.81 對 Pixal3D 4.37，cleanliness 4.08 對 Hi3D 3.70。人類偏好 700 次比較贏 599 次（85.6%），對 Pixal3D 70.6%、對 UltraShape 96.1%。後半是 agent demo：讓 VLM 自己決定 domain、解析度和條件，雕出 4096³ 的千佛碑（發現佛像手指黏在一起，就改參考圖再局部重雕）、用 MoGe-3 點雲排 tile 生成整片城市、把哥布林雜貨攤拆成一個個能單獨看的道具。</p>
+<p><b>限制與疑問</b>：作者自己說 sparse Marching Cubes 會把細折痕磨圓，而且目前只有幾何、沒有材質。自動指標上的領先其實很小，主要說服力來自 VLM 評分和人類偏好。agent 的部分都是展示案例，沒有量化「agent 多常發現錯誤並修好而不弄壞別的地方」，作者也承認這還是開放問題。</p>
+<p><b>為什麼值得看</b>：「把任務寫成 domain + 條件，而不是一個任務一個模型」這個想法很容易搬到別處，例如場景補全、以影像引導的 3D 重建修補。位移向量場同時避開 SDF 的內外問題和 UDF 的零點問題，做 open surface（衣服、葉子）的人可以參考。對 world model 或機器人模擬來說，一個能局部改、改完其他地方完全不動的 3D 生成器，正好可以拿來做 asset 層級的資料增強。</p>
+
+<h3>2. AnthroVLA（清華 × 北大 × Galbot，He Wang、Li Yi 等）：高階 policy 只管手腕和腳踝，其他交給學過人類動作的 tracker</h3>
+<p><a href="https://arxiv.org/abs/2612.49157">arXiv:2612.49157</a>｜cs.RO｜Tsinghua University、Peking University、Galbot</p>
+<p><b>問題</b>：人形機器人的 loco-manipulation 成功率一直在升，但實機動作還是一頓一頓的：chunk 之間會停，邊走邊做時目標會偏。作者問兩件事：高階 policy 到底該輸出什麼？身體一直在動，預測出來的 chunk 要在哪個座標系執行？</p>
+<p><b>方法</b>：原則是「任務只在身體碰到世界的地方有約束」。所以 S1（大腦）只預測兩個手腕和兩個腳踝的 SE(3) 姿態加手指指令；S0（小腦）是一個用 4,000 小時以上人類動作、以 RL 訓練一次就凍結的 sparse-keypoint motion tracker，負責把四個點變成像人的全身動作。這個介面的好處是人類資料不需要 retarget：第一人稱影片量得到手，動捕量得到四個點。S1 用 Qwen3.5-2B 當 backbone，接一個 GR00T N1.7 架構的 flow-matching action head（隨機初始化），先在約 50,000 小時的第一人稱影片上預訓練，再用 G1 遙操作和人類動捕微調。執行端提出 anchored real-time chunking（A-RTC）：每個 chunk 一直在它被預測時的身體座標系（anchor）裡解碼，下一個 chunk 的開頭是把上一個即將執行的部分換到新 anchor 裡當 prefix。定位只用 IMU 和關節編碼器的腿部里程計，不用 SLAM；關鍵是訓練標籤和部署用同一套里程計，chunk 之前累積的漂移會互相抵掉。手腕另外加一個 PI 補償，模擬中把位置誤差從 40 mm 壓到 21 mm。</p>
+<p><b>結果</b>：Unitree G1 上四個任務（丟垃圾要踩垃圾桶踏板、拉窗簾、開衣櫃拿衣服、拉椅子），每個任務 200 筆機器人示範加 1,000 筆人類示範，各 20 次實機試驗。AnthroVLA 平均 82.5%，GR00T N1.7 是 72.5%，同 backbone 但沒有第一人稱預訓練的版本只有 47.5%；四個任務串成一個 episode（10 個子目標），AnthroVLA 成功 40%，GR00T N1.7 是 10%。chunk 切換的跳動比值（切換時對比平常）A-RTC 在模擬是 0.96、實機 0.92，其他三種執行方式（同步、非同步、re-anchored RTC）都在 9.7 到 11.1，關節 jerk 也從 174–222 降到 81 rad/s³。最有意思的是一致性實驗：一個至少偏了 40% 但訓練和部署共用的里程計，機器人停在離示範者 97 mm 的地方；換成準確但和標籤不同的里程計，反而差了 267 mm。</p>
+<p><b>限制與疑問</b>：只有一台 G1、四個任務、每個 20 次，成功由操作員判斷；S1、S0 跑在機外的 RTX 5090。50,000 小時預訓練和 GR00T 的 20,000 小時人類影片加機器人資料不完全可比，所以「多 10 個百分點」裡有多少來自資料量不好說。只控制四個點對需要手肘或身體碰觸的任務（用身體頂門、抱大箱子）可能不夠。</p>
+<p><b>為什麼值得看</b>：「consistent 比 accurate 重要」這個結論很實用，做 mobile manipulation 的人都可以拿自己的 odometry 驗證。A-RTC 本身和人形無關，任何邊動邊預測的機器人（mobile base、無人機）都會遇到同樣的 anchor 問題。另外，它示範了第一人稱影片怎麼在不做全身 retarget 的情況下餵給人形 policy。</p>
+
+<h3>3. WeaveWAM（Riemann Dynamics × 上交 × 中科大 × NTU 等）：只用公開資料訓的 31B world action model，一張 5090 跑得比即時還快</h3>
+<p><a href="https://arxiv.org/abs/2612.48085">arXiv:2612.48085</a>｜cs.RO｜Riemann Dynamics、上海交大、中科大、NTU、清華、復旦、港中文｜HF 10 upvotes</p>
+<p><b>問題</b>：WAM 從影片模型繼承物理先驗，但機器人遙操作資料貴又窄。能不能完全不靠私有遙操作車隊，只用公開的第一人稱影片、UMI、模擬和多機器人資料，就訓出通用 WAM？難點有三：人頭一直在轉，相機編碼不穩；人手 20 自由度要對到平行夾爪；先生成未來影片再算動作太慢。</p>
+<p><b>方法</b>：底座是 LingBot-Video-MoE-30B-A3B（30B 總參數、3B active），接一個 0.9B、從影片模型初始化的 48 層 action expert，組成 block-causal 的 Mixture-of-Transformers，用 rectified flow matching 訓練。注意力是不對稱的：訓練時未來影片可以看動作（學動力學），動作 query 永遠不看未來影片，所以部署時只要把即時畫面 prefill 進 KV cache，完全不生成未來影片就能出動作。從第二階段起，序列開頭放一個自己生成、獨立加噪的「視覺目標」latent，把「應該發生什麼」和「做了這些動作會發生什麼」分開，一個目標可以給好幾次控制更新共用。訓練分四階段：(1) 6 萬小時以上公開第一人稱影片（Egocentric-100K、Xperience-10M、EgoVerse、Ego4D）聯合學影片和 58 維手部動作，用 VLM 審過、避免「事後諸葛」的字幕，加上 radial tanh 壓縮的 block-aligned PRoPE 處理頭部運動；(2) 混入手套、UMI、模擬與多機器人資料，指尖投影到夾爪開口；(3) 17 個公開來源統一成未來 EEF 姿態；(4) 在 RoboTwin 2.0 和 RoboDojo 上後訓練，實機用 NVFP4 量化。</p>
+<p><b>結果</b>：RoboTwin 2.0 的 50 個任務、10,000 個 episode：clean 96.68%、randomized 96.06%、overall 96.37%，是表中最高的 overall；VLA 那邊最好的 Qwen-RobotManip 93.85%、InternVLA-A1.5 93.15%，π0.5 是 79.75%；clean 單項略輸 Kairos，randomized 略輸 WorldBridge。RoboDojo 54 個 suite 是 28.53%，加上三個靜態執行 harness 是 31.48%。實機 Tianji Marvin 雙臂：疊方塊 20 次成功 18 次，整理桌面 20 次成功 16 次；一張 RTX 5090、峰值記憶體 25.3 GiB，每秒 37.8 到 50 個動作，是 30 Hz 控制頻率的 1.26 到 1.66 倍。</p>
+<p><b>限制與疑問</b>：作者坦白沒有在 31B 規模上做「第一階段人類影片到底貢獻多少」的消融，這正是全文主張最需要的證據。RoboDojo 的結果用了額外的內部示範和逐任務的推論設定，作者自己說只能當探索性診斷。RoboTwin 的部署還疊了不少技巧（5 個目標候選取 medoid、antithetic 平均、卡住時的恢復動作），分數裡有多少是這些工程撐起來的也不清楚。失敗集中在細接觸：41.6% 的 RoboTwin 失敗來自三個空間很窄的任務，實機整理桌面的 4 次失敗全在最後插筆。</p>
+<p><b>為什麼值得看</b>：「訓練時影片看動作、部署時動作不看影片」的不對稱遮罩，是讓大型影片 WAM 能即時控制的乾淨做法，和 Fast-WAM、昨天那幾篇加速 WAM 的論文可以一起比。全公開資料的四階段配方如果之後有消融，對沒有遙操作車隊的學術實驗室特別有參考價值。</p>
+
+<h2>快速瀏覽</h2>
+<p><b>Outcome Testing and Grounding for Action-Conditioned Video World Models（Virginia Tech）</b>：作者做了「hazard twins」：從同一個模擬狀態出發的兩段影片，只差在會造成掉落、滑動或推倒的那幾個動作維度。四個影片 world model 判斷物體位置的表現都和隨機差不多，多訓 8 倍也沒明顯改善，結果反過來時 FVD 幾乎不變。把接觸模型預測的物體路徑餵給影片模型後，critic 能讀出結果（AUROC 最高 0.81，真實影片是 0.87），但只有掉落能推廣到沒看過的任務，滑動不行。<a href="https://arxiv.org/abs/2612.47408">arXiv:2612.47408</a></p>
+<p><b>Dual-Sim（顏水成等）</b>：把物理模擬器和生成式模擬器扣在一起：物理模擬器算出機器人的運動學與狀態，影片模型只負責把機器人畫真、把場景補完。flow 的起點不是高斯雜訊，而是模擬運動學的加噪反演（kinematic seeding），由 video-state Mixture-of-Transformers 同時輸出影片和本體感知狀態。作者報告長時程動作跟隨、零樣本跨機型和狀態準確度都優於現有方法，也能拿來做真實 policy 評估和資料生成。<a href="https://arxiv.org/abs/2612.48815">arXiv:2612.48815</a></p>
+<p><b>VisionCoder（HF 14 upvotes）</b>：讓 MLLM 看影片後把物體重建成可執行的模擬程式，丟進物理引擎檢查外觀和動態，只靠 3D 資產就能擴展，不需要人工標註或機器人軌跡。從 Qwen4-35B-A3B 用 SFT 加 agentic RL 訓練，只學單一物體重建，卻能零樣本轉移：VSI-Bench、MMSI-Bench 分別加 3.4 和 2.5 個百分點，RoboTwin 2.0、RoboDojo、RoboCasa365 最多加 5.2 分。<a href="https://arxiv.org/abs/2612.48731">arXiv:2612.48731</a></p>
+<p><b>ChartSplat（西電 × Harvard 等）</b>：feed-forward 2DGS 從兩張有 pose 的圖預測 Gaussian 中心，但幾何監督很弱。作者把每個驗證過的對應點變成一小片局部 chart，用三個約束把三角化出的幾何傳給附近沒匹配到的中心；推論時這些模組全部拿掉。RE10K 平均 PSNR 比 SurfSplat 高 0.46 dB，ACID、DTU、ScanNet 也是比較方法中最好。<a href="https://arxiv.org/abs/2612.48076">arXiv:2612.48076</a></p>
+<p><b>Patronus</b>：用陰影當 3DGS 的幾何監督：沒有陰影的地方，表面和光源之間就不該有東西，所以擋住亮像素光線的 Gaussian 會被壓掉。陰影圖和光源位置由一個只在模擬房屋上訓練的小網路從輸入圖預測。20 張訓練視角下，平均去掉 3DGS 一半的 floater、深度誤差降 21%，PSNR 不變；加在專門去 floater 的方法上還能再去掉 35%。<a href="https://arxiv.org/abs/2612.47729">arXiv:2612.47729</a></p>
+<p><b>QMimic（ETH Zürich，Raffaello D'Andrea 等）</b>：要在幾分鐘內訓出追蹤十萬個人形動作的 policy，不一定要 world model 或可微模擬器。作者把 off-policy 的 HE-FastSAC 放大、簡化動作取樣器，在 BONES-SEED 的 129,514 段動作上，一張 RTX 5090、10 分鐘就讓模擬 G1 全部追得上，準確度和基於 world model 的 MimicNow 相當。<a href="https://arxiv.org/abs/2612.49114">arXiv:2612.49114</a></p>
+<p><b>TOWER（ICLR 2027，Shanghang Zhang 等）</b>：用疊疊樂做接觸密集、長時程的雙臂操作 benchmark：抽一根木條會改變整座塔的穩定性和下一步能不能做。六類任務、12 種配置，真實與模擬各 6,000 筆示範，Real2Sim 校準了幾何、相機、動力學和摩擦。四種 policy 在二元成功率為零的情況下，進度其實有 11.9% 到 77.5%；真實與模擬的相關係數 r = 0.880。<a href="https://arxiv.org/abs/2612.47800">arXiv:2612.47800</a></p>
+<p><b>Image Generation Is Not Pixel Reconstruction（Chee Seng Chan 等）</b>：先生成場景、再渲染細節。用一個凍結的視覺 encoder 同時定義粗的場景狀態（由 flow matching 的 State Prior 生成）和監督一次前向的隨機渲染器。有趣的發現：在 ImageNet-256 上，4×4 這麼粗的網格反而得到最好的端到端 FID。GiR-B 拿到 2.31 FID，運算量約是 SD-VAE 單次解碼的五分之一。<a href="https://arxiv.org/abs/2612.49053">arXiv:2612.49053</a></p>
+
+<h2>新聞與討論</h2>
+<p><b>ChatGPT Desktop：訓練和分析都關了，還是把本機程式碼傳上去</b>：資安公司 Mooth 逆向 macOS 版 ChatGPT Desktop（26.1218.102019），在隔離 VM 裡關掉所有訓練開關、在 config 寫 analytics enabled = false，只打一個「hi」。兩秒後，Electron 外殼送出一個 codex_turn_diff_event，把未提交的修改和沒被 .gitignore 排除的檔案（測試裡包括 .env.local）以明文傳到分析端點，每回合最多 1 MiB。底層的 Rust 版 codex 有遵守設定，是外殼另走一條路沒檢查；standalone CLI、API key 模式和 Enterprise ZDR 不受影響。OpenAI 的 Tibo 在 X 上回應：這是六月出的 bug，Git diff 走的路徑漏掉了檢查，資料到伺服器後沒被使用；功能已停用，伺服器端改成直接丟棄，之後會公布預定蒐集的分析項目清單。HN 有人提醒，在 desktop 應用裡給 AI 整台電腦的權限本來就是風險，自己把工具關在只掛載特定目錄的 Docker 裡比較安心。<a href="https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass">原文</a>｜<a href="https://news.ycombinator.com/item?id=51133672">HN 討論</a></p>
+<p><b>「大多數前沿實驗室都在追蹤你」</b>：接著昨天 Claude Desktop 的 beacon 事件，一篇長文把各家工具測了一輪（作者說分析由 AI 做、他審過，並自承立場偏激）。重點是：關掉 telemetry 之後，Codex CLI 的診斷事件仍帶穩定的安裝 ID，Claude Code 每個 prompt 仍帶 profile ID，Google 的 Antigravity 在標成「已遮蔽」的事件裡留著機器 ID，兩個版本的 Cursor 能追蹤你使用 Claude Code 和 Codex 的情況。測試只能看到送出什麼，看不到公司怎麼用。HN 留言大多是「不想被追就別用」，也有人指出隱私權政策本來就寫了。<a href="https://awfulaitools.com/blog">原文</a>｜<a href="https://news.ycombinator.com/item?id=51135759">HN 討論</a></p>
+<p><b>River-1-Base：2.66T 參數的開放權重 base model，四個人六十天做出來</b>：美國新創 River 釋出 2.66 兆參數的 MoE，每個 token 只用 52.8B（稀疏度 50 倍，每層 1,536 個 expert 取 16 個），原生 1M context。訓練 15.42T token，在 2,304 張 GB300 上維持 57.3% MFU，總共約 138 萬 GPU 小時，以每小時 5.45 美元估約 750 萬美元。架構還有 235B 參數的 Engram 條件記憶表和 3:1 的 local/global attention。授權寬鬆，只要求衍生模型名字保留「River」。HN 上 simonw 問這是不是目前最大的開放權重模型；也有人抱怨沒有 benchmark 分數，粗估跑起來要 1.5 TB 以上記憶體。<a href="https://river.ai/river-1-base">原文</a>｜<a href="https://news.ycombinator.com/item?id=51136885">HN 討論</a></p>
+<p><b>京東要在五年內培訓十萬名遠端操控機器人的工程師</b>：京東 CEO 許冉 12 月 29 日說，會在江蘇宿遷設全球機器人控制中心，服務 100 個國家，全天候監控、調度、診斷故障並安排現場維修。京東計畫五年內採購 300 萬台機器人、100 萬台無人車和 10 萬架無人機。宿遷已經有無人車和無人機控制中心，人員要在 30 秒內回應問題。對做機器人的人來說，這是「human-in-the-loop 遠端接管」規模化的訊號；HN 有人說這些人在做的其實是幫未來的自主系統收資料。<a href="https://heavytechasia.com/jd-com-to-train-100-000-engineers-to-run-robots-remotely/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51119503">HN 討論</a></p>
+<p><b>Brendan Gregg：效能工程進入「prompt 時代」</b>：Gregg 說他經歷了效能數學、效能工具，現在是第三個時代：prompt、skill 和 agent。他公開了正在生產環境用的 prompt：從連續 profiler 拿最近一小時的 CPU profile，找 10 個可優化點，先不寫程式碼，列出預期加速和取捨，並且排除同事已經在修的項目（不加這句，它會一直找到同事幾小時前修好但還沒部署的東西）。之後一句「用老方法修 2、3、7」就能自動跑 canary、統計測試和 PR。HN 上有人說這已經被 bitter lesson 了，直接叫 agent 做 profile 也行；也有人認為針對性的 profiling prompt 效果還是好十倍。<a href="https://www.brendangregg.com/blog/2026-12-29/performance-prompts.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=51131787">HN 討論</a></p>
+<p><b>Mac 上「夠用」的本地推論</b>：一家資安顧問公司在 M4、24 GB 的 Mac Mini 上，用開源的 Splash 推論引擎配 Qwen3.6-35B-A3B（Q2 量化）和極簡的 Pi coding harness，拿到每秒 70 到 80 個 token，佔 13 到 15 GB 記憶體。結論是可以寫函式、做小重構，能補充但不能取代前沿模型訂閱；每天會寫入 10 到 20 GB 到磁碟，他們在考慮外接 SSD。<a href="https://wwws.nightwatchcybersecurity.com/2026/12/31/good-enough-local-inference-on-mac/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51132881">HN 討論</a></p>
+<p><b>美國第一部預測市場法：禁止押注戰爭、恐攻和死亡</b>：川普簽署跨黨派的 DEATH BETS Act，禁止 CFTC 註冊的預測市場提供涉及恐攻、暗殺、美軍行動或戰爭，以及主要取決於某人死亡的合約。起因之一是美國攻擊古巴前幾小時，有 60 多個新帳號在 Polymarket 押注攻擊會發生（當時市場只給 13%）。但 Polymarket 的國際業務不受 CFTC 管，所以這部法可能擋不住同樣的事。HN 留言大多主張乾脆把預測市場當賭博全面禁止。<a href="https://finance.yahoo.com/markets/article/us-enacts-first-law-regulating-prediction-market-bets-banning-contracts-tied-to-war-terrorism-203922227.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=51133483">HN 討論</a></p>
+<p><b>Show HN：Picgrep，給圖片用的 ripgrep</b>：一個完全本地的命令列工具，能用「cat{2} on sofa -dog」這種語法找圖：數物件、檢查空間關係、比對 OCR 文字、排除條件、找重複，也能用 CLIP 搜尋。內建 ONNX Runtime 和物件偵測、OCR 模型，有 MCP server，設計上就是給 CI 和 coding agent 用的。整理資料集或從實驗截圖裡撈特定畫面時可能用得上。<a href="https://github.com/sunmodza/picgrep">原文</a>｜<a href="https://news.ycombinator.com/item?id=51129845">HN 討論</a></p>
+</article>
+</body>
+</html>
