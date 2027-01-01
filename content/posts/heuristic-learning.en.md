@@ -75,3 +75,9 @@ Personally, I think heuristic learning might be the next big direction in the AI
 ## Acknowledgement
 
 Thank you to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the thoughtful discussions!
+
+## AI use disclosure
+
+Claude first helped me organize my thoughts into an outline, and then I wrote the first draft of this post by myself, without following the outline closely. After that, Claude gave me feedback and wrote several passages based on points I had already made but missed in the draft, and I accepted them: why we needed NNs in the first place, the shortcut argument (the Clever Hans example is Claude’s idea), catastrophic forgetting, and the last two paragraphs of “Where NNs still win.” It also corrected a few facts, added some numbers, the footnotes, the references, and the section headings, suggested the title, found the teaser picture I picked, and drew two of the figures.
+
+The Chinese version was translated by Gemini 4 Neon, and Claude checked it against the English. This section was also drafted by Claude, in both languages.
