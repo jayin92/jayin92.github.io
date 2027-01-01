@@ -20,7 +20,7 @@ draft: true
 
 首先，我是 bitter lesson（苦澀的教訓）{{< cite "sutton2019bitter" >}}的忠實信徒，而且我覺得大多數 AI 研究者現在也應該接受這一點了。不過，bitter lesson 其實讓人有點難過；從各種角度來看它都是真的，從 NLP、電腦視覺{{< footnote >}}Vincent Sitzmann 在〈[The flavor of the bitter lesson for computer vision](https://www.vincentsitzmann.com/blog/bitter_lesson_of_cv)〉裡提出過這個觀點：像 3D 重建這類任務，只是過去我們因為解得出來而挑的中繼問題，他預期未來直接從感知對應到動作的模型會取代它們。{{< /footnote >}}，到現在連機器人領域也是如此。自從 VGGT{{< cite "wang2025vggt" >}} 發表之後，我開始相信，只要是資料量充足的任務，直接訓練一個神經網路（NN，更具體地說是 Transformer）就對了。對我來說，這對學界研究者是個很令人難過的處境，因為在 bitter lesson 的前提下，這個典範等於在告訴我們，不該去設計多精妙的演算法或技巧（一般來說，我們可以把這些叫做有用的「人類 inductive bias」，也就是歸納偏差）：能 scale 的方法終究會打敗不能 scale 的方法，就算後者設計得再巧妙也一樣。這也導出一個結論：如果學界把重心放在那些本來就有很多資料的任務上，我們贏不了那些有資源去收集所有資料、再拿來訓練大模型的大公司或新創。
 
-在我上一篇文章〈[在 Token 無限的時代，什麼值得我們研究？](/posts/infinite-tokens/)〉裡，我也提過這一點，我相信為了逃離 bitter lesson 的魔咒，我們應該把焦點放在「很難收集資料」的任務上。不過，我覺得最近一篇爆紅的文章，或許能幫我們再逃離這個魔咒大概 3 個月。
+在我上一篇文章〈[在 Token 無限的時代，什麼值得我們研究？](/posts/infinite-tokens/)〉裡，我也提過這一點，我相信為了逃離 bitter lesson 的魔咒，我們應該把焦點放在「很難收集資料」的任務上。不過，我覺得最近一篇爆紅的文章，或許能幫我們更進一步地逃離這個魔咒。
 
 ## 寫程式碼，而不是訓練模型
 
