@@ -572,11 +572,17 @@ GPU 算力資源 => GPU computing resources
 分享 => share
 我自己的成果 => my own results
 
-#1b00ad62
+#6809bc55
 感謝 => Thanks to
 我的指導教授 => my advisor
 我在 Google 的團隊夥伴 => my teammate at Google
 深入的討論 => the thoughtful discussions
+也感謝 => Thanks also to
+陳璽安 => 陳璽安
+Hsi-An Chen => Hsi-An Chen
+審閱這篇文章 => for reviewing this post
+給了我 => giving me
+一些建議 => some advice
 
 #82bbb770
 使用說明 => use disclosure

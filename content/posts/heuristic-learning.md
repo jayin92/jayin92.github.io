@@ -86,7 +86,7 @@ Coding agent 和 heuristic learning 已經強大到，我們幾乎瞬間就能�
 
 ## 致謝
 
-感謝我的指導教授 Yu-Lun Liu 和我在 Google 的團隊夥伴 CK Hsieh，謝謝你們深入的討論！
+感謝我的指導教授 Yu-Lun Liu 和我在 Google 的團隊夥伴 CK Hsieh，謝謝你們深入的討論！也感謝陳璽安（Hsi-An Chen）幫我審閱這篇文章，並給了我一些建議。
 
 ## AI 使用說明
 
