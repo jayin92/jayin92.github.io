@@ -6,9 +6,9 @@ tags:
   - AI
   - Robotics
   - Thoughts
-teaser: /image/heuristic-learning/big-fish-eat-little-fish.jpg
+teaser: /image/heuristic-learning/peacock-hand-washing-device.jpg
 teaserFocus: whole
-cover: /image/heuristic-learning/big-fish-cover.jpg
+cover: /image/heuristic-learning/peacock-cover.jpg
 cite: true
 draft: true
 ---

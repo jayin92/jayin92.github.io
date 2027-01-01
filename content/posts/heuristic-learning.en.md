@@ -7,11 +7,11 @@ tags:
   - AI
   - Robotics
   - Thoughts
-teaser: /image/heuristic-learning/big-fish-eat-little-fish.jpg
-teaserCaption: "The bitter lesson, engraved in 1557."
-teaserCredit: "Pieter van der Heyden after Pieter Bruegel the Elder, *The Big Fish Eat the Little Fish* (1557), [National Gallery of Art](https://www.nga.gov/artworks/57872-big-fish-eat-little-fish)"
+teaser: /image/heuristic-learning/peacock-hand-washing-device.jpg
+teaserCaption: "A policy written by hand, in 1315."
+teaserCredit: "*Peacock-shaped Hand Washing Device*, from al-Jazari’s *Book of Knowledge of Ingenious Mechanical Devices* (1315 copy), [The Cleveland Museum of Art](https://www.clevelandart.org/art/1945.383.a)"
 teaserFocus: whole
-cover: /image/heuristic-learning/big-fish-cover.jpg
+cover: /image/heuristic-learning/peacock-cover.jpg
 cite: true
 draft: true
 ---
