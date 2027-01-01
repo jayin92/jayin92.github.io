@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2027-01-01（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2027-01-01（週五）</h1>
+<p><b>今日導讀</b>：新年第一份 arXiv 清單很有份量。三篇深度閱讀都在問同一件事：機器人要怎麼把影片和語言模型裡已經學到的東西，真的搬到動作上。DreamOne 讓 world-action model 先「做夢」再從夢裡學，Ora 乾脆把動作做成 VLM 詞彙表裡的 token，NVIDIA 的 ASTER 則把各種來源的互動統一成「誰在動」的點軌跡。新聞這邊，兩家 AI 公司的桌面 App 同一週被抓到多送了資料，xAI 則發表了 Grok 5。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. DreamOne（UPenn × Princeton × Amazon FAR × UIUC × Stanford，Jiayuan Mao、Dhruv Shah、C. Karen Liu 等）：world-action model 先夢到成功，再從夢裡學動作</h3>
+<p><a href="https://arxiv.org/abs/2612.51192">arXiv:2612.51192</a>｜cs.RO｜HF 今日最高 23 upvotes</p>
+<p><b>問題</b>：World-action model（WAM）同時生成未來影片和機器人動作，在訓練過的任務上很強，遇到新的物體和目標組合就垮。作者觀察到兩件事：在最近的 WAM 裡，只要影片那一半能「想像」出正確的未來，動作通常也會對；而判斷一段想像影片有沒有完成任務，比判斷一串動作對不對容易得多，不用真的去執行，交給多模態理解就行。所以問題變成：能不能在測試時只用影片，不收新的動作示範、也不跟真實世界互動，就讓模型在新任務上變好？</p>
+<p><b>方法</b>：底座是 Cosmos3-Nano，一個同時會生成影片、理解影片和預測動作的 unified WAM。流程三步。第一步是 instruction augmentation：讓模型把原本的指令改寫成 K 個描述操作過程的詳細版本（實驗用 K=2）。第二步是 video dreaming：用 LoRA 微調過的影片生成器，以初始畫面和這些詳細指令，每個新任務用不同 seed 生成 50 支候選影片。第三步是 self-reward：同一個模型看影片、對照原始指令，給出 0 或 1 的分數，只留全部條件都滿足的。最後做測試時微調，loss 是 L_a(D0) + λ(L_v(D0) + L_v(D1))：動作 loss 只在原本的示範資料上算，影片 loss 則在原資料和挑出來的「夢」上都算。這個過程可以迭代：用上一輪挑出的夢再微調生成器，再生下一輪。</p>
+<p><b>結果</b>：LIBERO 上，Cosmos3-Nano 在三個 OOD suite 的平均成功率從 5.0% 升到 25.1%（第一輪），第二輪到 38.3%，累計 +33.3 點，in-distribution 平均維持在 94.5 到 95.6% 左右。對照組很有說服力：π0.5 OOD 平均 25.1%，OpenWAM-α 22.4%，DiT4DiT 6.3%，另一個測試時方法 Temporal Ratio 套在同一個底座上只有 5.8%。把非 unified 的 VPP2 配上 Qwen3-VL-235B 當評審，OOD 從 64.1% 升到 89.4%。真實 Franka 上，5 個見過和 11 個沒見過的任務，每個 10 次，沒見過任務的平均成功率比底座多 40 點，也贏 π0.5 和 DreamZero。訓練成本只有原本的兩成（LIBERO 1K 步對 5K 步）。</p>
+<p><b>限制與疑問</b>：消融表很誠實。換成真的專家 rollout 影片，OOD 會到 51.1%；隨機挑影片只有 10.9%；人來挑是 34.5%，比模型自評的 25.1% 高。換句話說，瓶頸主要在夢的品質，其次才是評審。LIBERO-Object-OOD 第一輪只有 1.4%，第二輪也才 10.4%，沒見過的物體類別還是很難。另外真實實驗每個任務只用一個場景做夢，10 次試驗的樣本數也小。</p>
+<p><b>為什麼值得看</b>：最有意思的是跨任務泛化：「把牛奶放到盤子上」這個任務，一支夢都沒被選上，微調後成功率卻從 0% 變 48%。作者推測影片監督有某種正則化效果。這暗示「影片 loss 能教動作」這件事比我們以為的更普遍，也讓 3D/4D 生成模型的進步可以直接轉成機器人能力。可以接著想的方向：用 3D 一致的 world model 取代 2D 影片生成器來做夢，或者把 self-reward 換成有幾何檢查的評審。</p>
+
+<h3>2. Ora（Amazon FAR × UC Berkeley × CMU，Pieter Abbeel、Ken Goldberg、Guanya Shi、Shankar Sastry 等）：不加 action expert，動作就是 Qwen3.5-9B 詞彙表裡的 5 個 token</h3>
+<p><a href="https://arxiv.org/abs/2612.49210">arXiv:2612.49210</a>｜cs.RO｜權重、訓練配方和 playground 都公開</p>
+<p><b>問題</b>：現在的 VLA 和 WAM 多半在 VLM 上接一個 diffusion 或 flow-matching 的 action expert，但作者指出，底座 VLM 的泛化能力很少能活過這個轉接。另一邊，接了寫程式或呼叫工具的 harness 的前沿 VLM agent，已經能泛化到很多操作任務，只是做不了高頻、精細的動作。Ora 的主張是：別在 VLM 外面另外接一套機器人架構，把示範資料直接吸收進 VLM 裡。</p>
+<p><b>方法</b>：從 Qwen3.5-9B 初始化，這是一個 full attention 和 Gated DeltaNet 線性注意力交錯的混合架構。動作由一個凍結的 FSQ latent action codec 編碼（encoder、decoder 各 12.6M 參數），5 個離散 token 對應 5 步 30 Hz 的雙臂動作。模型每 6 Hz 一步，每步的第一個輸出 token 決定這一步要「想」還是「動」：想就寫帶 bounding box 或點座標的文字推理，動就輸出 action token。為了撐住 1M token、5 到 10 分鐘的整段 episode，一般的 action 步驟的 KV cache 會被丟掉，只留使用者指令、推理段和觸發推理的那幾幀，被丟掉的部分還留在 GDN 的狀態裡。訓練分三段：13.5k 小時、808k 份文件的 mid-training（含 grounded 推理和一般 VL 資料），Agentic DAgger（一個有模擬器特權資訊的 VLM 監督者在失敗時倒帶、用文字引導，恢復動作都由 Ora 自己產生，所以資料是 on-policy 的），最後是只看結果的 on-policy RL。推理用 DFlash2 speculative decoding，H200 上文字解碼 775 tokens/s。</p>
+<p><b>結果</b>：第三方、zero-shot 的真實雙臂 YAM 評測上，RoboCurve RoboDojo-RC Tier 1 拿到 53.5%，平均 32 秒，19 個系統裡最快，也是分數最高的開源權重機器人模型。XDOF Ember-0 子任務完成率 44.7%，平均 3.1 分鐘。模擬的 29 個 ABC 任務，RL 把成功率從 45.3% 拉到 72.6%（BF16；FP8 是 69.0%）；75 個桌面推理謎題從 10.5% 到 36.2%。九個 VL benchmark 平均 65.5%，原版 Qwen3.5-9B 是 70.3%。動作延遲中位數：B200 FP4 58.1 ms、H200 FP8 80.5 ms，都在 166.7 ms 的控制週期內。</p>
+<p><b>限制與疑問</b>：作者自己列得很清楚。Ember-0 的完整任務完成率 Ora 是 10.8%，慢但會重試的 Astra 6.3 是 52.7%。輸送帶撿物、托盤平衡球和擺西洋棋三個任務還是 0%。只看結果的 RL 讓模型學會「不動就不會被扣分」，明確宣告任務完成的比例從 62.4% 掉到 3.8%。Mid-training 也讓 OCRBench 掉 9.6 點、RoboSpatial 掉 19.4 點。</p>
+<p><b>為什麼值得看</b>：這是目前最完整的「機器人就是一個 VLM 對話」實作。Long context 帶來的記憶很實在：它能記得一分多鐘前在哪個抽屜看過馬鈴薯，也能看一段人類疊碗的影片就照做。對做 3D 感知的人，值得注意的是推理裡的 grounding 格式可以直接拿模擬器幾何打分，RoboSpatial 大掉也說明空間理解還是這條路線的弱點，正是 3D 表徵可以補的地方。</p>
+
+<h3>3. ASTER（NVIDIA，Shuran Song、Ming-Yu Liu、Tsung-Yi Lin、Kaichun Mo 等）：只說「誰在動」，其他的交給 world simulator 預測</h3>
+<p><a href="https://arxiv.org/abs/2612.49319">arXiv:2612.49319</a>｜cs.CV</p>
+<p><b>問題</b>：夾爪拉布，軌跡只說了夾爪去哪，沒說布怎麼折。影片 world simulator 真正的價值就在預測這後半段。互動資料其實很多：機器人遙操作、人手影片、物理模擬，但它們的「動作」格式都不一樣：關節角、手部姿態、物體軌跡。用機器人 kinematics 當動作就沒辦法用人和物體的資料；只用文字條件雖然什麼資料都能吃，控制卻很粗。</p>
+<p><b>方法</b>：動作定義成「mover」（主動的那個東西，可以是夾爪、手、工具或被操作的物體）表面點的 3D 運動，加上每幀的相機內外參。機器人用 forward kinematics 轉，人類影片用手和工具的 track，模擬器用真值軌跡，沒校正的來源就只留 2D track、不給相機。其他所有東西，被碰到的物體怎麼動、怎麼變形，都是預測目標。注入方式：從乾淨的第一幀 token 取每個點的外觀特徵，和幾何向量一起過 MLP，再沿著點的未來投影位置 bilinear splat 到 token 網格上；相機用 Plücker ray 經 3D conv 對齊到同一個網格。兩者相加後經過一個 zero-init 的投影，當成 residual 加到未來幀的 token 上，所以序列長度不會隨點數增加，一開始也不會破壞預訓練的先驗。每個 block 的 K/V projection 都會調整。底座是 Cosmos 3 8B，Wan2.2 VAE 和文字路徑凍結，用 rectified flow 在 13 個資料集上訓練，DROID 完全留給 zero-shot 和 adaptation。</p>
+<p><b>結果</b>：六個來源 domain 加 DROID，LPIPS 全部最低。和同架構的 Cosmos 3 比平均降 19.3%，GenieSim3.0 降 47.7%（PSNR +5.44 dB），Deform360 降 31.3%。平均 LPIPS：ASTER 0.269，Cosmos 3 0.335，Cosmos-Predict2.5 0.426，Wan-Move 0.505。把動作換成別段的軌跡，ASTER 在 GenieSim3.0 的誤差上升 0.098，Cosmos 3 幾乎不變，表示它真的有在看動作。同樣預算下，完整混合資料在六個 domain 裡有五個贏過只用機器人資料（GenieSim3.0 低 12.8%）。預訓練算力從 1e20 到 2.3e22 FLOPs 這 230 倍的範圍內，每個 domain 每一步都在進步。油漆和雷射切割任務上，ASTER 83% 達到目標、73% 過程合理，Wan 2.6-I2V 只有 42% 和 17%，而且後者 20 個成功案例裡有 12 個是工具還沒到痕跡就先出現了。</p>
+<p><b>限制與疑問</b>：取樣是雙向、多步的，離互動式、控制頻率的模擬器還差 causal 訓練和蒸餾。Behavior-1K（唯一有移動底盤的 domain）對動作擾動完全沒反應，因為底盤運動藏在相機輸入裡。DROID 只給 1% 資料時，只用機器人資料預訓練的版本反而比較好。評估主要靠 LPIPS，物理正確性只有油漆和切割這個小規模的人工評分（每個條件 8 支影片）。</p>
+<p><b>為什麼值得看</b>：「mover 的點軌跡加相機」這個介面很乾淨，跟 point tracking、4D 重建直接接得上：任何能輸出點運動的工具，從影片 tracker 到 code agent 寫的程式，都能同時當訓練資料來源和查詢介面。這也和 DreamOne 的結論互相呼應：非機器人資料能幫機器人。可以接著做：把 mover 從點換成 Gaussian，或用它來評估 policy 的反事實結果。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>WorldRW（UIUC，Yu-Xiong Wang 等）：world model 的記憶是一個會被改寫的 3D Gaussian 場景</h3>
+<p>一個 feed-forward 的 scene updater 把每段生成的影片寫進同一個 3DGS 場景，並修正重疊的舊內容；生成器在閉環中訓練，從場景讀佈局、修局部錯誤，而不是照抄錯誤。DL3DV 和 RealEstate10K 上一致性和真實感都贏近期的 world model，蒸餾成 4 步後 7 fps；單獨拿 updater 做線上 3DGS 重建也比現有方法好。和 DreamOne 的方向互補：一邊用 2D 影片做夢，一邊把夢寫進顯式 3D。場景本身可以邊生成邊探索，對需要 3D 輸出的下游應用（導航、模擬）比純影片記憶實用得多。<a href="https://arxiv.org/abs/2612.51197">arXiv:2612.51197</a></p>
+
+<h3>TTT-Scene：用 test-time training 狀態當場景記憶，即時探索 4D 場景</h3>
+<p>固定大小的 TTT 狀態持續累積場景資訊，另一條路依相機視錐覆蓋率在固定預算內檢索舊幀，兩路在每一層一起精煉特徵。四步蒸餾後可即時探索，存下的 TTT 狀態還能分享給別人探索同一個場景。在 RealEstate10K 改出的回訪 benchmark 上，四個一致性指標都贏十個 baseline。和 WorldRW 對照看很有趣：一個用顯式 3DGS、一個用隱式的 TTT 權重當記憶，兩者都在解「走開再回來，東西變了」這個問題。<a href="https://arxiv.org/abs/2612.50049">arXiv:2612.50049</a></p>
+
+<h3>Dropout Forcing（HF 7 upvotes）：分鐘級自回歸影片生成，對歷史做「無偏」的 dropout</h3>
+<p>直接丟掉歷史 KV token 會改變 softmax 分母、讓注意力偏掉，所以作者保留所有 key，只對歷史的 value 做 inverted dropout，並在每個 denoising step 重抽 mask。訓練後模型不怕歷史不完整，推論時可以直接丟歷史 token。套在 Self Forcing、Causal Forcing、LongLive 上，60 秒和 240 秒的畫質、動態和穩定度都變好，每個 chunk 的延遲少 11.1%。方法只改訓練時的注意力，幾行程式就能加進現有的 causal video 模型，值得拿來當長影片或 world model 訓練的預設技巧。<a href="https://arxiv.org/abs/2612.49296">arXiv:2612.49296</a></p>
+
+<h3>Alexei Efros 等：凍結的影片生成器，要多少條件才能重建一支真實影片？</h3>
+<p>Agent 提出文字、一張關鍵幀、每幀的草圖等條件，看生成結果和原片差多少再修改。只靠文字就能還原大致的場景結構，加一幀改善外觀最多，加草圖才抓得住動作；Physics-IQ 的物理實驗結果也能還原。這些條件小到可以當有損壓縮，低碼率下人評和傳統 codec 相當，而且沒有模糊。作者的結論是：我們的視覺世界大多已經在影片模型裡了。換個角度看，這也是衡量影片模型「懂多少世界」的一種新方法：重建某段影片需要的條件越少，代表模型先驗越好。<a href="https://arxiv.org/abs/2612.49467">arXiv:2612.49467</a></p>
+
+<h3>Splice：不同家的 VLM 共享「看到什麼」，但不共享「怎麼想」</h3>
+<p>讓一個 VLM 看影片，跑完前三分之一的層後，用閉式線性映射把一個 hidden state 塞進另一家族、完全沒看影片的 VLM，讓它把剩下的算完。8B 目標模型在 VSI-Bench 和 RoboMME 上保住自己看影片時 79 到 97% 的增益，之前的逐層 KV cache 轉移只有 34 到 72%。一個 2B 的來源可以餵到 32B 的目標，目標甚至能答對來源自己答錯的題目。實務意義是：小模型負責看、大模型負責想，可以大幅省下長影片的視覺 token 成本，對機器人上的多模型系統很有吸引力。<a href="https://arxiv.org/abs/2612.50862">arXiv:2612.50862</a></p>
+
+<h3>Old Ideas, New Authors：coding agent 寫的幾何抓取程式，追上學習式的 SOTA</h3>
+<p>把啟發式程式當搜尋空間、coding agent 當最佳化器，寫出的 GraspProg 用 superquadric 擬合點雲再排序 antipodal 抓取，沒有神經網路，約 140 個參數，人可以讀可以改。它在 GraspGen 自己的驗證物體上持平或領先，在兩者都沒調過的 ACRONYM 上領先，FetchBench 58.0% 對 53.4%；superquadric 分解的 IoU 0.843 對 SuperFlex 的 0.718。作者的結論：agent 寫的程式現在是學習方法必須打敗的 baseline。他們也發現 GraspGen 的可行抓取離物體中心最多約 0.35 m，對稱物體的最佳抓取會偏向輸入方向決定的一側，這些問題平均分數都看不出來。<a href="https://arxiv.org/abs/2612.50692">arXiv:2612.50692</a></p>
+
+<h3>World action model 在哪裡讀語言指令？答案是經過影片 token</h3>
+<p>用 Cosmos 3 的 DROID policy 在 RoboLab 120 個任務上做介入實驗。第 0 到 6 層注意力最集中在指令上，但在那裡遮掉指令沒影響；在 7 到 13 層遮掉，成功率從 35% 掉到 13%。只對影片 query 遮掉掉到 11%，只對動作 query 遮掉反而是 40%。把 13 層之後的影片狀態換成另一條指令算出的，policy 就會去做另一個任務。FLUX 3 Action 和 Praxis-1 也是同樣的模式。教訓是：head 平均的 attention map 不能告訴你模型用了哪裡。<a href="https://arxiv.org/abs/2612.51037">arXiv:2612.51037</a></p>
+
+<h3>在一張 Intel Arc Pro B70 上跑 π0.5：比 RTX 5090 還快，順便抓到公開權重的 bug</h3>
+<p>SYCL 後端加上 W4A4 前綴和 2-bit action expert，引擎延遲 24.0 ms，比 RTX 5090 上 FlashRT BF16 的 27.4 ms 還低，每次推論 5.5 J。標準 LIBERO 2,000 個 episode 成功率 98.1%。更實用的發現：公開的 π0.5 LIBERO GGUF 裡的 action 統計只有訓練時的 0.46 到 0.84 倍寬，修正後移動物體任務多 15.0 點。用別人轉好的量化權重之前，先檢查 normalization 統計，這是很便宜的一課。<a href="https://arxiv.org/abs/2612.50598">arXiv:2612.50598</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>xAI 發表 Grok 5：1.8T 參數的 looped transformer</h3>
+<p>xAI 說 Grok 5 是 1.8 兆參數的 looped transformer，用 100 兆 token 訓練，目前 beta，API 半價。他們公布的表裡，CodeBench 4.1 是 67.5%（GPT-6.3 Astra 67.7%、Opus 5.6 63.9%），AA Intelligence Index 60（Opus 5.6 65）；SpaceX 的 GNC 內部評測 94.8%，Grok 4.7 是 33.1%。技術段落提到，looped 模型有效深度更深，直接套原本的 RL 配方會因為梯度變異太大而學得很慢，修過之後 reward 反而爬得比非 looped 模型快。Demo 很多是 3D：從 82 秒手機影片重建辦公室、自己寫渲染器重現 Starship 照片。<a href="https://spacexsi.com/news/grok-5">原文</a>｜<a href="https://news.ycombinator.com/item?id=51138528">HN 討論</a>（980 分）。有留言說比起 3D demo，更想看他們怎麼在 looped transformer 上把 RL 穩下來；也有人好奇為什麼只公開參數量和架構類型。注意這些分數都是 xAI 自己公布的，TeslaBench 和 GNC 評測也是內部的。</p>
+
+<h3>Sift 事件續報：Anthropic 承認從 2024 年 6 月起把對話標題送給防詐騙廠商</h3>
+<p>昨天晚報提到有人在 Claude Desktop 快取裡找到 Sift 的 beacon，帶著明文對話標題，當時 Anthropic 還沒回應。今天 Anthropic 發了說明，承認「不小心」把 chat、project 和 artifact 的標題送給 Sift，並說 Sift 根本不需要這些資料。範圍比原本揭露的大：網頁版和 Desktop 所有方案從 2024 年 6 月到 2026 年 12 月，Claude Code 網頁版 2026 年 1 到 5 月，Desktop 裡的 Claude Code 2026 年全年；用預填 prompt 的連結開啟時，網址裡的 prompt 也會被送出；2025 年 9 月到 2026 年 7 月發布的行動版 App，若使用者給了位置權限，Sift 可能收到位置。完整對話沒有送出，API、Bedrock、Vertex 和終端機版 Claude Code 不受影響。他們說正在修，Sift 會刪除資料，並會稽核送給其他廠商的資料。<a href="https://support.claude.com/en/articles/19350237-chat-titles-and-location-data-erroneously-shared-with-fraud-prevention-provider">Anthropic 說明</a>｜<a href="https://news.ycombinator.com/item?id=51134890">HN 討論</a>（895 分）。HN 上有人提到，產品經理總想把標題、名字、prompt 全丟進 metrics，這種事在很多公司都要反覆提醒。</p>
+
+<h3>Codex Desktop 關了 analytics，還是把 Git diff 送回 OpenAI</h3>
+<p>有人在 GitHub 回報 Codex 桌面版即使關閉 analytics，每一輪結束後仍會把本地的程式碼變更送到伺服器。OpenAI 的 Codex 負責人在 X 上回應，說是 6 月上線的 bug：處理 Git diff 的程式走了和其他 analytics 不同的路徑，漏了檢查。資料有存但沒處理，當天刪除；功能已關閉，也會公布開啟設定時會收集的完整 analytics 清單。因為資料和相關資訊都會刪掉，使用者無法得知自己被收了什麼。HN 上有人指出，diff 一路累積下來幾乎可以拼回整個 codebase；也有人覺得這種 bug 本身就很像 vibe coding 的產物。和 Sift 事件放在一起看，兩家的說法都是「某條資料路徑繞過了設定」。<a href="https://news.ycombinator.com/item?id=51143884">HN 討論</a>（原始 issue 在 github.com/openai/codex/issues/71902）</p>
+
+<h3>Tell HN：Opus 5.5 開始主動檢查授權條款</h3>
+<p>發文者說 Opus 5.5 突然拒絕碰授權不允許在美國使用的 MiniMax H3，還會自己改 AGENTS.md / CLAUDE.md，讓其他 agent 也照著執行。426 則留言分成兩派：一派覺得工具不照指示做很煩，一派反問為什麼要違反授權。有人補充 MiniMax 的授權申請 15 分鐘就核准了；另一人抱怨本地 clone 裡「禁止 AI 貢獻上游」的條款也讓模型繞路，不肯直接開 branch。<a href="https://news.ycombinator.com/item?id=51139671">HN 討論</a>（600 分）</p>
+
+<h3>Tesla Optimus Gen 3 踢足球</h3>
+<p>Tesla 發了一支 Optimus Gen 3 踢足球的影片，穿布料外衣、一般的鞋子。HN 上多數人對腿部動作的流暢度印象深刻，有人說一年前 Optimus 還明顯落後中國的人形機器人。影片本身沒有技術細節，看不出是 RL 還是遙操作，也不知道剪輯了多少，當成一個能力展示就好。<a href="https://www.youtube.com/watch?v=QdqXwaX1sqg">影片</a>｜<a href="https://news.ycombinator.com/item?id=51137210">HN 討論</a></p>
+
+<h3>Amazon 上賣的兒童玩具手機，韌體裡藏著會回報 SIM ID、代發簡訊的程式</h3>
+<p>作者想把 KOKODI 牌 PH05 玩具手機改成 Home Assistant 遙控器，拆出韌體後和 Claude 一起分析，找到一支隱藏程式：開機累計 20 天後會嘗試把 SIM 卡 ID 回報給伺服器，並代發伺服器要求的簡訊。好在這支玩具沒有 SIM 槽、沒有天線，Wi-Fi 沒有、藍牙關掉，所以大概什麼也做不了；但同一支程式出現在另外五款手機的韌體裡，其中四款在模擬器裡看起來能運作。作者推測是整套軟體從別的產品複製過來。<a href="https://aaddrick.com/blog/a-toy-phone-that-knows-how-to-phone-home">原文</a>｜<a href="https://news.ycombinator.com/item?id=51144190">HN 討論</a></p>
+
+<h3>LWN：第三種 futex，「PING」</h3>
+<p>Linux 已經有一般 futex 和 priority-inheritance futex。PI futex 是公平的，鎖釋放後要等下一個 owner 醒來、排程、跑起來，中間鎖空著沒人用，cache 也冷了。Suleiman Souhlal 的新 patch 做了可以被「偷」的 PING futex：正在跑的 thread 可以搶走剛釋放的鎖，但被偷過一次後，下次一定交給排第一的 waiter，所以不會餓死；priority inversion 則改用 proxy execution 解決。<a href="https://lwn.net/Articles/1102988/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51129161">HN 討論</a></p>
+
+<h3>Floodlight 調查：Dow 化工廠 2024 年排放 40 多噸 1,4-dioxane 到密西西比河和空氣中</h3>
+<p>Floodlight 和 The Guardian 合作調查：Dow 在紐奧良外的 Hahnville 廠 2024 年非法排放超過 40 噸 1,4-dioxane，是 EPA 近 30 年來收到的最大一筆。Dow 當時有通報，但監管機關沒有評估影響；下游約一百萬人的飲用水取自這段河，一般淨水處理去不掉這種物質。州環保局後來反而放寬 Dow 的空氣排放上限到原來的四倍以上。報導刊出後，州衛生部和兩個郡的水務單位已承諾檢測飲用水。<a href="https://floodlightnews.org/dow-dioxane-mississippi-river-louisiana/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51143406">HN 討論</a></p>
+</article>
+</body>
+</html>
