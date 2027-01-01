@@ -1,0 +1,717 @@
+#e1351e49
+手寫的 => written by hand
+1315 年 => in 1315
+孔雀造型 => Peacock-shaped
+洗手裝置 => Hand Washing Device
+出自 => from
+精巧機械裝置 => Ingenious Mechanical Devices
+知識之書 => Book of Knowledge of
+抄本 => copy
+克里夫蘭藝術博物館 => The Cleveland Museum of Art
+
+#63423407
+能幫我們 => help us
+逃離 => escape
+嗎 => Can
+
+#33a334f8
+首先 => First of all
+忠實信徒 => a huge believer in
+我覺得 => I think
+大多數 AI 研究者 => most AI researchers
+現在也 => now, too
+應該接受這一點 => should accept it
+不過 => However
+其實讓人有點難過 => makes us kind of sad
+從各種角度來看 => from different perspectives
+它都是真的 => it is true
+電腦視覺 => computer vision
+到現在連機器人領域也是如此 => and even robotics now
+發表之後 => was published
+我開始相信 => I have started to believe that
+資料量充足的 => that have abundant data
+任務 => tasks
+訓練一個神經網路 => training an NN
+更具體地說 => more specifically
+對我來說 => To me
+學界研究者 => academic researchers
+很令人難過的處境 => a very sad situation
+的前提下 => under the assumption of
+這個典範 => this paradigm
+告訴我們 => tells us
+不該去設計 => we shouldn’t develop
+多精妙的演算法 => very brilliant algorithms
+技巧 => tricks
+一般來說 => in general
+有用的 => useful
+人類 inductive bias => human inductive bias
+能 scale 的方法 => methods that can scale
+終究會打敗 => will eventually outperform
+不能 scale 的方法 => those that don’t scale
+就算後者 => even if the latter
+設計得再巧妙 => are really well-designed
+導出一個結論 => leads to the conclusion
+如果學界 => if academia
+重心放在 => focuses on
+本來就有很多資料 => already have lots of data
+我們贏不了 => we won’t beat
+有資源去 => with the resources to
+收集所有資料 => collect all that data
+訓練大模型 => train a big model on it
+大公司 => big companies
+新創 => startups
+
+#3434daed
+在我上一篇文章 => In my last post
+Token 無限的時代 => the era of infinite tokens
+什麼值得我們研究 => What is worth studying
+我也提過這一點 => I also pointed this out
+我相信 => I believe that
+為了逃離 => to escape
+魔咒 => the curse
+我們應該把焦點放在 => we should focus on
+很難收集資料 => where collecting data is difficult
+任務 => tasks
+不過 => However
+我覺得 => I think
+最近一篇爆紅的文章 => a recent trending post
+或許能幫我們 => might help us
+更進一步地 => get one step closer to
+逃離這個魔咒 => escaping the curse
+
+#aeb2001f
+寫程式碼 => Writing code
+而不是 => instead of
+訓練模型 => training
+
+#e46fb173
+最近 => Recently
+一篇部落格文章 => a blog post
+在 X 上 => on X
+爆紅 => went viral
+力推 => pushes
+想法 => an idea
+叫做 => called
+與其 => Instead of
+訓練神經網路 => training an NN
+讓 => lets
+一個很強的 coding agent => a capable coding agent
+直接觀察 => directly observe
+資料 => data
+寫出程式碼 => write code
+不使用 => without using
+神經網路 => an NN
+梯度下降 => gradient descent
+超越了最初的 => outperforms the original
+ImageNet 分類 => ImageNet classification
+準確率 => accuracy
+對上 => against
+文章裡 => in his blog post
+另一個例子 => Another example
+直接寫程式碼 => directly writing code
+來玩 Atari 遊戲 => to play Atari games
+相比 => Compared with
+很強的深度強化學習 => a strong deep RL
+這些程式碼 => the code
+贏了 19 款 => wins 19 games
+平手 1 款 => ties 1
+輸了 37 款 => loses 37
+整體來說 => overall
+沒有打敗 deep RL => doesn’t beat deep RL
+對某些遊戲而言 => for some games
+光靠寫程式碼 => code alone
+已經夠了 => is already enough
+
+#eb4512c4
+訓練模型 => Training
+微調 => nudges
+每一個權重 => every weight
+看哪裡出錯 => reads what went wrong
+改程式碼 => edits the code
+
+#591c7eb5
+當初 => in the first place
+為什麼需要神經網路 => why did we need NNs
+對我來說 => To me
+神經網路是 => an NN is
+海量資料 => a huge amount of data
+萃取出 => extract
+隱藏的 => hidden
+規則與關聯 => rules and relationships
+好方法 => a good way
+因為人類 => because humans
+不可能 => can’t
+全部看過一遍 => go through all of that data
+自己 => by ourselves
+找出規律 => find the patterns
+可以幫我們做這件事 => can do this for us
+把這些規律寫成程式碼 => writing those patterns down as code
+未必就比 => isn’t necessarily
+訓練一個神經網路 => training an NN
+差 => worse than
+我覺得 => I think
+這也是為什麼 => this is also why
+會在現在發生 => is happening now
+其中一部分 => some of this
+過去就做得到 => was already possible in the past
+工程心力 => engineering effort
+實在太多了 => way too much
+現在 agent 可以 => Now the agent can
+寫程式碼 => write the code
+自己跑 => run it
+自己修 => fix it by itself
+
+#3b253724
+同樣的想法 => The same idea
+出現在論文 => appears in the paper
+每一個機器人任務 => each robotics task
+作者 => the authors
+50 筆示範資料 => 50 demonstrations
+同一個 coding agent => the same coding agent
+同一份 prompt => the same prompt
+請它 => ask it to
+寫出能 => write code that
+直接 => directly
+相機畫面 => camera images
+控制機器手臂 => controls the robot arms
+15 個真實世界任務 => 15 real-world tasks
+平均 => on average
+成功率 => succeeds
+我覺得 => I think
+這篇論文的故事 => the story of this paper
+站得住腳 => holds up
+agent 寫出來的程式碼 => the code the agent wrote
+純 CPU => a pure CPU
+執行 => run
+速度夠快 => it is fast enough
+每次呼叫 => per call
+不到 19 ms => under 19 ms
+機器人的運作頻率 => the robots run at
+用這種做法 => With this approach
+省掉 => eliminate
+對本機 GPU 的需求 => the need for a local GPU
+只需要 => we just need
+雖然很複雜 => a very complicated
+夠穩健的 => robust
+驅動機器人 => drive the robots
+完成任務 => complete tasks
+
+#c553bd42
+輸入 => go in
+50 筆示範資料 => 50 demonstrations
+一份 prompt => one prompt
+輸出 => comes out
+等人 => et al.
+專案程式碼庫 => project repository
+
+#5841c24e
+這不就 => Isn’t this
+只是 => just
+
+#6b83ebbc
+讀完這些文章 => After reading these posts
+我自己最近做的一些實驗 => some of my own recent experiments
+我相信 => I believe that
+非常、非常有用 => very, very useful
+遠比 => way
+現在一些研究者以為的 => some researchers think now
+還有用 => more useful than
+有人可能會反駁說 => Someone may argue that
+缺乏泛化能力 => lacks generalizability
+同一段程式碼 => the same piece of code
+換個光線條件 => in different lighting conditions
+可能就會失敗 => may fail
+但如果你曾經 => However, if you have ever
+玩過 => played with
+你會發現 => you will notice
+沒多穩健 => is not very robust
+基本上 => basically
+對畫面 => on the images
+指令遵循能力 => instruction following
+很差 => very poor
+如果你叫它 => if you ask it
+抓桌上的另一個物體 => grasp another object on the desk
+它還是會去抓 => it still grasps
+它在訓練資料裡抓過的 => it grasped in the training data
+那一個 => the same object
+改動了 => which changes
+物體、位置和指令 => the objects, positions, and instructions
+回報了 => reports
+同樣的死背現象 => the same kind of memorization
+分數超過 90% 的模型 => models that score above 90%
+掉到 0% => drop to 0%
+
+#4039efba
+因為 VLA 是神經網路 => because a VLA is an NN
+很難 => it’s really hard
+審查它 => audit it
+失敗的根本原因 => the root cause of a failure
+但換成 => But for
+另一回事 => another story
+光線例子 => the lighting example
+可以先 => can first
+診斷這次失敗 => diagnose the failure
+找出根本原因 => find the root cause
+直接讀程式碼 => directly read the code
+不同光線條件下 => under different lighting conditions
+更穩健的 => a more robust way
+物體 => the objects
+偵測 => detect
+分割 => segment
+試過這件事 => tried exactly this
+一間昏暗 => in a dark room
+移動光源 => a moving light
+只靠一筆新的示範資料 => from just one new demonstration
+重寫了 => rewrote
+程式裡 => of its program
+視覺部分 => the visual part
+
+#652a41c5
+我知道 => I know
+這個話題 => this topic
+很有爭議 => is quite controversial
+相信的人 => people who believe in it
+非常相信 => really believe in it
+不相信的人 => people who don’t
+則會說 => will say
+這不就只是 => Isn’t this just
+這個質疑很合理 => It’s a fair question
+我覺得 => I think
+一個很重要的差別 => one important difference
+如果資料裡有捷徑 => If there is a shortcut in the data
+神經網路 => an NN
+沒有理由不去學它 => has no reason not to learn it
+我們可能永遠不會發現 => we may never notice
+這就像 => It’s like
+看起來會算術 => seemed to do arithmetic
+其實是在讀 => was actually reading
+提問者 => the person asking the question
+肢體語言 => the body language
+馬 => the horse
+反過來說 => on the other hand
+在看資料的時候 => while it is looking at the data
+發現這個捷徑 => find the shortcut
+避開它 => avoid using it
+就算它沒注意到這個捷徑 => Even if it misses the shortcut
+程式碼 => the code
+好審查得多 => much easier to audit
+這一點我還沒完全驗證過 => I haven’t fully verified this yet
+當成我個人的看法 => take it as my personal opinion
+
+#d4fc7418
+和 => and
+牠的主人 => his owner
+出自 => From
+的著作 => book
+取自 => via
+古騰堡計畫 => Project Gutenberg
+
+#fe184e7e
+程式碼 => The code
+就是 => is the
+
+#187a7e92
+此外 => Furthermore
+因為人類 => because humans
+在深度學習時代之前 => from the pre-deep-learning era
+累積了大量 => already have lots of
+手動 => by hand
+調參數 => tuning parameters
+經驗 => experience
+學會怎麼去調整這些參數 => learn to adjust them
+我覺得 => I think
+最吸引人的地方 => the most appealing part
+我們想用什麼 inductive bias 都可以 => we can use whatever inductive bias we want
+拜託別害怕 => please don’t be afraid of
+我發現 => I found
+資料少的時候 => when data is scarce
+真的很好用 => very useful
+過去寫過的程式碼 => the code we previously wrote
+新任務 => a new task
+新程式碼 => new code
+組合起來 => combine
+持續推進這個想法 => keep pushing this idea
+機器人任務 => robotics tasks
+寫出越來越多的程式碼 => write more and more code
+我相信 => I believe
+one-shot 成功率 => the one-shot success rate
+泛化能力 => generalizability
+都會越來越高 => will get higher
+非常容易審查 => is very easy to audit
+直接讀懂 => directly read it
+我們不再需要 => we no longer need
+團隊 => a team
+解釋 => explains
+神經網路的權重 => the weights of an NN
+程式碼本身就是 policy => the code itself is the policy
+
+#199b868
+也提到 => also mentions
+這樣做有機會 => that this could
+避免 => avoid
+對我來說 => To me
+非常合理 => makes a lot of sense
+神經網路是 => an NN is
+黑盒子 => a black box
+當我們想改進一個 policy 時 => when we want to improve a policy
+很難知道 => it’s hard to know
+該去動 => we should touch
+哪些權重 => which weights
+換成程式碼 => With code
+我們很清楚 => we know exactly
+自己改了哪一部分 => which part we changed
+維護一個 policy => maintaining a policy
+變成了 => becomes
+維護一套軟體堆疊 => maintaining a software stack
+到頭來 => In the end
+一個通用的 policy => a general policy
+可能就只是 => might just be
+非常龐大的 => a very large
+
+#98165a98
+真正該發光的地方 => should shine
+它 => it
+
+#2a058aa4
+也有人可能會說 => Someone may also argue that
+寫出來的程式碼 => the code an agent writes
+效率不如 => isn’t as efficient as
+神經網路方法 => NN methods
+這點我同意 => I agree
+不太適合這個任務 => is not quite suitable for this task
+因為影像是 => because images are
+非常高維度的資料 => very high-dimensional data
+大量 => lots of
+對分類沒幫助的 => that is not useful for classification
+冗餘資訊 => redundant information
+資料量夠大 => provides enough data
+訓練神經網路很划算 => training an NN is cost-effective
+因此 => Therefore
+並不是 => is not
+測試 heuristic learning 的好題目 => a very good test for heuristic learning
+合適得多 => is much better
+我猜 => I guess
+會選 ImageNet => selected ImageNet
+因為它是 => because it is
+AI 社群 => the AI community
+最廣為人知的任務 => the most well-known task
+很容易 => easily
+吸引大家的目光 => capture people’s attention
+事實 => the fact is
+他是對的 => he is correct
+但再說一次 => But again
+真正該發光 => should shine
+資料很難收集 => where data is hard to collect
+需要主動探索 => require active exploration
+機器人領域裡 => in robotics
+有非常多這類任務 => there are many such tasks
+就我的觀察 => From what I’ve observed
+不只擅長 => are good not only at
+寫 heuristic => writing heuristics
+挖出 => uncover
+原始資料裡 => in raw data
+隱藏資訊 => hidden information
+很擅長找出 => but also at finding
+富含資訊量的動作 => informative actions
+
+#f0fd0463
+現在 => Now
+正在鼓勵研究者 => is encouraging researchers
+不使用任何神經網路 => without any NN
+做出 => achieve
+比舊方法 => than older methods
+更好的結果 => better results
+在下面這則 => In the post below
+中文 => in Chinese
+他說 => he says that
+最近五個 => five recent
+機器人 demo => robot demos
+也可以用這種方式完成 => can also be done this way
+大約 => with about
+5 KB 的程式碼 => 5 KB of code
+完全不需要示範資料 => no demo data
+邀請大家 => invites everyone
+一起加入 => to join
+
+#918a77b8
+我們也看到了 => We’ve also seen
+一些讓人興奮的 demo => some exciting demos
+例如 => like
+用 103 bytes => in 103 bytes
+手內旋轉 policy => an in-hand rotation policy
+模擬環境 => in simulation
+另一篇 => another paper
+叫做 => called
+作者 => the authors
+讓 coding agent => ask a coding agent
+透過寫程式碼 => by writing code
+九個視覺任務 => nine vision tasks
+來解 => solve
+沒有訓練 => Without training
+呼叫任何其他模型 => calling any other model
+其中五個 => five of them
+打敗了 => beats
+專用的 CV 模型 => the specialist CV models
+包括 => including
+點追蹤 => point tracking
+絕對深度估計 => metric depth
+
+#db5c4834
+神經網路 => NNs
+依然勝出 => still win
+地方 => Where
+
+#23ed8b89
+別誤會我的意思 => Don’t get me wrong
+我並不是說 => I am not saying
+不好 => are a bad thing
+我們完全不該用它 => we shouldn’t use them at all
+我相信 => I believe
+不是這樣想的 => doesn’t think this way
+在資料稀缺的時候 => when data is scarce
+引入的 => introduced by
+能提供 => can offer
+讓神經網路 overfit => overfitting an NN
+好得多的 => much better
+泛化能力 => generalizability
+表現 => performance
+而如果我們已經有 => And if we already have
+大量 => a large amount of
+資料 => data
+基本上涵蓋了 => basically covers
+整個資料分布 => the entire distribution
+訓練神經網路 => training an NN
+幫我們找出 => help us find
+列舉不完的 => can’t enumerate
+隱藏資訊 => hidden information
+關聯 => relationships
+
+#d88505e
+我的看法 => How I think about it
+資料少 => with little data
+寫程式 => write the program
+資料多 => with a lot of data
+訓練網路 => train the network
+
+#ae837802
+其實還有 => There is also
+一個中間路線 => a middle ground
+一個固定的方程式 => a fixed equation
+少數幾個 => a few
+可訓練參數 => trainable parameters
+我實際試過這個做法 => I actually tried this
+效果還挺不錯的 => it works quite well
+這個方程式 => The equation
+就像是 => acts like
+正則化 => a regularization
+因為我們只去最佳化 => because we only optimize
+裡面的 => inside it
+少數幾個數字 => a few numbers
+模型 => the model
+不容易 => can’t easily
+對資料 overfit => overfit on the data
+
+#8027f585
+我也不認為 => I also don’t think
+程式碼能涵蓋所有事情 => code can cover everything
+慢速 => slow
+準靜態 => quasi-static
+操作任務 => manipulation tasks
+我覺得 => I think
+可能根本不需要神經網路 => may not need an NN at all
+不管我們寫再多程式碼 => no matter how much code we write
+都不可能涵蓋 => it can’t cover
+真實世界裡 => in the real world
+每一種狀況 => every situation
+我的指導教授 => My advisor
+也指出 => also pointed out that
+一旦任務 => once a task
+困難或不可預測 => hard or unpredictable
+需要 => require
+某種程度的推理 => some reasoning
+光靠寫程式碼 => writing code
+可能就不夠了 => may not be enough
+我猜 => I guess
+下一步 => the next step
+大家就會開始 => people will start to
+這個典範 => this paradigm
+壓力測試 => stress-test
+看看 => see
+它的極限 => its limit
+到底在哪裡 => where
+
+#f2578825
+接下來的 => The next
+3 個月 => 3 months
+
+#28e8740f
+就我個人來說 => Personally
+我覺得 => I think
+可能會是 => might be
+AI 社群 => the AI community
+下一個大方向 => the next big direction
+我們不再被 => We are no longer
+卡住 => bottlenecked
+GPU 算力資源 => GPU computing resources
+資料量 => data
+雖然 => though
+還是得 => we still need to
+三大廠 => the Big 3
+買 => buy
+比租 H100 => than renting H100s
+划算多了 => more cost-efficient
+所以我相信 => so I believe
+接下來 3 個月 => the next 3 months
+機會 => the opportunity
+更久一點 => a bit longer
+3 個月後 => 3 months later
+超出我們想像的東西 => something that is out of our imagination
+哈哈 => lol
+之後 => later
+我會試著 => I will try to
+分享 => share
+我自己的成果 => my own results
+
+#1b00ad62
+感謝 => Thanks to
+我的指導教授 => my advisor
+我在 Google 的團隊夥伴 => my teammate at Google
+深入的討論 => the thoughtful discussions
+
+#82bbb770
+使用說明 => use disclosure
+
+#14cb0cc0
+中文版 => The Chinese version
+翻譯 => translated
+對照英文 => against the English
+檢查 => checked
+這一段 => This section
+也是 Claude 起草的 => was also drafted by Claude
+中英文都是 => in both languages
+
+#87888f74
+去年 11 月 => last November
+在一則 X 貼文裡 => in an X post
+也提出過類似的觀點 => made a similar point
+他發現自己 => He finds himself
+有時候 => sometimes
+會回頭用 => turning back to
+傳統方法 => classical methods
+寫程式碼 => writing code
+又慢 => was slow
+又容易出錯 => error-prone
+什麼都靠訓練 => training everything
+很合理 => made sense
+但現在 => but now
+頂尖模型 => a frontier model
+可以很快 => quickly
+寫出並測試 => can write and test
+一個解法 => a solution
+而且這樣可能 => and this can be
+比收集資料 => than collecting data
+訓練模型 => training a model
+還要快 => faster
+換句話說 => In other words
+隨著 coding agent => as coding agents
+越來越強 => become more and more capable
+過去那些 => the old
+對人類來說很難實作 => that were hard for humans to implement
+工程技巧 => engineering tricks
+也許 => maybe
+會變得簡單 => will become easy
+我覺得 => I think
+這正是 => this is exactly
+想法 => the idea of
+
+#b799be39
+退一步 => a step back
+來看 => Taking
+
+#55540afc
+Coding agent => Coding agents
+已經強大到 => have become so powerful that
+我們幾乎瞬間 => nearly instantly
+就能解決 => we can solve
+一個問題 => a problem
+過去 => In the past
+我們需要收集 => we needed to collect
+很多資料 => lots of data
+訓練一個神經網路 => to train an NN
+但有了 => But with
+對許多任務來說 => for many tasks
+我們不再需要 => we no longer need
+大量資料 => a large amount of data
+甚至連 => or even
+資料清理 => data cleaning
+agent 夠聰明 => the agent is smart enough
+這些工作 => these tasks
+全部包辦 => do all of
+
+#cfe15de
+所以我覺得 => So I think
+人類能做出的 => humans can make
+主要貢獻 => the main contribution
+提出 => ask
+正確且重要的 => the right and important
+問題 => questions
+整理 => organize
+agent 的結果 => the agents’ results
+並寫出 => and write
+有洞見 => an insightful
+能啟發別人 => that inspires others
+論文 => paper
+我猜 => My guess is that
+這就是 => this is
+agent 在 => agents
+接下來 12 個月內 => in the next 12 months
+取代不了 => can’t replace
+事 => the thing
+
+#7c426e7a
+致謝 => Acknowledgement
+
+#5747f930
+這篇文章的 => of this post
+初稿 => the first draft
+是我自己寫的 => by myself
+之後 => After that
+給了我 => gave me
+修改建議 => feedback
+幾個 => several
+我之前提過 => I had already made
+但初稿漏掉的 => but missed in the draft
+想法 => points
+寫成段落 => wrote several passages
+我採用了 => I accepted them
+當初 => in the first place
+為什麼需要神經網路 => why we needed NNs
+捷徑的論點 => the shortcut argument
+這個例子 => example
+Claude 想到的 => Claude’s idea
+災難性遺忘 => catastrophic forgetting
+神經網路依然勝出的地方 => Where NNs still win
+最後兩段 => the last two paragraphs
+修正了幾個事實 => corrected a few facts
+補上 => added
+一些數字 => some numbers
+註腳 => the footnotes
+參考文獻 => the references
+小標 => the section headings
+提議了標題 => suggested the title
+找來 => found
+我選的 => I picked
+首圖 => the teaser picture
+畫了 => drew
+其中兩張圖 => two of the figures
+後來 => Later
+我又加上 => I added
+Michael Black 那則貼文 => Michael Black’s post
+觀點 => the point about
+沒必要完全禁用神經網路 => not banning NNs
+退一步來看 => Taking a step back
+這一節 => the section
+X 貼文是 Claude 找到的 => Claude found the X posts
+這幾處也是它 => these parts
+照我的筆記 => from my notes
+寫的 => wrote

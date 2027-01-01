@@ -154,3 +154,15 @@ CS => a CS
 用博士班的時間 => to spend my PhD
 研究 => studying
 Umwelt => Umwelt
+
+#63423407
+能幫我們 => help us
+逃離 => escape
+嗎 => Can
+
+#236bd468
+我對 => My thoughts on
+讓 coding agent => letting a coding agent
+寫 policy => write the policy
+而不是 => instead of
+靠訓練 => training one

@@ -13,7 +13,7 @@ teaserCredit: "*Peacock-shaped Hand Washing Device*, from al-Jazari’s *Book of
 teaserFocus: whole
 cover: /image/heuristic-learning/peacock-cover.jpg
 cite: true
-draft: true
+draft: false
 ---
 
 First of all, I am a huge believer in the bitter lesson{{< cite "sutton2019bitter" >}}, and I think most AI researchers should accept it now, too. However, the bitter lesson makes us kind of sad; it is true from different perspectives, from NLP, computer vision{{< footnote >}}Vincent Sitzmann makes this case in [“The flavor of the bitter lesson for computer vision”](https://www.vincentsitzmann.com/blog/bitter_lesson_of_cv): tasks like 3D reconstruction were intermediate problems we picked because we could solve them, and he expects models that go directly from perception to action to replace them.{{< /footnote >}}, and even robotics now. Since VGGT{{< cite "wang2025vggt" >}} was published, I have started to believe that, for tasks that have abundant data, training an NN (or more specifically, a transformer) is the way to go. To me, this is a very sad situation for academic researchers, because this paradigm tells us that we shouldn’t develop very brilliant algorithms or tricks (in general, we can call them useful “human inductive bias”), under the assumption of the bitter lesson: methods that can scale will eventually outperform those that don’t scale, even if the latter are really well-designed. This leads to the conclusion that if academia focuses on tasks that already have lots of data, we won’t beat big companies or startups with the resources to collect all that data and train a big model on it.
