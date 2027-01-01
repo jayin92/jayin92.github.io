@@ -1,0 +1,21 @@
+# The share banner of a post (tools/share_banners.py), where the one it draws by itself doesn't suit.
+# File name of the post ->
+#   picture = "/image/…"     another picture, or false for the bear
+#   kind    = "frame"        page, bleed or frame (see the tool)
+#   focus   = [70, 50]       bleed: the part to keep when the picture is cut, across and down in percent
+#   crop    = [9, 3, 96, 97] bleed: use only this part: left, top, right, bottom in percent
+#   start, fade = 502, 36    bleed: where the picture begins, and how far it melts into the plain part, in px
+#   lines   = ["…", "…"]     where the title breaks; counts only for the language whose title this is
+[heuristic-learning]
+picture = "/image/heuristic-learning/peacock-hand-washing-device.jpg"
+kind = "bleed"
+crop = [9, 3, 96, 97]
+focus = [50, 0]
+start = 502
+fade = 36
+
+[infinite-tokens]
+lines = ["在 Token", "無限的時代，", "什麼值得", "我們研究？"]
+
+[weec-flappy-bird]
+lines = ["搞什麼飛雞", "補充教材", "陽明交大", "探索體驗營"]

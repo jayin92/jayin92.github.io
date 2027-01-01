@@ -51,6 +51,14 @@ jobs:
           pip install --quiet fonttools brotli py7zr
           python3 tools/subset_fonts.py
 
+      # The picture each post shows when its link is shared (assets/share/). Non-fatal: a post whose
+      # banner can't be drawn keeps the committed one, or shows its first picture.
+      - name: Draw share banners
+        continue-on-error: true
+        run: |
+          pip install --quiet Pillow==13.0.0 PyYAML numpy fonttools brotli budoux==0.11.0
+          python3 tools/share_banners.py
+
       - name: Build
         run: hugo --gc --minify --cleanDestinationDir
 
