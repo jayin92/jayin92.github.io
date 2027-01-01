@@ -74,11 +74,11 @@ I also don’t think code can cover everything. For slow, quasi-static manipulat
 
 Personally, I think heuristic learning might be the next big direction in the AI community. We are no longer bottlenecked by GPU computing resources or data (though we still need to buy coding agents’ API tokens from the Big 3, but this is more cost-efficient than renting H100s imo), so I believe this is the opportunity for the next 3 months (or even a bit longer, but I think 3 months later we will have something that is out of our imagination lol). I will try to share my own results in a later post.
 
-## Stepping back one step
+## Taking a step back
 
-Coding agents and heuristic learning have become so powerful that we can solve a problem nearly instantly. In the past, we needed to collect lots of data to train an NN. But with heuristic learning, we no longer need a large amount of data, or even data cleaning; the agent is smart enough to do all of these tasks.
+Coding agents and heuristic learning have become so powerful that we can solve a problem nearly instantly. In the past, we needed to collect lots of data to train an NN. But with heuristic learning, for many tasks, we no longer need a large amount of data, or even data cleaning; the agent is smart enough to do all of these tasks.
 
-So I think the main contribution humans can make is to ask the right and important questions, organize the agents’ results, and write an insightful paper that inspires others. I believe this is the thing that agents can’t replace in the next 12 months.
+So I think the main contribution humans can make is to ask the right and important questions, organize the agents’ results, and write an insightful paper that inspires others. My guess is that this is the thing agents can’t replace in the next 12 months.
 
 ## Acknowledgement
 
@@ -87,7 +87,7 @@ Thank you to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the 
 ## AI use disclosure
 
 {{< details summary="Claude helped edit this post and wrote a few of its passages. Gemini 4 Neon translated the Chinese version." >}}
-I wrote the first draft of this post by myself. After that, Claude gave me feedback and wrote several passages based on points I had already made but missed in the draft, and I accepted them: why we needed NNs in the first place, the shortcut argument (the Clever Hans example is Claude’s idea), catastrophic forgetting, and the last two paragraphs of “Where NNs still win.” It also corrected a few facts, added some numbers, the footnotes, the references, and the section headings, suggested the title, found the teaser picture I picked, and drew two of the figures. Later, I added the point about Michael Black’s post, the footnote about not banning NNs, and the section “Stepping back one step”; Claude found the X posts and wrote these parts from my notes.
+I wrote the first draft of this post by myself. After that, Claude gave me feedback and wrote several passages based on points I had already made but missed in the draft, and I accepted them: why we needed NNs in the first place, the shortcut argument (the Clever Hans example is Claude’s idea), catastrophic forgetting, and the last two paragraphs of “Where NNs still win.” It also corrected a few facts, added some numbers, the footnotes, the references, and the section headings, suggested the title, found the teaser picture I picked, and drew two of the figures. Later, I added the point about Michael Black’s post, the footnote about not banning NNs, and the section “Taking a step back”; Claude found the X posts and wrote these parts from my notes.
 
 The Chinese version was translated by Gemini 4 Neon, and Claude checked it against the English. This section was also drafted by Claude, in both languages.
 {{< /details >}}
