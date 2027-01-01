@@ -28,6 +28,8 @@ Recently, a blog post by Jiayi Weng went viral on X. In “Beating Neural Nets w
 
 So why did we need NNs in the first place? To me, an NN is a good way to extract the rules and relationships hidden in a huge amount of data, because humans can’t go through all of that data and find the patterns by ourselves. But if a coding agent can do this for us, writing those patterns down as code isn’t necessarily worse than training an NN. I think this is also why heuristic learning is happening now: some of this was already possible in the past, but it required way too much engineering effort. Now the agent can write the code, run it, and fix it by itself.
 
+Michael Black made a similar point in [an X post](https://x.com/Michael_J_Black/status/2118585264918368370) last November. He finds himself sometimes turning back to classical methods: when writing code was slow and error-prone, training everything made sense, but now a frontier model can write and test a solution quickly, and this can be faster than collecting data and training a model. In other words, as coding agents become more and more capable, maybe the old engineering tricks that were hard for humans to implement will become easy. I think this is exactly the idea of heuristic learning.
+
 The same idea appears in the paper “Pixel Code Policy”{{< cite "jiang2026pixelcode" >}}. For each robotics task, the authors give the same coding agent and the same prompt 50 demonstrations, and ask it to write code that directly controls the robot arms from camera images. On 15 real-world tasks, the code succeeds 84.7% of the time on average, against 41.7% for π0.5{{< cite "black2025pi05" >}}. I think the story of this paper holds up, because the code the agent wrote can run on a pure CPU, and it is fast enough: under 19 ms per call, while the robots run at 15 Hz. With this approach, we can eliminate the need for a local GPU; we just need a very complicated but robust policy to drive the robots to complete tasks.
 
 {{<figure src="/image/heuristic-learning/pixel-code-policy.png" alt="50 demonstrations and a task-agnostic prompt go into a frontier VLM, and a file called policy.py with 516 lines comes out" caption="Pixel Code Policy: 50 demonstrations and one prompt go in, `policy.py` comes out." credit="Hanxiao Jiang et al., [project repository](https://github.com/Jianghanxiao/PixelCodePolicy), MIT License">}}
@@ -52,7 +54,7 @@ Jiayi also mentions that this could avoid catastrophic forgetting. To me, this m
 
 Someone may also argue that the code an agent writes for ImageNet isn’t as efficient as SOTA NN methods; I agree. I think heuristic learning is not quite suitable for this task, because images are very high-dimensional data with lots of redundant information that is not useful for classification, and ImageNet provides enough data that training an NN is cost-effective here. Therefore, I think ImageNet is not a very good test for heuristic learning; in-hand rotation is much better. I guess Jiayi selected ImageNet because it is the most well-known task in the AI community and can easily capture people’s attention, and the fact is: he is correct. But again, I think heuristic learning should shine in tasks where data is hard to collect or that require active exploration, and there are many such tasks in robotics. From what I’ve observed, agents are good not only at writing heuristics that uncover hidden information in raw data, but also at finding informative actions.
 
-Now, Jiayi is encouraging researchers to use heuristic learning (without any NN) to achieve better results than older methods. In the post below (in Chinese), he says that five recent “solved JEPA” robot demos can also be done this way, with about 5 KB of code and no demo data, and invites everyone to join.
+Now, Jiayi is encouraging researchers to use heuristic learning (without any NN) to achieve better results than older methods{{< footnote >}}In [a newer post](https://x.com/Trinkle23897/status/2138731170716414161) (in Chinese), he takes the challenge to real robots: any trick is allowed, except an NN. I don’t think it’s necessary to completely ban NNs in real-world cases, because the agent can also decide to train one if it’s needed and effective. But for fun, it’s fine.{{< /footnote >}}. In the post below (in Chinese), he says that five recent “solved JEPA” robot demos can also be done this way, with about 5 KB of code and no demo data, and invites everyone to join.
 
 {{< x user="Trinkle23897" id="2137792253796175998" >}}
 
@@ -72,6 +74,12 @@ I also don’t think code can cover everything. For slow, quasi-static manipulat
 
 Personally, I think heuristic learning might be the next big direction in the AI community. We are no longer bottlenecked by GPU computing resources or data (though we still need to buy coding agents’ API tokens from the Big 3, but this is more cost-efficient than renting H100s imo), so I believe this is the opportunity for the next 3 months (or even a bit longer, but I think 3 months later we will have something that is out of our imagination lol). I will try to share my own results in a later post.
 
+## Stepping back one step
+
+Coding agents and heuristic learning have become so powerful that we can solve a problem nearly instantly. In the past, we needed to collect lots of data to train an NN. But with heuristic learning, we no longer need a large amount of data, or even data cleaning; the agent is smart enough to do all of these tasks.
+
+So I think the main contribution humans can make is to ask the right and important questions, organize the agents’ results, and write an insightful paper that inspires others. I believe this is the thing that agents can’t replace in the next 12 months.
+
 ## Acknowledgement
 
 Thank you to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the thoughtful discussions!
@@ -79,7 +87,7 @@ Thank you to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the 
 ## AI use disclosure
 
 {{< details summary="Claude helped edit this post and wrote a few of its passages. Gemini 4 Neon translated the Chinese version." >}}
-I wrote the first draft of this post by myself. After that, Claude gave me feedback and wrote several passages based on points I had already made but missed in the draft, and I accepted them: why we needed NNs in the first place, the shortcut argument (the Clever Hans example is Claude’s idea), catastrophic forgetting, and the last two paragraphs of “Where NNs still win.” It also corrected a few facts, added some numbers, the footnotes, the references, and the section headings, suggested the title, found the teaser picture I picked, and drew two of the figures.
+I wrote the first draft of this post by myself. After that, Claude gave me feedback and wrote several passages based on points I had already made but missed in the draft, and I accepted them: why we needed NNs in the first place, the shortcut argument (the Clever Hans example is Claude’s idea), catastrophic forgetting, and the last two paragraphs of “Where NNs still win.” It also corrected a few facts, added some numbers, the footnotes, the references, and the section headings, suggested the title, found the teaser picture I picked, and drew two of the figures. Later, I added the point about Michael Black’s post, the footnote about not banning NNs, and the section “Stepping back one step”; Claude found the X posts and wrote these parts from my notes.
 
 The Chinese version was translated by Gemini 4 Neon, and Claude checked it against the English. This section was also drafted by Claude, in both languages.
 {{< /details >}}
