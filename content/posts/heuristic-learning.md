@@ -6,9 +6,9 @@ tags:
   - AI
   - Robotics
   - Thoughts
-teaser: /image/heuristic-learning/woman-holding-a-balance.jpg
+teaser: /image/heuristic-learning/big-fish-eat-little-fish.jpg
 teaserFocus: whole
-cover: /image/heuristic-learning/balance-cover.jpg
+cover: /image/heuristic-learning/big-fish-cover.jpg
 cite: true
 draft: true
 ---

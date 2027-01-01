@@ -7,11 +7,11 @@ tags:
   - AI
   - Robotics
   - Thoughts
-teaser: /image/heuristic-learning/woman-holding-a-balance.jpg
-teaserCaption: "Weighing by hand, no gradient descent."
-teaserCredit: "Johannes Vermeer, *Woman Holding a Balance* (c. 1664), [National Gallery of Art](https://www.nga.gov/artworks/1236-woman-holding-balance)"
+teaser: /image/heuristic-learning/big-fish-eat-little-fish.jpg
+teaserCaption: "The bitter lesson, engraved in 1557."
+teaserCredit: "Pieter van der Heyden after Pieter Bruegel the Elder, *The Big Fish Eat the Little Fish* (1557), [National Gallery of Art](https://www.nga.gov/artworks/57872-big-fish-eat-little-fish)"
 teaserFocus: whole
-cover: /image/heuristic-learning/balance-cover.jpg
+cover: /image/heuristic-learning/big-fish-cover.jpg
 cite: true
 draft: true
 ---
