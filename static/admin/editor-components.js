@@ -432,7 +432,7 @@
         { name: 'open', label: 'Open by default', widget: 'boolean', required: false, default: false },
         { name: 'content', label: 'Content (Markdown)', widget: 'text' },
       ],
-      pattern: /\{\{<\s*details((?:\s+[a-zA-Z]+="?[^"\s>]*"?)*)\s*>\}\}\n?([\s\S]*?)\n?\{\{<\s*\/details\s*>\}\}/,
+      pattern: /\{\{<\s*details((?:\s+[a-zA-Z]+=(?:"[^"]*"|[^"\s>]+))*)\s*>\}\}\n?([\s\S]*?)\n?\{\{<\s*\/details\s*>\}\}/,
       fromBlock: function (m) {
         var a = {};
         String(m[1] || '').replace(/([a-zA-Z]+)=(?:"([^"]*)"|(\S+))/g, function (_, k, q, b) { a[k] = q !== undefined ? q : b; });

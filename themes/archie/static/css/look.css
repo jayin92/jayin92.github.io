@@ -223,6 +223,10 @@ code { background-color: var(--wash); }
   color: var(--ink);
 }
 .alert { border-left-width: 1px; border-radius: 0; background: none; }
+/* A fold, {{< details summary="…" >}}: one line of prose with a triangle, the rest under it */
+.body > details:not(.alert) { margin: 1.4em 0; }
+.body > details:not(.alert) > summary { cursor: pointer; }
+.body > details:not(.alert) > p { margin: 0.9em 0; }
 .linkcard { border: 1px solid var(--line); }
 .body .linkcard-desc { color: var(--muted); }
 .toc summary, .toc a.active { font-weight: var(--regular); }
@@ -552,12 +556,14 @@ html.search-open { overflow: hidden; }
   /* folded parts open and close instead of jumping (Chrome 131; elsewhere as before) */
   :root { interpolate-size: allow-keywords; }
   .alert::details-content,
+  .body > details::details-content,
   .rare-tags::details-content {
     block-size: 0;
     overflow: clip;
     transition: block-size 0.22s ease, content-visibility 0.22s allow-discrete;
   }
   .alert[open]::details-content,
+  .body > details[open]::details-content,
   .rare-tags[open]::details-content { block-size: auto; }
   @media (max-width: 1199.98px) {
     .toc details::details-content {
