@@ -20,6 +20,7 @@ import pathlib
 import re
 import sys
 import tomllib
+import unicodedata
 
 import numpy as np
 import yaml
@@ -31,7 +32,7 @@ OUT = ROOT / "assets/share"
 FONTS = ROOT / "themes/archie/static/fonts"
 
 W, H, MARGIN = 1200, 630, 56
-TOP = 124       # the title goes between these two. X lays the post's title over the bottom of the picture
+TOP = 134       # the title goes between these two. X lays the post's title over the bottom of the picture
 BOTTOM = 500    # as a dark strip; on a phone it takes the lowest fifth
 INK, PAGE, LINE = "#1f2328", "#ffffff", "#e4e7ea"   # as in css/look.css
 SIZES = range(72, 29, -1)
@@ -95,6 +96,13 @@ def open_picture(path):
 
 
 # ---- text ----
+
+def drawable(title):
+    """The title without emoji and other symbols that neither font has."""
+    kept = "".join(c for c in title if ord(c) in CHARTER.chars or ord(c) in SERIF_TC.chars
+                   or unicodedata.category(c) not in ("So", "Sk", "Cf", "Mn", "Me"))
+    return " ".join(kept.split())
+
 
 def runs(text, size, chinese):
     """Split text into (piece, font): Charter for Latin, 7% larger beside Chinese, Noto Serif TC for the rest."""
@@ -165,7 +173,7 @@ def wrap(title, size, room, chinese, whole_terms):
 
 def set_title(title, chinese, room, by_hand=None):
     """(size, lines, leading): large, or a little smaller if the lines then break better."""
-    leading = 1.34 if chinese else 1.18
+    leading = 1.28 if chinese else 1.18
     if by_hand and re.sub(r"[\s|-]", "", "".join(by_hand)) == re.sub(r"[\s|-]", "", title):
         for size in SIZES:
             if max(width(line, size, chinese) for line in by_hand) <= room and len(by_hand) * size * leading <= BOTTOM - TOP:
@@ -312,13 +320,13 @@ def with_bear():
 
 def banner(title, chinese, path, options):
     if not path:
-        title_set = set_title(title, chinese, 660, options.get("lines"))
+        title_set = set_title(title, chinese, 660, options.get("lines" if chinese else "lines_en"))
         canvas, ink = with_bear()
         draw_text(canvas, title_set, chinese, ink, mark=False)
         return canvas, "bear", title_set
     image = open_picture(path)
     kind = options.get("kind") or kind_of(image, path)
-    title_set = set_title(title, chinese, 490, options.get("lines"))
+    title_set = set_title(title, chinese, 490, options.get("lines" if chinese else "lines_en"))
     if kind == "bleed":
         canvas, ink = bleed(image, options, MARGIN + 490)
     else:
@@ -342,7 +350,7 @@ def main(wanted):
                 if other != path and other.exists():
                     files.append(front_matter(other))
             source, options = pick_picture(post, files, share, covers)
-            title = str(files[0][0]["title"]).strip()
+            title = drawable(str(files[0][0]["title"]))
             image, kind, (size, lines, _) = banner(title, bool(re.search("[\u4e00-\u9fff]", title)), source, options)
             image.save(OUT / f"{path.stem}.jpg", quality=90, subsampling=0, optimize=True, progressive=True)
             print(f"{path.stem}: {kind} {source.name if source else ''}, {size}px {' / '.join(lines)}")

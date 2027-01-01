@@ -5,7 +5,9 @@
 #   focus   = [70, 50]       bleed: the part to keep when the picture is cut, across and down in percent
 #   crop    = [9, 3, 96, 97] bleed: use only this part: left, top, right, bottom in percent
 #   start, fade = 502, 36    bleed: where the picture begins, and how far it melts into the plain part, in px
-#   lines   = ["…", "…"]     where the title breaks; counts only for the language whose title this is
+#   lines, lines_en = ["…"]  where the Chinese and the English title break; ignored once the title changes
+
+# The peacock and its servant, out of the tall page
 [heuristic-learning]
 picture = "/image/heuristic-learning/peacock-hand-washing-device.jpg"
 kind = "bleed"
@@ -16,6 +18,33 @@ fade = 36
 
 [infinite-tokens]
 lines = ["在 Token", "無限的時代，", "什麼值得", "我們研究？"]
+lines_en = ["What is worth", "studying in", "the era of", "infinite tokens?"]
 
 [weec-flappy-bird]
 lines = ["搞什麼飛雞", "補充教材", "陽明交大", "探索體驗營"]
+lines_en = ["Flappy Bird", "Extra Material", "NYCU", "Winter Camp"]
+
+[sierpinski-triangle]
+lines = ["有關謝爾賓斯基", "三角形 aka", "Sierpinski triangle"]
+
+[first-year-in-science-class]
+lines = ["在科學班的一年─", "2018/6~2019/8的回顧"]
+
+[108-wuling-math-mid-term-test]
+lines = ["武陵高中108學年度", "第一學期二年級科學班", "數學科第二次段考"]
+
+[108-wuling-programming-competition]
+lines = ["108學年度武陵", "資訊學科能力競賽", "上機考題目分享"]
+
+[110-fall-intro-to-computer]
+lines = ["交大資工修課心得：", "計算機概論與程式設計", "黃敬群"]
+
+[110-fall-intro-to-computer-networking]
+lines = ["交大資工修課心得：", "計算機網路概論", "蕭旭峰"]
+lines_en = ["NYCU CS Course Review:", "Introduction to", "Computer Networks", "Hsu-Feng Hsiao"]
+
+[110-fall-physics-1]
+lines_en = ["NYCU CS Course Review:", "Physics (I)", "Wei-I Lee"]
+
+[110-spring-uav]
+lines_en = ["NYCU CS Course Review:", "Introduction to", "Autonomous Drones", "and Computer Vision", "Kuan-Wen Chen"]
