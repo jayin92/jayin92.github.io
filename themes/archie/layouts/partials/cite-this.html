@@ -13,7 +13,7 @@
 {{- $zh := hasPrefix .Language.Lang "zh" -}}
 {{- $line := cond $zh
       (printf "%s，〈%s〉，%s，%s，%s" (delimit $authors "、") .Title site.Title (.Date.Format "2006 年 1 月 2 日") .Permalink)
-      (printf "%s, “%s,” %s, %s, %s" (delimit $authors ", " " and ") .Title site.Title (.Date.Format "January 2, 2006") .Permalink) -}}
+      (printf "%s, “%s%s” %s, %s, %s" (delimit $authors ", " " and ") .Title (cond (findRE `[?!]$` .Title 1 | len | lt 0) "" ",") site.Title (.Date.Format "January 2, 2006") .Permalink) -}}
 <section class="cite-this" aria-labelledby="cite-this">
 	<h2 id="cite-this">{{ i18n "cite_this" }}</h2>
 	<div class="highlight"><pre tabindex="0"><code>{{ $line }}</code></pre></div>

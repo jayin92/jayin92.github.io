@@ -15,6 +15,7 @@ teaserFocus: whole
 cover: /image/infinite-tokens/unicorn-cover.jpg
 aiTranslated: true
 translator: Gemini 4 Neon
+cite: true
 draft: false
 ---
 

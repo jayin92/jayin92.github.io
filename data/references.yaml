@@ -23,3 +23,68 @@ kerbl2023gaussians:
   venue: ACM Transactions on Graphics
   year: 2023
   doi: 10.1145/3592433
+sutton2019bitter:
+  author: Rich Sutton
+  title: The Bitter Lesson
+  year: 2019
+  url: http://www.incompleteideas.net/IncIdeas/BitterLesson.html
+wang2025vggt:
+  author: [Jianyuan Wang, Minghao Chen, Nikita Karaev, Andrea Vedaldi, Christian Rupprecht, David Novotny]
+  title: "VGGT: Visual Geometry Grounded Transformer"
+  venue: CVPR
+  year: 2025
+  url: https://arxiv.org/abs/2503.11651
+weng2026beating_neural_networks_with_code:
+  author: Jiayi Weng
+  title: Beating Neural Nets with Code
+  venue: Blog post
+  year: 2026
+  url: https://trinkle23897.github.io/beating-neural-nets/
+krizhevsky2012imagenet:
+  author: [Alex Krizhevsky, Ilya Sutskever, Geoffrey E. Hinton]
+  title: ImageNet Classification with Deep Convolutional Neural Networks
+  venue: NeurIPS
+  year: 2012
+  url: https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html
+badia2020agent57:
+  author: [Adrià Puigdomènech Badia, Bilal Piot, Steven Kapturowski, Pablo Sprechmann, Alex Vitvitskyi, Zhaohan Daniel Guo, Charles Blundell]
+  title: "Agent57: Outperforming the Atari Human Benchmark"
+  venue: ICML
+  year: 2020
+  url: https://proceedings.mlr.press/v119/badia20a.html
+jiang2026pixelcode:
+  author: [Hanxiao Jiang, Chenhao Hong, Qinxi Yu, Yuwen Gong, Shenlong Wang, Yunzhu Li]
+  title: "Pixel Code Policy: Discovering Simple Visuomotor Programs from Demonstrations"
+  venue: arXiv
+  year: 2026
+  url: https://arxiv.org/abs/2611.40331
+black2025pi05:
+  author: [Kevin Black, Noah Brown, James Darpinian, Karan Dhabalia, Danny Driess, Adnan Esmail, Michael Robert Equi, Chelsea Finn, Niccolo Fusai, Manuel Y. Galliker, Dibya Ghosh, Lachy Groom, Karol Hausman, Brian Ichter, Szymon Jakubczak, Tim Jones, Liyiming Ke, Devin LeBlanc, Sergey Levine, Adrian Li-Bell, Mohith Mothukuri, Suraj Nair, Karl Pertsch, Allen Z. Ren, Lucy Xiaoyang Shi, Laura Smith, Jost Tobias Springenberg, Kyle Stachowicz, James Tanner, Quan Vuong, Homer Walke, Anna Walling, Haohuan Wang, Lili Yu, Ury Zhilinsky]
+  title: "π0.5: a Vision-Language-Action Model with Open-World Generalization"
+  venue: CoRL
+  year: 2025
+  url: https://proceedings.mlr.press/v305/black25a.html
+liu2023libero:
+  author: [Bo Liu, Yifeng Zhu, Chongkai Gao, Yihao Feng, Qiang Liu, Yuke Zhu, Peter Stone]
+  title: "LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning"
+  venue: NeurIPS
+  year: 2023
+  url: https://arxiv.org/abs/2306.03310
+zhou2025liberopro:
+  author: [Xueyang Zhou, Yangming Xu, Guiyao Tie, Yongchao Chen, Guowen Zhang, Duanfeng Chu, Pan Zhou, Lichao Sun]
+  title: "LIBERO-PRO: Towards Robust and Fair Evaluation of Vision-Language-Action Models Beyond Memorization"
+  venue: arXiv
+  year: 2025
+  url: https://arxiv.org/abs/2510.03827
+pfungst1911cleverhans:
+  author: Oskar Pfungst
+  title: Clever Hans (The Horse of Mr. Von Osten)
+  venue: Henry Holt
+  year: 1911
+  url: https://www.gutenberg.org/ebooks/33936
+luo2026codevision:
+  author: [Zixuan Luo, Dezhi Luo, Zehong Zhao, Qingying Gao, Yuhan Wu, Yilan Zhang, Junruo Huang, Renrui Zhang, Jingqi Tong, Felix Juefei-Xu, Desmond Zee, Ziyu Guo, Mengyue Yang, Ziqi Huang, Lei Yang, Zhongang Cai, Maijunxian Wang, Ran Ji, Hokin Deng]
+  title: Coding Agents Are State-of-the-Art Computer Vision Models
+  venue: Preprint
+  year: 2026
+  url: https://code-vision-model.com/

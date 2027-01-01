@@ -13,6 +13,7 @@ teaserCaption: "One stream, many Umwelten."
 teaserCredit: "*The Unicorn Purifies Water* (1495–1505), [The Met](https://www.metmuseum.org/art/collection/search/467638)"
 teaserFocus: whole
 cover: /image/infinite-tokens/unicorn-cover.jpg
+cite: true
 draft: false
 ---
 
