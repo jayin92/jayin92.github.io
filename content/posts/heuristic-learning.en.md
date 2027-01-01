@@ -54,8 +54,7 @@ Someone may also argue that the code an agent writes for ImageNet isn’t as eff
 
 Now, Jiayi is encouraging researchers to use heuristic learning (without any NN) to achieve better results than older methods. In the post below (in Chinese), he says that five recent “solved JEPA” robot demos can also be done this way, with about 5 KB of code and no demo data, and invites everyone to join.
 
-<blockquote class="twitter-tweet" data-dnt="true"><a href="https://x.com/Trinkle23897/status/2137792253796175998">Jiayi Weng (@Trinkle23897) on X, December 29, 2026</a></blockquote>
-<script async src="https://platform.x.com/widgets.js" charset="utf-8"></script>
+{{< x user="Trinkle23897" id="2137792253796175998" >}}
 
 We’ve also seen some exciting demos, like [an in-hand rotation policy in 103 bytes](https://github.com/DavidLXu/revo3-heuristic-learning) (in simulation), and another paper called “Coding Agents Are State-of-the-Art Computer Vision Models”{{< cite "luo2026codevision" >}}, where the authors ask a coding agent to solve nine vision tasks by writing code. Without training or calling any other model, it beats the specialist CV models on five of them, including point tracking and metric depth.
 

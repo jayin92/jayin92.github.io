@@ -1,0 +1,46 @@
+{{- /* A post on X, embedded: {{< x user="Trinkle23897" id="2137792253796175998" >}} (the CMS's "X (Twitter) post").
+       Takes the place of Hugo's own x shortcode, which asks X for the post during the build: when X doesn't
+       answer, the whole site (digest included) fails to deploy. Here X's widgets.js draws the post in the
+       reader's browser, in the site's light or dark theme. Until then, or where X is blocked, a link shows. */ -}}
+{{- $user := .Get "user" -}}
+{{- $id := .Get "id" -}}
+{{- if and $user $id -}}
+<div class="x-post" data-id="{{ $id }}"><blockquote class="twitter-tweet" data-dnt="true" data-align="center" data-lang="{{ if hasPrefix site.Language.Lang "zh" }}zh-tw{{ else }}en{{ end }}"><a href="https://x.com/{{ $user }}/status/{{ $id }}">@{{ $user }} · X</a></blockquote></div>
+{{- if not (.Page.Store.Get "x-post") }}{{ .Page.Store.Set "x-post" true }}
+<script>
+(function () {
+	function dark() {
+		var c = document.documentElement.getAttribute('data-theme-choice');
+		return c === 'dark' || (c !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+	}
+	function start() {
+		// X reads the theme once, when it draws the post
+		var theme = dark() ? 'dark' : 'light';
+		document.querySelectorAll('.x-post').forEach(function (box) {
+			box.setAttribute('data-drawn', theme);
+			box.querySelector('.twitter-tweet').setAttribute('data-theme', theme);
+		});
+		var s = document.createElement('script');
+		s.async = true;
+		s.src = 'https://platform.x.com/widgets.js';
+		document.body.appendChild(s);
+	}
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+	// so a change of theme draws it again; the old one stays until the new one is there
+	document.addEventListener('themechange', function (e) {
+		var t = window.twttr && twttr.widgets;
+		if (!t || !t.createTweet) return;
+		document.querySelectorAll('.x-post').forEach(function (box) {
+			var old = Array.prototype.slice.call(box.children), theme = e.detail && e.detail.dark ? 'dark' : 'light';
+			if (box.getAttribute('data-drawn') === theme) return;
+			box.setAttribute('data-drawn', theme);
+			t.createTweet(box.getAttribute('data-id'), box, { theme: theme, dnt: true, align: 'center' })
+				.then(function (el) { if (el) old.forEach(function (o) { o.remove(); }); });
+		});
+	});
+})();
+</script>
+{{- end -}}
+{{- else -}}
+{{- warnf "%s: {{< x >}} needs user=\"…\" and id=\"…\"" .Position -}}
+{{- end -}}
