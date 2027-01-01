@@ -32,6 +32,8 @@ draft: false
 
 Michael Black 去年 11 月在[一則 X 貼文](https://x.com/Michael_J_Black/status/2118585264918368370)裡也提出過類似的觀點。他發現自己有時候會回頭用傳統方法：以前寫程式碼又慢又容易出錯，什麼都靠訓練很合理，但現在頂尖模型可以很快寫出並測試一個解法，而且這樣可能比收集資料再訓練模型還要快。換句話說，隨著 coding agent 越來越強，過去那些對人類來說很難實作的工程技巧，也許會變得簡單。我覺得這正是 heuristic learning 的想法。
 
+{{< x user="Michael_J_Black" id="2118585264918368370" >}}
+
 同樣的想法也出現在論文〈Pixel Code Policy〉{{< cite "jiang2026pixelcode" >}}裡。針對每一個機器人任務，作者把 50 筆示範資料交給同一個 coding agent，搭配同一份 prompt，請它寫出能直接根據相機畫面控制機器手臂的程式碼。在 15 個真實世界任務上，這套程式碼的平均成功率達到 84.7%，而 π0.5{{< cite "black2025pi05" >}} 則是 41.7%。我覺得這篇論文的故事站得住腳，因為 agent 寫出來的程式碼可以在純 CPU 上執行，而且速度夠快：每次呼叫不到 19 ms，而機器人的運作頻率是 15 Hz。用這種做法，我們就能省掉對本機 GPU 的需求；只需要一個雖然很複雜但夠穩健的 policy，來驅動機器人完成任務。
 
 {{<figure src="/image/heuristic-learning/pixel-code-policy.png" alt="50 筆示範資料和一份不分任務的 prompt 送進頂尖 VLM，產出一個名為 policy.py、共 516 行的檔案" caption="Pixel Code Policy：輸入 50 筆示範資料與一份 prompt，輸出 `policy.py`。" credit="Hanxiao Jiang 等人，[專案程式碼庫](https://github.com/Jianghanxiao/PixelCodePolicy)，MIT License">}}
