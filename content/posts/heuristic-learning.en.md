@@ -82,7 +82,7 @@ So I think the main contribution humans can make is to ask the right and importa
 
 ## Acknowledgement
 
-Thank you to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the thoughtful discussions!
+Thanks to my advisor Yu-Lun Liu and my teammate at Google, CK Hsieh, for the thoughtful discussions!
 
 ## AI use disclosure
 
