@@ -1,0 +1,13 @@
+{{- /* The banner of a post for link previews: assets/share/<file name>.jpg, drawn by tools/share_banners.py
+       (CI runs it before every build). Its address holds a hash of the picture, so a changed banner is
+       fetched anew by sites that keep copies. Returns a dict like partials/page-image.html plus alt,
+       or false without a banner. */ -}}
+{{- $out := false -}}
+{{- if and .IsPage .File (in site.Params.mainSections .Type) -}}
+  {{- with resources.Get (printf "share/%s.jpg" .File.BaseFileName) -}}
+    {{- $file := . | fingerprint "md5" -}}
+    {{- $out = dict "url" $file.Permalink "width" .Width "height" .Height "large" true
+          "alt" (printf "%s (%s, blog.jayinnn.dev)" ($.Title | plainify) site.Params.author.name) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
