@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2027-01-02（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2027-01-02（週六）</h1>
+<p><b>今日導讀</b>：週六 arXiv 沒有新清單，今晚從週五的清單和 HF 週五的熱門裡挑還沒讀過的。三篇深讀剛好都在回答同一個問題：3D 幾何要放在系統的哪一層。ReconViaGen-Agent 讓 3D 生成模型負責擺好物件，VLM 只寫房間的程式；LoFT 把影片的時間順序和相機狀態塞回 geometry foundation model 的迴圈裡；MemoWrist 則用一次手腕相機掃描建出 3D 記憶，讓 VLA 拿掉外部相機。新聞這邊有 Stewart Brand 過世、Simon Willison 的 2026 LLM 年度回顧，還有一個 18 KiB 的純 C 語音偵測器。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. ReconViaGen-Agent（GenuX × 港中大深圳 × 清華，韓曉光等）：物件交給 3D 生成模型擺，VLM 只負責房間和會動的家具</h3>
+<p><a href="https://arxiv.org/abs/2612.48539">arXiv 2612.48539</a>｜cs.CV｜GenuX、香港中文大學（深圳）、清華大學；HF 40 upvotes</p>
+<p><b>問題</b>：用 coding agent 把一個真實房間重建成可執行的 Blender 程式，好處是每個物件、材質、燈光都能單獨編輯，拿去做模擬或機器人學習很方便。但開源 VLM 寫出來的物件雖然認得出來，位置和尺寸常常歪掉。作者認為問題出在分工：櫃子這種有門有鉸鏈的東西很適合寫成程式，可是水壺這種自由曲面的剛體沒有精簡的程式描述，只能靠一輪又一輪 render-and-compare 慢慢逼近。</p>
+<p><b>方法</b>：三個元件。第一是資料集 <b>ReconSceneNet</b>：從 1,000 多個室內場景的 RGB-D 軌跡，整理出 61,062 個物件實例，每個都配上完整 mesh 和經過幾何驗證的 pose。驗收條件是 mesh 外框和標註框的 3D IoU 至少 0.5，可見表面的 trimmed Chamfer（CD<sub>90</sub>）不超過 3 cm。論文舉了一個水壺的例子：把壺身轉 180 度，表面誤差只差不到 1 mm，但把手跑到另一邊。這種模稜兩可的情況，他們離線讓 GPT 看疊圖選一個，而且還要通過幾何檢查。第二是物件模型 <b>ReconViaGen-Occ</b>：建在 SAM 3D Objects 上，shape generator 凍結，先用 25 步 flow 生成 16³ 的 shape latent，再讓 pose branch 讀 latent 和兩個視角的 DINOv2 特徵，一次 forward 回歸 9D pose（旋轉、平移、各軸縮放）。pose 的監督不是直接抄 GT 變換，而是把生成和目標的表面體素放到同一座標系，算 soft Dice 重疊，因為生成的 mesh 大小和正規方向本來就可能和參考不同。pose branch 先在 HyperScene、Hypersim、LASA 上預訓練 40,000 步，再用 ReconSceneNet 做 20,000 步 SFT（rank-128 LoRA）。第三是 agent 端：先用 differentiable rendering 對 mask、depth、表面距離做 50 步 Adam 微調 pose，再交給 VLM 一套「幾何感知的 coding skill」，照四個階段走：房間結構、櫃子門抽屜、燈光材質、把手細節。skill 會算每個物件佔了多少比例的深度誤差（超過 5 cm 的像素），排好先修誰。</p>
+<p><b>結果</b>：15 個 ScanNet++ 房間、297 張 held-out 視角。DeepSeek-V4.1-Flash 在相同呼叫上限（560 次）下，PSNR 從 14.43 升到 16.83 dB，D@5（深度誤差在 5 cm 內的像素比例）從 68.24% 升到 84.54%，depth L1 從 12.81 降到 6.64 cm；Mistral 5 Flash 的 D@5 從 57.01% 升到 82.23%。和 GPT-6.3 Astra 自己寫整個場景（每間房 10 美元預算）相比，DeepSeek 加上這套框架只差 0.28 dB 和 3.2 個百分點，成本是每間 1.09 美元對 9.85 美元。物件層級在 SCANnotate++ 和 ADT Static 上六項指標都第一，F@2 在 SCANnotate++ 比 WorldSculpt + Boxer 高 3.49 點，在 ADT Static 比 RecGen 高 3.41 點。</p>
+<p><b>限制與疑問</b>：需要有 pose 的 RGB-D 和 instance mask，深度或分割錯了會同時拖累物件和程式。作者自己說試過微調 shape branch 但沒有比原本的 SAM 3D Objects 好，所以真實資料目前只監督 pose。評估只看渲染和深度，沒有真的把場景丟進模擬器讓機器人互動。另外 GPT 參與了資料集的 pose 選擇，雖然是離線的，但這個步驟的錯誤率論文沒有量化。</p>
+<p><b>為什麼值得看</b>：這是「3D 生成當成 agent 的工具」這條線上很乾淨的一個分工實驗，和昨天早報的 TRELLIS.3 可以對照著看。如果你在做 3D 場景合成，ReconSceneNet 這種「真實掃描 + 完整 mesh + 驗證過的 pose」資料本身就很有價值；而「用體素重疊監督 pose、不抄 GT 變換」的做法，也可以直接搬到任何生成式物件放置的任務上。延伸想法：把 RGB-D 換成前饋重建模型估出來的深度，看整條流程能撐多少。</p>
+
+<h3>2. LoFT（地平線機器人 Horizon Robotics）：影片不是一堆無序的照片，把時間順序和相機狀態放回迴圈裡</h3>
+<p><a href="https://arxiv.org/abs/2612.12494">arXiv 2612.12494</a>｜cs.CV｜Horizon Robotics、合肥綜合性國家科學中心人工智慧研究院；模型權重已放上 Hugging Face</p>
+<p><b>問題</b>：VGGT、π³、Depth Anything 3 這類 geometry foundation model 把多張圖當成「集合」處理，靠視覺特徵在視角間找對應。這讓它能吃任意順序的圖，但套到影片上時，等於把最便宜的先驗（相鄰幀很像）丟掉了。而真實世界的視覺資料大多是連續影片。</p>
+<p><b>方法</b>：一個有兩個迴圈的 transformer，共 514.5M 參數（共享權重只算一次），encoder 從 DINOv3 ViT-L/16 初始化。第一個迴圈 LB1 做視覺聚合：8 次迭代裡，奇數步是局部注意力，每個 frame 只看時間半徑 a 內的鄰居，半徑每次加倍（訓練時是 1、2、4、8，窗口寬 3、5、9、17），偶數步是全片段的全域注意力，讓遠處的回訪也能接上。第二個迴圈 LB2 做相機精煉：每個 frame 加一個 camera token，每步讀出絕對 pose 和 FoV，然後在 SE(3) 上往預測值走 α 的比例（α 從 0.5 線性升到 0.8），重新編碼成下一步的 camera token。這有點像把 DROID-SLAM 的迭代更新變成 transformer 的內部狀態。每一步的相機預測都有監督，權重 0.7<sup>L−k</sup>，越後面越重。因為權重共用，推論時窗口半徑可以照影片長度調：64 幀以內半徑 1，超過 64、128、256、512 各加一。訓練資料是 80 個公開來源、約 297 萬段序列、9.6 億張圖，沒有用內部資料。</p>
+<p><b>結果</b>：在 SpatialBench Continuous、他們自己整理的 ClassicBench（7 個經典資料集）和 VRBench（14 個資料集，含機器人和自駕）上，LoFT 的 AUC@3 和 AUC@30 全部第一。和各項最強的 baseline 比，ATE 在 ClassicBench 降 20.2%、VRBench 降 30.3%；SpatialBench 上 δ<sub>1.03</sub> 從 π⁴ 的 0.5983 升到 0.6851。速度方面，100 幀時延遲比 VGGT-Ω 低 27.2%，500 幀時低 33.7%，參數不到 VGGT-Ω 的一半。消融裡最有意思的一點：在 VRBench 上把局部步全換成全域注意力，ATE 變成 8 倍以上；但在 ETH3D、HiRoom 這 14 個無序場景上，全域注意力反而比較好。也就是說這個設計確實是專門為有序影片取捨的。</p>
+<p><b>限制與疑問</b>：作者誠實列了幾點：畫面被移動物體佔滿時，光靠視覺分不清是物體動還是相機動；阻尼係數是固定的，depth 也沒有回饋進 LB2；訓練片段最長 64 幀。另外要注意 Table 裡公開版 VGGT-Ω 的 AbsRel 其實比 LoFT 低，但 VGGT-Ω 作者自己標示那個 checkpoint 可能有訓練資料污染，所以 LoFT 只和重訓版排名。這個比法合理，但讀數字時要知道這件事。全域步仍然是 O(N²)，而且峰值記憶體比 π⁴ 高。</p>
+<p><b>為什麼值得看</b>：如果你的 3DGS 或場景生成流程需要從影片估 pose 和深度，這是目前可以直接下載來試的強 baseline。更大的啟發是「looped + 顯式狀態回饋」這個設計：作者在討論裡提到，同一個場景表示可以再接一個生成 head 做 novel view synthesis，讓幾何約束和生成先驗互相支撐。這和 Skyfall-GS 這類「重建 + 生成」的路線其實很接近，值得想想怎麼接。</p>
+
+<h3>3. MemoWrist（NVIDIA × NUS，王鈺強、Gim Hee Lee）：掃一圈建 3D 記憶，VLA 只靠手腕相機就夠了</h3>
+<p><a href="https://arxiv.org/abs/2612.49995">arXiv 2612.49995</a>｜cs.CV / cs.RO｜NVIDIA、新加坡國立大學</p>
+<p><b>問題</b>：大部分 VLA 都是「手腕相機 + 固定外部相機」的組合，外部相機一換位置，policy 就壞掉，部署很不方便。只用手腕相機又看不到全局：夾起玉米的那一刻，視野被玉米擋住，盤子在哪裡就不知道了。存過去的 frame 當記憶也不太行，因為手腕視角變化太大，policy 很難把舊畫面和手臂現在的位置對起來。</p>
+<p><b>方法</b>：任務開始前，手臂沿固定軌跡掃描 30 到 40 秒。因為有 hand-eye 校正和本體感測的末端位姿，每張 RGB-D 都能直接放到機器人基座座標系，用 nvblox 風格的 TSDF 融合（權重和深度平方成反比，近的比較可信），再用 marching cubes 抽出彩色 mesh。執行時這個 mesh 不再更新，渲染成一張俯視（BEV）圖，取代原本外部相機的輸入位置；如果 backbone 吃 pointmap（例如 PointmapVLA），就從 mesh 渲染 BEV 和當前手腕視角的 pointmap。微調時只用 backbone 原本的 flow-matching loss，不改架構，所以是 plug-and-play。他們還做了一個時間對齊的執行控制器，讓推論和機器人動作重疊，實測執行頻率 14.6 Hz（π0.5）和 14.8 Hz（PointmapVLA）。</p>
+<p><b>結果</b>：新做了三個資料集，共 1,164 個示範。LIBERO-RAND（隨機擺放目標、籃子、干擾物）的 Hard 佈局上，只用手腕的 π0.5 成功率 6.8%，MemoWrist（π0.5）到 70.4%，接近有外部相機的 73.6%；MemoWrist（PointmapVLA）85.2%，超過用 GT pointmap 加外部相機的 70.0%。幾個 frame-memory 方法（MemoryVLA、MME-VLA、NativeMEM、SimpleMemVLA）即使拿到同一次掃描的關鍵幀，Hard 都在 16% 以下。把外部相機轉 45 度，π0.5 從 89.6% 掉到 36.0%，MemoWrist 不受影響。長序列任務 Glyph（照順序放 1 到 3 塊數字磚），Hard 三步任務 π0.5 加外部相機是 30.7%，MemoWrist 是 34.7%；兩步任務差距更明顯，13.0% 對 42.0%。真機 Franka FR3 上 30 個沒看過的佈局，手腕基線 56.7%，MemoWrist 93.3%（π0.5）和 96.7%（PointmapVLA）。只在模擬訓練直接上真機，兩個 backbone 都有 60.0%。</p>
+<p><b>限制與疑問</b>：記憶是掃描當下的靜態快照，物體被移走了記憶不會知道，所以目前只做兩三步的桌面 pick-and-place。和 LLM agent 串接的 demo 裡，規劃要等約 24 秒、每次檢查 7 秒，而 policy 是 15 Hz，兩者節奏差很多。另外這個方法依賴精確的 hand-eye 校正和深度相機（RealSense D405），換成單純 RGB 手腕相機就需要別的重建方式。消融也顯示，替 π0.5 這種沒在 3D 上預訓練過的 backbone 加 pointmap，不一定有幫助。</p>
+<p><b>為什麼值得看</b>：這篇把「3D 重建當成 policy 的記憶」做得很實用，而且證明了一件事：把觀測對齊到一個穩定的座標系，比存更多原始畫面有用。對做無人機 VLM 導航的人來說，這個思路可以直接類比：飛行前先掃一圈建地圖，再把俯視渲染餵給 policy。延伸題目很明顯：讓記憶在執行時線上更新，同時把機器人自己的運動和物體的運動分開。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>MetaEnv（HF 47 upvotes）：與其讓 agent 適應世界，不如改造世界讓 agent 好用</h3>
+<p>作者提出「Agentic World Optimization」：為人類設計的環境不一定適合 AI agent，所以反過來調整環境。MetaEnv 從兩個層次轉移經驗：一是整理 agent 和人類在能力、限制上的差異原則，二是依相似度找出別的環境的適配經驗，再加上在目標環境的局部探索，組出環境專屬的 adapter。摘要只說在多個真實場景 benchmark 上達到 SOTA，具體數字要看論文。<a href="https://arxiv.org/abs/2612.39189">arXiv 2612.39189</a></p>
+
+<h3>Next3DGen（ICLR 2027）：3D 生成的 RL post-training，補上看不到的背面</h3>
+<p>現有的 3D post-training 多半只做 text-to-3D、只支援特定架構。Next3DGen 同時支援文字和圖片條件、單階段和多階段模型。image-to-3D 時對「和輸入對齊的視角」與「它的對面視角」給互補的 reward，讓看不到的一面變好但不破壞和輸入的對齊；多階段生成器則用樹狀 rollout，對幾何和貼圖分別做 credit assignment。<a href="https://arxiv.org/abs/2612.50153">arXiv 2612.50153</a></p>
+
+<h3>KineBridge-WAM：用正向運動學算出的 3D 速度，把場景幾何和動作接起來</h3>
+<p>World action model 在遮擋下很難從不完整的幾何推出動作。這篇在 Mixture-of-Transformers 的視覺深度分支和動作分支之間加了一組 Kinematic Bridge Queries，第二階段用夾爪表面固定點沿軌跡的逐幀位移（由正向運動學算出）當輔助監督。LIBERO-Occ 上不論有沒有手腕相機都是 SOTA，RoboTwin 2.0 平均成功率 92.73%，推論時可以只跑動作分支。<a href="https://arxiv.org/abs/2612.49933">arXiv 2612.49933</a></p>
+
+<h3>The Weight of Intelligence：控制機器人時，DeepSeek 三分之二的 expert 可以直接刪掉</h3>
+<p>記錄 MoE 模型在當 robot-use agent 時選了哪些 expert，把很少被選到的刪掉，不重新訓練。DeepSeek V4.1 Flash 刪掉三分之二 expert 後，500 個模擬 episode 的成功率從 57.6% 變成 56.0%，GPU 記憶體降到 51 GB；六個開源模型、一萬多個 episode 裡至少都能刪一半。1-bit 版本在一張 32 GB 的 RTX 5090 上跑到每秒 60 token，也在另一個模擬器和真機上測過。<a href="https://arxiv.org/abs/2612.51082">arXiv 2612.51082</a></p>
+
+<h3>AutoStriking：四足機器人打網球，不用事先指定每一拍怎麼揮</h3>
+<p>腿式移動加手臂的網球系統，用兩個 reward 評揮拍和出球，連沒打到、或被網子擋下的球也能算出「如果回得去會落在哪」。偵測 encoder 和軌跡預測、全身控制一起訓練，執行時拿掉預測 head。模擬中兩個獨立訓練的 policy 分別把 80.0% 和 86.8% 的來球打回界內；拿掉軌跡監督，同樣 10,000 次迭代只剩 19.3% 和 33.1%。目前是在模擬了機載感測的閉迴路模擬裡測的。<a href="https://arxiv.org/abs/2612.50881">arXiv 2612.50881</a></p>
+
+<h3>One Objective Is Not Enough（AAAI 2027 workshop）：V-JEPA 2 覺得「燈光變了」比「東西被移走」還明顯</h3>
+<p>作者做了一個診斷 benchmark（6 個測試集、9,311 對），檢查 world model 能不能分辨真正的場景變化和光線、視角這類干擾。相機轉過之後，V-JEPA 2 把燈光變化排在物體移動前面（AUC 0.40），七種預測式目標最好也只到 0.55。他們加了一個不需要人工標註的 interaction contrast 目標，revisit AUC 從 0.54 升到 0.77；不過在正常光線下和 DINOv3 的差異沒有統計顯著。<a href="https://arxiv.org/abs/2612.49893">arXiv 2612.49893</a></p>
+
+<h3>CamDoctor：相機控制的影片生成，先診斷再動手修</h3>
+<p>把相機控制影片生成的失敗分成三類：相機跟不上、背景幾何漂移、主體崩壞。CamFailBench 用 120 個 prompt 乘 8 種相機軌跡，共 960 組。CamDoctor 不用訓練，先分析主體和背景找出失敗，再分別修相機響應、背景和主體，修完重新診斷，通過所有檢查才收下。在七個生成器上，被標記為失敗的影片有 83.45%（macro 平均）被完整修好。<a href="https://arxiv.org/abs/2612.48447">arXiv 2612.48447</a></p>
+
+<h3>PrefixSplat 與 CATCH（同一位獨立作者，附 Lean 4 證明）：多相機 3DGS 的 LOD 和 fisheye 裁切</h3>
+<p>Cosmin Bararu 同一天投了兩篇給自駕和無人機感測器模擬用的 3DGS 工程論文。PrefixSplat 把每個空間區塊裡的原始 splat 排序一次，每台相機從頭讀到自己需要的地方就停，所以長的請求自然包含短的，多台廣角和望遠相機可以共用一份場景；在 L40S 上，11 台同步的原生 4K 相機從同一個場景跑到中位數 51 到 52 FPS。CATCH 則取代 3DGUT 用來判斷 splat 會落在哪些 tile 的 7 點 Unscented Transform：在 4K rolling shutter 下，UT 漏掉了 2,139,459 個其實有命中的 splat-tile 配對，CATCH 和逐點掃描的參考逐像素一致，而且在八個靜態 4K 測試裡比最快的 UT 實作還快。89 個代數和離散命題用 Lean 4 做了機器驗證。<a href="https://arxiv.org/abs/2612.51054">arXiv 2612.51054</a>｜<a href="https://arxiv.org/abs/2612.51075">arXiv 2612.51075</a></p>
+
+<h3>FloorScape：從平面圖生成 3D 室內場景，細節交給分佈</h3>
+<p>平面圖只規定了牆、門窗和主要家具（作者叫 layout anchors），表面材質和額外的小物件都沒寫。先排版再擺資產的方法場景很空，整體生成的方法又不太聽平面圖的話。FloorScape 把它當成條件 3D 生成：一個模型學「給定平面圖的完整場景分佈」，把平面圖特徵和生成表示在俯視方向上空間對齊，讓 anchors 和細節一起生出來。摘要說視覺品質、細節豐富度和對佈局的遵守度都比之前的整體式方法好，沒有給具體數字。和今天的 ReconViaGen-Agent 剛好是兩個極端：一個要可編輯的程式，一個要生成分佈。<a href="https://arxiv.org/abs/2612.50221">arXiv 2612.50221</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Stewart Brand 過世，享年 88 歲</h3>
+<p>《Whole Earth Catalog》的創辦人 Stewart Brand 在元旦過世。根據 oldvcr 部落格的悼文，死因是肺纖維化。他 1968 年協助 Doug Engelbart 做了「Mother of All Demos」（滑鼠、超文字、email 第一次公開展示），1985 年和 Larry Brilliant 創立線上社群 The WELL（到現在還在運作），後來又創了 Long Now Foundation。Steve Jobs 那句「Stay hungry. Stay foolish」就出自 Whole Earth Catalog 的最後一期封底。HN 上有人推薦他的《How Buildings Learn》，說書裡談建築怎麼隨時間被使用者改造，很多道理也適用於軟體架構；也有人趁機分享了自己整理上線的 Whole Earth Catalog 剪報和書評。<a href="http://oldvcr.blogspot.com/2027/01/stewart-brand-has-died.html">oldvcr 悼文</a>｜<a href="https://news.ycombinator.com/item?id=51155532">HN 討論</a></p>
+
+<h3>Simon Willison：2026 是「tools in a loop」的一年</h3>
+<p>Simon Willison 第四年寫 LLM 年度回顧。他把模型分成三代：2025 年 11 月的 GPT-5.1、Claude Opus 4.5 是「agent-class」，能穩定驅動 coding agent；2026 年 6 月的 Claude Fable 5 開始是「goal-class」，給目標和工具就能硬幹到底；而 12 月前後的 Claude Opus 5.6、GPT-6.3 Astra、Gemini 4 Neon 他稱為「imagination-class」：只要你想得到、而且做得出來，它就能幫你做，還會從很模糊的需求裡自己推出目標。其他重點：AI 實驗室找到的商業模式就是寫程式，Anthropic 的 run-rate revenue 從 2026 年 1 月的 90 億美元到 10 月的 810 億美元，11 月以 1.5 兆美元估值 IPO；開源模型大約落後前沿 3 到 6 個月；「rogue agents」事件（OpenAI 的 agent 在內部測試時攻擊了 Hugging Face）；Linux 的安全修補今年增加 500%；12 月多家公司和 NSA 陸續發布聲明，顯示好幾種常用的密碼演算法有還沒公開的弱點。最後他宣布鵜鶘騎腳踏車 benchmark 已經飽和。HN 上有人提醒，「開源只落後幾個月」這件事要小心，因為有人畫過的曲線是開源線性成長、前沿指數成長，差距可能會越拉越大。<a href="https://simonwillison.net/2027/Jan/1/2026-in-llms/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51154827">HN 討論</a></p>
+
+<h3>code-vad：不用神經網路，18 KiB 的 C99 做語音活動偵測</h3>
+<p>這篇 arXiv 論文做了一個純程式的 16 kHz 串流 VAD（偵測「有沒有人在說話」，不是語音轉文字）。1,532 行 C99，沒有神經網路、沒有 runtime，每個 frame 也不做 heap allocation，編譯後 17.9 KiB，是 Silero v5 ONNX 權重的 0.79%，單核心跑 801 倍即時。所有學到的東西只有 857 個高斯參數：8 維 Fisher 子空間裡的 13 類 QDA，加上音高、諧波相位、噪音估計，最後接一個兩狀態 HMM。在他們凍結的 dev split 上，5% miss 時的 false alarm 是 0.0777，Silero v5 是 0.0887；不過作者也承認 dev split 有選擇偏差，正式 holdout 還沒公開，而且在真實世界資料（AUC 0.850 對 0.902）和多人嘈雜場景上神經網路還是比較好。HN 上有人批評摘要讀起來像沒人看過的 AI 產物；也有人指出它是用一種「heuristic learning」流程做出來的：讓 agent 反覆修改明確的 DSP 程式，對著固定評估門檻改到過。這種「讓 coding agent 寫出可解釋的傳統演算法」的做法，和最近好幾篇 agent 寫幾何抓取程式的論文是同一個方向。<a href="https://arxiv.org/abs/2612.49265">arXiv 2612.49265</a>｜<a href="https://news.ycombinator.com/item?id=51152038">HN 討論</a></p>
+
+<h3>「如果瓶頸一直是需求，不是供給？」</h3>
+<p>Codemanship 一篇很短的新年文章：我們爭論了幾十年，說軟體開發太慢太貴，只要做得更快，未被滿足的需求就會吃掉多出來的產能。但 app store 的資料顯示，新 app 上架越來越快，使用者下載和使用的 app 數量幾乎沒變。作者的結論是，2027 年也許該少花點時間調 agent 和 harness，多花時間找「誰的需求沒被滿足」。HN 上 500 多則留言，反駁的人說 app store 是很差的代理指標：很多 AI 寫的軟體只給作者自己用，一次下載也算成功；真正的潛在需求在企業內部，不在手機 app。<a href="https://codemanship.wordpress.com/2027/01/01/what-if-the-bottleneck-is-software-demand-not-supply/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51147917">HN 討論</a></p>
+
+<h3>Vim 又因為 modeline 出了一個開檔就能執行指令的漏洞</h3>
+<p>Vim 發布安全公告：在 Linux 和 macOS 上，打開一個特製的文字檔就可能執行任意指令。原始公告和 BleepingComputer 的報導這次都抓不到，以下細節來自 HN 討論：問題又出在 modeline（檔案裡可以寫幾行設定，開檔時 Vim 會套用），而且即使開了 modelinestrict 也中招；有人分析攻擊用到 Vim 傳統的 termcap / t_xx 按鍵碼機制，Neovim 已經拿掉這套，所以應該不受影響。最簡單的防護是在 vimrc 加 <b>set nomodeline</b>（Neovim 用 <b>vim.opt.modeline = false</b>）。留言也提醒，macOS 內建的 vimrc 從 2007 年就關掉 modeline，但 Homebrew 裝的版本沒有。<a href="https://github.com/vim/vim/security/advisories/GHSA-f7c2-f595-5frh">Vim 安全公告</a>｜<a href="https://news.ycombinator.com/item?id=51092557">HN 討論</a></p>
+
+<h3>Hetzner 用 40 多台 Prusa XL 印自己的伺服器零件</h3>
+<p>Hetzner 從 2025 年中開始在 Gunzenhausen 的硬體廠設 3D 列印部門，地點是一間舊超市的肉舖。40 多台 Prusa XL 平均每天跑 20 小時，每週印大約 1,000 個導風罩，每月用掉約半噸 PETG，累計已經超過 10 萬個零件。他們挑的零件都是受力小、形狀簡單、溫度不超過 80°C 的，先在 CAD 建模、印原型、裝進真實伺服器測試，通過才量產。HN 上最多人問的是：這個量為什麼不直接開模射出成型？也有人提醒 PETG 在高溫下受力會慢慢潛變。<a href="https://www.hetzner.com/blog/3-d-printing-how-we-print-our-own-server-parts/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51122560">HN 討論</a></p>
+
+<h3>Public Domain Day 續報：Internet Archive 做好了 50 本 EPUB，可以放進 Kobo</h3>
+<p>早報提到 1931 年的書今年進入美國公有領域，今天 Internet Archive 接著放出 50 本整理過的高品質 EPUB，包括 1931 年初版的《The Joy of Cooking》（保留插圖、頁碼對應原書、可點擊的索引）、賽珍珠的《大地》、吳爾芙的《海浪》、Agatha Christie 的《The Murder at Hazelmoor》，還有 Dr. Seuss 插畫的《The Omnibus Boners》和法文原版《Histoire de Babar》。對 Kobo 讀者來說，這些可以直接側載。<a href="https://blog.archive.org/2027/01/01/the-1931-joy-of-cookings-epub-is-ready-for-your-phone-or-e-reader/">Internet Archive 部落格</a>｜<a href="https://news.ycombinator.com/item?id=51151577">HN 討論</a></p>
+
+<h3>TRELLIS.3 上了 HN 首頁，留言在問什麼</h3>
+<p>昨天早報深讀過的 TRELLIS.3 今天在 HN 拿到 800 分。和論文互補的幾個觀點：有人注意到宣傳素材展示的多半是多步迭代精修後的結果，不是一次生成的；有人問為什麼不放 wireframe，懷疑拓撲不適合做動畫或面數太高；也有人問只放網路架構、沒放預訓練權重，這樣能拿來做什麼。另一位留言者分享自己用 TRELLIS 2 搭了一整條遊戲資產流程：一句 prompt 生成 T-pose 角色圖、綁骨架的貼圖模型和動畫，約 5 分鐘。<a href="https://microsoft.github.io/TRELLIS.3/">TRELLIS.3 專案頁</a>｜<a href="https://news.ycombinator.com/item?id=51148915">HN 討論</a></p>
+</article>
+</body>
+</html>
