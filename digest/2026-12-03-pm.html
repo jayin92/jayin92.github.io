@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-03（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-03（週四）</h1>
+<p><b>今日導讀</b>：今晚的論文主線是「讓預測能被檢查」。LoopT³ 把 feed-forward 3DGS 變成會看自己渲染誤差的 neural optimizer，WAMderer 要求 world-action model 預測的相機軌跡和它畫出來的影片說同一件事，百度的 Beers 則直接讓 VLM 用自己的視覺編碼器去「看」雜訊圖、畫出像素。新聞方面，後量子密碼的後續從 NSA 擴散到 WireGuard 和八家科技公司的聯合聲明。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. LoopT³：把 feed-forward 3DGS 變成迴圈式的 neural optimizer，64 張輸入時首度在 PSNR 上贏過逐場景最佳化</h3>
+<p><a href="https://arxiv.org/abs/2612.03196">arXiv 2612.03196</a>｜cs.CV｜University of Michigan、香港大學</p>
+<p><b>問題</b>：Feed-forward 3DGS 幾秒就能重建場景，但它只做一次預測，從來不檢查自己的 Gaussians 能不能重現輸入影像。輸入視角一多，Long-LRM、tttLRM 這些線性時間方法的細節就糊掉，64 張時 PSNR 落後 3DGS、Scaffold-GS 這類逐場景最佳化。而 ReSplat 這類會回饋誤差的方法用 global attention，成本隨視角數平方成長。</p>
+<p><b>方法</b>：作者把重建寫成有約束的最佳化問題：輸入視角是約束，網路是學出來的 solver。主體是從 tttLRM 初始化的 24 層 TTT 網路，每張圖的像素顏色加上 Plücker 射線切成 token；每層先做「只在同一張圖內」的 frame attention，跨視角資訊只透過 fast weights 交換。所有輸入的 key/value 只用一步（Muon 式正交化）更新一次 fast weights，之後每一輪迴圈都重複使用。第一次前向輸出 pixel-aligned Gaussians；之後每一輪把「只用其他視角的 Gaussians 渲染出這張圖」得到的殘差與累積不透明度編碼成 query，再讀 fast weights 產生 Gaussian 的更新量。迴圈次數用一個小 MLP 轉成 channel-wise gate，讓同一組權重每輪走不同步伐。訓練時對每一輪的狀態在 8 張輸入加 24 張新視角上算 MSE 與 SSIM，越後面的輪次權重越大，最後一輪再加 LPIPS 與不透明度懲罰。外推視角則交給 ArtiFixer 修復渲染圖，再把修好的圖當成「額外約束」放回輸入，而不是當 ground truth。訓練用 DL3DV-10K，8 張 H100 約 7 天。</p>
+<p><b>結果</b>：DL3DV-140 上 16、32、64 張輸入的 PSNR 分別為 24.53、26.17、27.20 dB，比 tttLRM 高 0.93 到 1.25 dB。64 張時贏過 Scaffold-GS（27.07）與 3DGS（26.55），耗時 25.1 秒，對方約 13 到 16 分鐘；ReSplat 在 64 張時有 8 個場景爆顯存。Tanks&amp;Temples 零樣本測試 64 張也是 21.08 dB 最高。迴圈的增益隨視角數增加：第一輪在 16/32/64 張時分別加 0.20、0.23、0.36 dB，第二輪最多再加 0.05 dB。加入擴散修復的視角後，外推視角 PSNR 平均再加 0.60 dB，最終渲染比擴散模型的輸出本身還高 0.37 dB；單用修復圖會把 SSIM 從 0.724 拉低到 0.694，放回迴圈後升到 0.728。</p>
+<p><b>限制與疑問</b>：輸入需要已知相機位姿。64 張時 LPIPS（0.172）仍比 3DGS（0.164）差，PSNR 的勝利不等於感知品質的勝利。迴圈只做 1 到 2 輪就飽和，比較像「一次修正」而不是真正的迭代最佳化；作者也把自適應迴圈次數列為未來工作。</p>
+<p><b>為什麼值得看</b>：「用渲染殘差當 feedback、權重共享的迴圈」這個設計和 RAFT、learned optimizer 一脈相承，又因 TTT 而維持線性成本，很適合移植到 4D、SLAM 或 feed-forward 幾何模型的 refine 階段。把生成模型的輸出降級為「可被交叉檢查的約束」，也是處理 hallucination 的乾淨思路。</p>
+
+<h3>2. WAMderer（KAIST × NAVER LABS）：world-action model 預測的軌跡，要和它畫出的影片一致</h3>
+<p><a href="https://arxiv.org/abs/2612.04359">arXiv 2612.04359</a>｜cs.CV｜KAIST AI、NAVER LABS</p>
+<p><b>問題</b>：給幾張第一人稱影像和一張目標圖，要想像「怎麼走過去、沿路會看到什麼」，需要同時生成相機軌跡與影片。作者發現 Aether 這類 joint world-action model 生成的影片看起來合理，但用 Depth Anything 3 從影片反推的相機軌跡，和模型自己預測的軌跡對不上，也就是 video-action incoherence。</p>
+<p><b>方法</b>：以 Cosmos-Predict2.5-2B 為骨幹（整個 DiT 微調）。相機動作用逐像素的 Plücker raymap 表示，方向與 moment 兩張圖各自用同一個凍結的 Wan2.1 VAE 編碼，和 RGB 共用潛空間。關鍵是不把相機和影像 channel-wise 融合，而是保留成兩組 token，在共享的 self-attention 中交流；相機 token 解析度較低，兩者用同一套 3D RoPE 對齊空間位置。另外加三種監督：從相機 token 預測「離目標的方向和剩餘距離」的 goal-relative head（並用不同天氣的目標圖做增強）；從中間層特徵預測視差的 DPT 深度分支；以及用 ground-truth 深度和位姿在潛空間做 warping，對齊不同視角的「重建殘差」而非潛變量本身的 residual consistency loss，避免懲罰合理的視角相依差異。資料是自建的 CARLA 行人導航集，五個城鎮、十二種天氣，約 1.71 萬條軌跡、478 萬幀。</p>
+<p><b>結果</b>：在 CARLA 驗證集與沒看過的真實人形機器人導航資料 LookOut 上，Goal SR 為 0.708 / 0.567，Aether 是 0.592 / 0.375；預測軌跡的 TransErr 從 0.569 / 0.342 降到 0.170 / 0.145，FVD 也最低。和 Aether 比 video-action coherence，ATE/Len 從 0.057 / 0.052 降到 0.022 / 0.023，深度 AbsRel 從 0.506 / 0.502 降到 0.175 / 0.190。消融顯示改用空間對齊的 raymap token 是最大的單一改進，goal head 提升到達率但會略傷一致性，最後由 residual consistency 補回。</p>
+<p><b>限制與疑問</b>：WAMderer 的 MEt3R（0.047 / 0.058）其實比多個基線差，作者的解釋是基線動得少所以分數好看，這說得通，但也代表 3D 一致性仍有空間。目標圖只取在預測範圍外不遠處，軌跡長度固定；residual consistency 需要深度與位姿，難直接用在沒標註的真實影片上。主要訓練資料是模擬器。</p>
+<p><b>為什麼值得看</b>：「用另一個幾何模型從生成影片反推軌跡，再和預測動作比對」是很實用的評估方式，可以直接拿去檢查任何 WAM 或 VLA 的想像是否自洽。把動作表示成和影像對齊的 raymap 而不是 3-DoF 向量，對導航與操作的 world model 都是值得試的設計。</p>
+
+<h3>3. Beers（百度 ERNIE）：不用 VAE、不用另一個擴散模型，讓 VLM 自己在像素空間畫圖</h3>
+<p><a href="https://arxiv.org/abs/2612.03216">arXiv 2612.03216</a>｜cs.CV｜百度 ERNIE Team、上海交大等｜HF Daily Papers 今日最高票（61）</p>
+<p><b>問題</b>：大多數統一多模態模型（UMM）要嘛讓 VLM 去指揮另一個擴散骨幹，要嘛拆出任務專屬參數或兩套視覺編碼器；encoder-free 方法則丟掉了預訓練視覺編碼器的先驗。能不能保留 VLM 原本的 vision encoder 和語言骨幹，直接在像素空間做生成？</p>
+<p><b>方法</b>：從 Qwen3-VL-4B-Instruct 出發，加一個約 0.5B 的 pixel prediction head。生成時，每一步都讓原本的 vision encoder 處理「目前的雜訊圖」，語言骨幹在圖內做雙向注意力，再把隱狀態交給 head：低解析度 head（4 層 Transformer）加上高解析度 head（6 層），最後再用 3 層 Transformer 一起修整所有 RGB patch，消除區塊邊界的瑕疵。為了補細節，從雜訊圖抽出淺層 patch embedding 作為 detail residual，用 gate 融合。作者發現在像素空間訓練時，gate 會過度依賴這條捷徑而壓掉語意特徵，所以加了 1024→64→1024 的 dimension bottleneck。訓練用 x-prediction 搭配 v-loss 的 flow matching，五個階段共 31 萬步：先凍結骨幹做文生圖與 masked image reconstruction，再全參數聯合訓練理解、生成與遮罩重建，之後把遮罩重建換成單輪編輯並提高解析度，最後加入多輪、多參考圖編輯與 SFT。</p>
+<p><b>結果</b>：理解能力大致保住：MMStar 70.5（原模型 69.8）、MathVista 74.6（73.7），但 MMBench 從 85.1 掉到 82.0、OCRBench 從 88.1 掉到 82.7。生成方面，Qwen-Image-Bench 英文總分 48.58，略高於 20B 的 Qwen-Image（48.48）與 8B+8B 的 SenseNova-U1（48.28）；LongText 中文 0.976。消融中，只做理解加生成會讓理解平均分從 0.604 掉到 0.529，加入遮罩重建後回到 0.615。直接在像素訓練的文字渲染（OneIG 英文 0.778）明顯好過 latent（0.566）。第三階段只看過單輪編輯，卻已能在挑選的例子中延續前幾輪的指令。</p>
+<p><b>限制與疑問</b>：編輯能力明顯落後：ImgEdit 總分 3.66，不如 UniSpace（4.28）與 TUNA-2（4.09）。多輪編輯的證據只有挑選過的範例。基線分數來源混雜，作者自己也註明裁判與設定可能不同。每一步去噪都要跑完整個 4B 骨幹，推論成本沒有交代。</p>
+<p><b>為什麼值得看</b>：「生成是理解的延伸」在這裡有很直接的實作：用同一個 encoder 看雜訊圖。對 VLA 或 world model 來說，這暗示可以用 VLM 本體加一個小 head 輸出像素或深度，而不必外掛整套擴散模型；遮罩重建保護理解能力的消融也值得借鏡。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Picture over Parallax：feed-forward 3D 重建模型其實不太看視差</h3>
+<p><a href="https://arxiv.org/abs/2612.03965">arXiv 2612.03965</a>。把照片變形投影到不相關的表面上，讓單一視角看起來是原照片、其他視角則露出真實表面。測試 10 個模型（VGGT、π³、MapAnything、Depth Anything 3 等），在約一個 patch 的視差下，模型給視差的權重只有 0.01 到 0.16，傳統 plane sweep 是 0.97，相機平移誤差也多了 33 到 56 度；用「圖片無法預測形狀」的資料繼續訓練 VGGT 可把視差權重提高 0.61。</p>
+
+<h3>Seeing Motion from the Right Perspective（KAIST）：給 MLLM 的軌跡要用問題的視角</h3>
+<p><a href="https://arxiv.org/abs/2612.04349">arXiv 2612.04349</a>。對照實驗顯示，把世界座標的 3D 軌跡丟給 MLLM 幫助有限，但換成「從問題所指的對象出發」的相對軌跡就大幅改善 4D 問答。提出 Quartet4D：先找出目標與所需視角建構軌跡，再由 Trajectory-QA MLLM 作答，在 DSI-Bench 與 VLM4D 上穩定勝過幾何增強模型。</p>
+
+<h3>Synchro（Adobe Research）：一個 1.3B 模型即時生成最多四個同步視角</h3>
+<p><a href="https://arxiv.org/abs/2612.04228">arXiv 2612.04228</a>。以 view-time autoregression 統一單人、多人與以原始影片為起點的世界探索：每次生成任一視角的一個 chunk，條件是所有已有觀測的共享記憶。訓練資料 SyncOpenVid 由真實影片重新渲染成同步多視角組，並用 marginal distribution matching 從雙視角教師蒸餾出多視角學生；只訓練到 20 秒，卻能穩定 rollout 60 秒。</p>
+
+<h3>DriveBlox（University of Michigan）：用程式寫出的積木世界來控制駕駛影片生成</h3>
+<p><a href="https://arxiv.org/abs/2612.04169">arXiv 2612.04169</a>。由 coding agent 從單張圖或影片建出「積木世界」，同時密集指定車輛運動和自車軌跡，並以物件為單位做 KV cache：每台車的 token 取自它最完整的觀測，再次出現時重新嵌入在它的積木投影位置。作者報告物件擺放和自車運動控制是同類方法中最準的，也能生成甩尾這類沒見過的動作，回到畫面的車輛身分也更一致。</p>
+
+<h3>Rover（NVIDIA）：重拍影片時保留手和物體的互動</h3>
+<p><a href="https://arxiv.org/abs/2612.04354">arXiv 2612.04354</a>。用影像轉影片模型產生 1.35 萬支過濾後的互動影片（ObjAlive，涵蓋接觸、流體、形變、鉸接等），與同步多視角和真實單視角影片一起微調條件式影片擴散模型。四方盲測中拿到 71.6%（人物互動）與 63.6%（機器人操作）的互動保真票數，且沒有針對機器人微調。</p>
+
+<h3>LongContextVLA：一次看幾百張過去影像、仍維持即時的 VLA</h3>
+<p><a href="https://arxiv.org/abs/2612.03534">arXiv 2612.03534</a>。以 Qwen3.5-4B 為基礎，搭配要求 policy 先解讀過去事件再出動作的推理監督，並重用快取特徵、平行解碼推理、成組預測動作 token。真機的猜杯子和抽屜收納任務平均成功率 74.4%，最強基線 44.4%；在單張 H100 上 25.8 萬視覺 token（3,600 張圖）推論 381 ms。</p>
+
+<h3>EmbodiVerse：143 種機器人形態、1,000 個任務的物理智慧 benchmark</h3>
+<p><a href="https://arxiv.org/abs/2612.04362">arXiv 2612.04362</a>。用 real-to-sim 流程從真實情境建出任務，並刻意加入缺少設定資訊、感測器故障與致動器故障等部署干擾。結論是前沿基礎模型已顯現對自身形態的意識與線上辨識能力，但在精確接觸控制與連續動態平衡上仍難以轉成可靠又安全的動作。</p>
+
+<h3>ARC3D：讓 LLM agent 用參數化規格重建完整的駕駛場景</h3>
+<p><a href="https://arxiv.org/abs/2612.02599">arXiv 2612.02599</a>。agent 用工具量測每個物件（例如從 LiDAR 量車高），寫進簡短規格，由確定性的 builder 產生完整網格，所以連屋頂、背面這些沒看到的部分都有；再用檢查器抓出懸空車輛等物理錯誤，不斷 build-audit-fix。作者用開放地圖的建築輪廓擴充 nuScenes 與 KITTI-360 來評估完整度。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>後量子密碼後續：WireGuard 準備 v2，八家公司發聯合聲明</h3>
+<p>延續早報的 NSA 公告。WireGuard 作者 Jason Donenfeld 在<a href="https://lists.zx2c4.com/pipermail/wireguard/2026-December/009817.html">郵件列表</a>說，現在就能用 256-bit pre-shared key：若能離線預先分享金鑰，安全性就只取決於 ChaCha20 金鑰；不行的話，可以在既有通道裡跑 PQ 金鑰交換再把結果放進 PSK 欄位。他已開始研究 WireGuard v2，但坦言用現有 PQ 原語很難保留原本的優雅，「ECC 正好在一個好用的甜蜜點」。同時 Amazon、Anthropic、Apple、Cloudflare、Google、Microsoft、OpenAI、Oracle 發出<a href="https://openai.com/index/joint-statement-post-quantum-cryptography/">聯合聲明</a>，支持美國政府要求儘快遷移到 NIST PQC 標準。HN 留言轉述 Cloudflare 執行長說他們「確實被簡報過」、事情很急，也有人指出英國 NCSC 的說法較保守並給了 2031 的期限。（<a href="https://news.ycombinator.com/item?id=50736464">HN：WireGuard</a>、<a href="https://news.ycombinator.com/item?id=50740554">HN：聯合聲明</a>）</p>
+
+<h3>Dwarkesh Patel：模型要先公開部署 90 天，才能拿來開發下一代</h3>
+<p><a href="https://www.dwarkesh.com/p/no-internal-external-gap">文章</a>回應 Dario Amodei 前幾天的 pacing 文章：Amodei 提議立法要求新模型訓練完後有 60 到 90 天的等待期，不能拿來幫忙開發更強的模型；Dwarkesh 主張加一條修正，等待期間該模型必須對外公開部署。理由是「對大眾太危險」的模型更不該拿來做遞迴自我改進，而真實世界的長期使用是目前唯一可靠的 alignment eval；若照實驗室的誘因走，內外部模型的差距只會越拉越大。HN 討論最被引用的一句是「把這些公司看成順便服務使用者的 RSI 公司」。（<a href="https://news.ycombinator.com/item?id=50735572">HN 討論</a>）</p>
+
+<h3>ext：給 agent harness 一個「eBPF」，讓 agent 自己寫執行策略但必須先過驗證</h3>
+<p>UT Austin 的<a href="https://ut-infraai.github.io/2026/12/01/agent-harnesses-need-their-ebpf/">部落格文章</a>：harness 掌握機制，agent 透過型別化的 hook、用受限語言撰寫壓縮時機、推理強度等策略，每條策略載入前由 Z3 證明在所有合法輸入下都滿足內建與使用者規則。作者報告 550 多次執行零違規；在 200K 視窗的事件稽核任務，原版 Sonnet 4.6 兩次都中止（0/204），ext 拿到 199 與 204 分；並用驗證器的接受與否當 RL reward，讓 Qwen3.5-9B 產生合法策略的比例從 12.5% 升到 97.8%。HN 有人說這其實就是「設定要強型別而且被強制執行」，也有人在找能管控套件來源與花費上限的現成 sandbox。（<a href="https://news.ycombinator.com/item?id=50740535">HN 討論</a>）</p>
+
+<h3>E-ink Computing Challenge：用電子紙平板做研究與寫程式</h3>
+<p>一位即將讀 CS 博士的作者在<a href="https://riddle.press/the-e-ink-computing-challenge/">文章</a>中說，大四時把 MacBook 換成高刷新率電子紙平板加藍牙鍵盤，兩週寫完兩篇論文，至今已是第三年，平板當終端機指揮 coding agent、寫 Overleaf、讀論文。他的主張是「沒有真正通用的電腦」，筆電其實是為了滑網頁與多工設計的，並建議不要在電子紙裝置上裝 email 和 Slack。HN 上有人買了 Daylight 平板二十分鐘就膩了，認為彩色和刷新率太重要；也有人懷念九〇年代每台裝置只做一件事的日子。很適合在 Kobo 上讀。（<a href="https://news.ycombinator.com/item?id=50705804">HN 討論</a>）</p>
+
+<h3>Anatomy of an AI Kill Chain：互動式拆解 AI 輔助的打擊流程</h3>
+<p>Airwars 的<a href="https://ai-killchain.airwars.org">互動報導</a>用一個虛構但技術屬實的故事，走過感測、監控、識別、選定、打擊、評估六個階段：異常偵測標出可疑地點、地理圍欄追蹤手機、LLM 自動翻譯簡訊、決策樹給居民 1 到 10 的風險分數，分析師只有三分鐘審核。重點在每一步的模型誤差如何疊加，以及時間壓力造成的 automation bias。HN 有人批評故事的情節不太可能發生，也有人認為這種公共討論早該出現。（<a href="https://news.ycombinator.com/item?id=50742477">HN 討論</a>）</p>
+
+<h3>做了 17 年的接案網頁工程師準備收掉生意</h3>
+<p>法國工程師在<a href="https://marcarea.com/weblog/2026/11/04/ai-and-me">部落格</a>說，客戶花一點 token 就能得到更好的結果，接案網頁開發「幾個月內就成了過去式」；現在的工作是管理 coding agent，但那其實是微管理，必須讀完 LLM 產出的每一行。另一面，他用 Claude Code 幾天內把 2011 年版 Le Petit Robert 的二進位資料逆向成 macOS 原生字典，還用 WhisperX、Demucs 加 Opus 5.5 做日文字幕翻譯。HN 不少人不同意：網頁接案早被 WordPress 和網站產生器吃掉，客戶付錢買的是服務與維護，不只是程式碼。（<a href="https://news.ycombinator.com/item?id=50732864">HN 討論</a>）</p>
+
+<h3>輕鬆一下：Michigan Left，為了左轉先右轉</h3>
+<p><a href="https://www.jalopnik.com/2329199/highway-michigan-left-turn-crashes-median-u-turn/">Jalopnik</a> 介紹密西根州的「Michigan Left」：要左轉進分隔快速道路，得先右轉、切到最內側車道，再從中央分隔島迴轉。看似繞路，但文章引用 FHWA 的數字，這種設計讓致命與受傷事故減少 54%，密西根交通部估計安全提升 30% 到 60%。它最早在 1960 年為了舒緩底特律的壅塞而設，後來全州多裝了 700 處。（<a href="https://news.ycombinator.com/item?id=50719276">HN 討論</a>）</p>
+</article>
+</body>
+</html>

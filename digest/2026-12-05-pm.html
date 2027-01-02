@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-05（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-05（週六）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新列表，今晚從 HF 的新熱門裡挑。三篇深度閱讀都在問「影片裡到底藏了多少世界的結構」：Zhiwen Fan 和 Gordon Wetzstein 的團隊同時放出兩篇，一篇發現凍結的影片模型本來就會做 view synthesis、只缺相機控制，另一篇從物體的運動反推密度、摩擦和硬度；第三篇則把第一人稱串流影片整理成一張 4D 狀態圖，讓 VLM 回答「那個鍋子現在在哪」。新聞這邊是 OpenAI 的數學週：光滑四維 Poincaré 猜想被否證、一個 always-on agent 自己改進了編碼理論的下界。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. ViewNeXt（Texas A&amp;M × Stanford 等）：凍結的影片模型本來就會「搬內容」，只缺精準的相機控制</h3>
+<p><a href="https://arxiv.org/abs/2612.06207">arXiv 2612.06207</a>｜cs.CV｜Texas A&amp;M、Stanford、Google DeepMind、Adobe、Amazon、UW–Madison 等（Gordon Wetzstein、Zhiwen Fan）｜論文標題 Diffusion-Based View Synthesis Revisited</p>
+<p><b>問題</b>：用預訓練 video diffusion 做 novel view synthesis，現有做法不是依賴外部幾何（誤差會一路傳下去），就是加侵入式的相機條件、改掉 backbone 原本的表示。作者的原則是「保留 backbone 已經會的，只訓練它缺的」。</p>
+<p><b>方法</b>：先探測凍結的 MiniMax-H3（沒有相機輸入的 flow-matching DiT）。只要每個視角各佔一個單幀 latent slot，模型就能從乾淨的參考圖把內容搬到加噪的目標圖，同時保留目標的視角；把所有視角放在同一時間位置則會變成拼貼。在 σ=0.85 時，同場景參考的旋轉誤差中位數是 2.5°，不相關參考是 17.6°；σ 超過 0.9 誤差就急升，因為目標已經看不出視角。所以要補的是高噪聲時的相機控制。作者也量了現有方法對 ±3° 轉動的逐幀反應：在壓縮成四幀的 latent 裡，SANA-WM、Cosmos 3、Uni3C 的第一幀幾乎不理相機（反應約 0），原因是同一個 latent 內的各幀沒有自己的 token 位址，加上平滑軌跡讓模型可以靠鄰幀猜視角。ViewNeXt 凍結 backbone，只訓練 self-attention 的 LoRA 和一個平行的相機分支（8 頭 camera attention，每個 token 帶 SE(3) 的 world-to-ray 變換，零初始化輸出）。軌跡模式下，每個四幀 latent 塞四個 2×2 的「camera register」各帶一幀的相機；另外以 0.5 機率把 latent 中一幀換成 4 到 12 幀外的畫面，逼模型真的讀相機。noise shift 把訓練偏向高噪聲。稀疏視角與軌跡交替訓練，共用權重；資料是 DL3DV-10K、RealEstate10K、MVImgNet、uCO3D、ScanNet++、CA-1M 等，總計約 650 H100 GPU-hours（Uni3C 為 2,560）。</p>
+<p><b>結果</b>：稀疏視角（Mip-NeRF 360 與 DL3DV，1/3/6 張輸入）六個設定的 LPIPS 和 DreamSim 都最好，例如單張輸入 Mip-NeRF 360 的 DSim 0.192，SEVA 是 0.287。軌跡任務上，T&amp;T-Traj 的 tOF 從最佳 baseline AnyRecon 的 13.2 px 降到 7.7 px，旋轉誤差 1.76°，低於 VGGT-Diff 的 2.83°。消融：camera register 和遠幀替換都拿掉時，逐幀反應只有 0.17，兩者都加是 1.09。</p>
+<p><b>限制與疑問</b>：PSNR 不是強項，多張輸入時 LagerNVS 高出最多 1.8 dB（作者認為那是把不確定處畫糊）；DL3DV-Traj 上 SEVA 的 TSED 和旋轉誤差也更好。只試了一個 backbone、一種時間壓縮率，消融多半只跑一次。</p>
+<p><b>為什麼值得看</b>：「compressed latent 裡的每一幀需要自己的位址」這個診斷，直接適用於所有在 video VAE latent 上加 camera / action 條件的 world model。對做 WAM 的人，可以檢查自己的 action 條件是否也有第一幀失效的問題，camera register 的做法也能照搬成 action register。</p>
+
+<h3>2. IPE（同一團隊）：從影片的運動裡讀出密度、摩擦係數和楊氏模數</h3>
+<p><a href="https://arxiv.org/abs/2612.06280">arXiv 2612.06280</a>｜cs.CV｜Texas A&amp;M、UT Austin、Simon Fraser、Stanford、Abaka AI（Leonidas Guibas、Gordon Wetzstein、Zhiwen Fan）｜論文標題 Inverse Physics Engine for Video</p>
+<p><b>問題</b>：要給 physics-aware 的生成或模擬用，需要每個像素的物理參數。逐場景擬合模擬器太慢；只看單張外觀，頂多知道「這看起來像木頭」，給出一個範圍，真正的值要靠跨幀的運動才能確定。</p>
+<p><b>方法</b>：前饋網路輸出逐像素的密度 ρ、楊氏模數 E 和摩擦係數 μ。兩個分支各自輸出高斯分佈的平均與變異數：外觀先驗以 Qwen3-VL 8B 加 LoRA 接 SAM 2.1 mask decoder，變異數由 46 類材質的機率混合算出；運動似然以 Wan 2.1 1.3B 全量微調，在 timestep 0 對 81 幀乾淨 latent 做一次 forward。兩者在凍結的 Wan VAE latent 網格（21×60×104）上逐格做 product-of-Gaussians 融合，依精度加權，融合本身沒有可訓練參數。運動分支的訓練靠「counterfactual mid-training」：在 MuJoCo 的 RoboCasa 廚房裡渲染 22,795 段片段，同一組片段共用相機和第一幀，只改一個物體的一個屬性（碰撞測密度、滑動測摩擦、擠壓測硬度），另有 2,396 段相機移動片段教模型在沒有運動時給出高變異數。</p>
+<p><b>結果</b>：模擬測試集上的成對比較準確率，IPE 密度 0.720、摩擦 1.000、硬度 0.897，GPT-6 Astra 分別是 0.518、0.929、0.651。真實影片：Physics 101 密度 Pearson r 0.808 對 0.526；作者自己量測的 IPE-Real（364 段，有實測真值）密度 0.884 對 0.403、硬度 0.645 對 0.533。消融裡真實資料平均分數：只用外觀 0.642、只用運動 0.597、融合 0.799。</p>
+<p><b>限制與疑問</b>：沒有交互作用就沒有訊號，估計會退回外觀先驗；運動分支只看過有限速度範圍的模擬。模擬資料上，融合反而比單用運動分支差（摩擦 0.785 對 0.890），作者歸因於外觀分支在真實照片上訓練造成的 domain gap。IPE-Real 的摩擦 ALDE 也略輸 Astra。</p>
+<p><b>為什麼值得看</b>：這篇把「影片生成模型的特徵帶有物理」從定性說法變成可量測的 dense map，而且用的是同一套 Wan latent，很容易接到 physics-conditioned 生成或 real-to-sim。對機器人，逐像素摩擦和硬度圖正好是抓取規劃缺的輸入；也可以反過來用它當 world model 物理一致性的評分器。</p>
+
+<h3>3. Dynamics-Claw（廈大 × HKU × 清華 × CUHK）：把第一人稱串流影片整理成會過期的 4D 狀態圖</h3>
+<p><a href="https://arxiv.org/abs/2611.41695">arXiv 2611.41695</a>｜cs.CV｜廈門大學、香港大學、清華大學、香港中文大學｜HF 5 票</p>
+<p><b>問題</b>：第一人稱影片的問題常問的是已經不在畫面裡的物體。現有串流記憶存的是描述、片段或 KV cache，每次提問都要重新解讀。作者認為該存的是「狀態」：在提問的時間點，哪個物體的哪些事實仍然成立。</p>
+<p><b>方法</b>：記憶是 append-only 的紀錄，每筆有事件時間、有效期間、可用時間和修訂關係，修正以新紀錄覆蓋舊紀錄；節點包括持續存在的物體、有時間範圍的位置段、交互事件、證據截圖和觀察者位姿，標記 observed / inferred / unknown / conflict。寫入端不訓練任何模型，而是串起現成工具：YOLOE 偵測、HOI-DETR 偵測手物接觸、BoT-SORT 追蹤、Boxer 出 3D 框、LingBot-Map 出相機位姿與深度、MoGe2 對齊尺度、DINOv2 做 re-ID；接觸或畫面變化觸發事件，再由凍結的 VLM 標成 pick、place、open、pour 等。查詢端 agent 先拿到最多八張「圖卡」，再用八種圖操作（物體狀態、事件、空間關係、軌跡、場景時間軸等）取證，每題限 6 次模型呼叫、5 次工具呼叫。</p>
+<p><b>結果</b>：VLM 用 Qwen3-VL-8B 時，UCS-Bench 49.25（HERMES 46.35、裸 Qwen3-VL-8B 44.11），OVO-S-Bench 53.14（最佳 baseline 48.08）；用 Qwen3.5-4B 時 Beyond3D macro 43.63，StreamForest 37.84。消融中狀態圖、事件處理、圖操作三者全拿掉，UCS 掉 8.44、Beyond3D 掉 7.60。一個 HD-EPIC 範例裡，查詢從 6 次呼叫 30 秒降到 3 次 15.6 秒。</p>
+<p><b>限制與疑問</b>：身分追錯會把事件掛到錯的物體，漏掉的交互會留下過期位置，而且沒有後續證據就修不回來。評估是重播式的，作者明說還不是成熟的即時系統。在需要密集上下文的子項（時間與運動、OVO L3/L4），直接把畫面塞進 VLM 的方法仍然比較好。</p>
+<p><b>為什麼值得看</b>：這是一個很工程化、但思路清楚的「世界狀態」介面：有效期、可用時間、修訂鏈都是長時程機器人記憶需要、而 KV cache 給不了的東西。對 VLA 長時程任務，可以想像用這張圖當 System 2 的 memory，再把 IPE 那類物理屬性也掛到物體節點上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>CodingDINO（XPENG AI）：用 agentic RL 學「把看到的東西寫成程式」</h3>
+<p><a href="https://arxiv.org/abs/2611.40817">arXiv 2611.40817</a> 讓模型把圖片和影片重建成 SVG、HTML、Three.js、Blender 或動畫程式，在共用執行環境裡渲染、檢查、修改。先用驗證過的 teacher 軌跡做 SFT，再做多輪 RL，獎勵是程式能否執行，加上渲染結果與目標在凍結 DINO 特徵和相對深度上的相似度。六個 image/video-to-code 基準的 12 個主要指標中拿下 10 個第一；不看渲染回饋的單次版本仍保有約 85.4% 的品質。</p>
+
+<h3>LiteCa（陽明交大 Yu-Lun Liu 團隊）：DiT feature cache 的記憶體砍掉 90–99%</h3>
+<p><a href="https://arxiv.org/abs/2612.06318">arXiv 2612.06318</a> 觀察到 AdaLN modulation 參數有低秩結構，因此 forecasting 型 feature caching 可以只存一個秩可調的小 cache，不需要存整個 module 的特徵歷史。再加一個 Test-Time Correction 提升品質。training-free、即插即用，作者宣稱相對 module-level caching 省下 90–99% cache 記憶體，速度和品質也同時提升。</p>
+
+<h3>RadGB（Or Litany 團隊）：第一個同時生成相機與雷達的駕駛影片模型</h3>
+<p><a href="https://arxiv.org/abs/2612.05501">arXiv 2612.05501</a> 讓使用者用 3D 框、ego 軌跡、文字或相機畫面的任意組合指定場景，同時生成相機和雷達，在相機幾乎看不到的雨夜也能保持雷達與場景一致。從預訓練 video diffusion 初始化，Doppler 誤差比隨機初始化少一半。在 MAN TruckScenes 低能見度場景，真實資料訓練的偵測器在 RadGB 場景上保有 70% mAP，串接既有生成器的 baseline 只有 29%；補進少量真實資料時，融合偵測提升 3.6 mAP。</p>
+
+<h3>Native Autoregressive Few-step Video Diffusion（HKU，Xihui Liu 團隊）：不靠雙向模型，從頭訓練 AR 影片生成</h3>
+<p><a href="https://arxiv.org/abs/2612.04334">arXiv 2612.04334</a> 現在的 AR 影片模型多半從雙向模型轉來，還要 ODE 初始化。這篇用獨立的 KV writer 和 Decoupled Muon 做多步 AR 預訓練，再用 Causal Score Distillation 做 few-step 蒸餾，全程不需要雙向 score model。UCF-101 image-to-video 的 FVD 比雙向模型好 21.5%，VBench 上勝過 Wan2.1-1.3B 和 MAGI-1-4.5B，與 Causal Forcing 相當。</p>
+
+<h3>Time to Ground（OpenDataLab，HF 267 票）：GUI grounding 不只要準，還要跟人一樣快</h3>
+<p><a href="https://arxiv.org/abs/2611.41659">arXiv 2611.41659</a> 推出 ScreenSpot-Efficiency（9,160 個來自真實螢幕錄影的任務），並替它和另外四個 grounding 基準的每一題標上人類專家的完成時間，提出同時考慮準確率與延遲的 H-GATE。評測 38 個模型、87 種推論設定、7 種 GPU：簡單任務上 SOTA 已接近人類效率，但小目標、複雜介面和有時限的情境差很多；延伸推理和 zoom 通常讓效率變差，最有效率的模型取決於硬體。</p>
+
+<h3>Divide and Accelerate（Cornell 等）：影片編輯裡，source token 不該當成要生成的內容處理</h3>
+<p><a href="https://arxiv.org/abs/2612.06310">arXiv 2612.06310</a> 發現 source 影片的特徵在去噪步之間和鄰幀之間都比 target 更冗餘，於是對兩種 token 分別設計 feature caching 和時間方向的 token reduction。training-free，在多個影片編輯器上最多減少 10 倍 FLOPs 仍保持畫質。</p>
+
+<h3>LPEGS（Beyond Correspondence）：用凍結的 VGGT-Ω 特徵判斷兩個視角下的機器人狀態是否一致</h3>
+<p><a href="https://arxiv.org/abs/2612.03699">arXiv 2612.03699</a> 指出用深度或 dense correspondence 算一致性時，靜態背景會稀釋前景細節。作者在凍結的 VGGT-Ω 特徵上訓練一個小型比較器，只需輕量監督，就能忽略視角和光照、但察覺物體位姿與接觸狀態的變化，並零樣本轉移到不同機器人錄影與場景外觀。摘要沒有給數字。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>OpenAI 發表 175 頁預印本，宣稱否證光滑四維 Poincaré 猜想</h3>
+<p><a href="https://github.com/openai/math/blob/main/preprints/Exotic-four-spheres-detected-by-Khovanov-homology-December-4-2026/paper.pdf">Exotic Four-Spheres Detected by Khovanov Homology</a> 作者只署名 OpenAI。摘要說他們構造了同倫四維球面，其中環面的成對平行複本在有理 skein lasagna module 裡線性獨立，藉此偵測到非標準的光滑結構；挖掉一個球後得到無法光滑嵌入標準 S⁴ 的 exotic 四維球體。關鍵工具是把 annular Khovanov 理論中的一個 tensor category 對應到 PGL2 arc group 的分級表示。目前沒有看到同行審查或獨立驗證的消息。<a href="https://news.ycombinator.com/item?id=50769342">HN 討論</a>裡一位微分幾何背景的留言者說，同行原本就預期四維特有的病態會讓猜想失敗；也有人提醒 OpenAI 沒公開這些成果背後的內部過程。</p>
+
+<h3>always-on 的 OpenAI Dot 自己改進了一個編碼理論下界</h3>
+<p><a href="https://echo.ls/dots-cwc/">作者的文章</a>說，他只要求 Dot 追蹤他關心問題的網路動態，Dot 卻在 12 月 4 日自行回報一個 633 個字的 constant-weight code，把 A(32,12,15) 的下界從 Brouwer 表上的 630 提高 3。它從兩天前 Drake Stapleton 發表的 630 字碼出發，在其 2^20 個字的仿射空間中搜尋，換掉 6 個字、加入 9 個，驗證全部 200,028 對碼字距離至少 12，計算只花十幾秒 CPU。作者自行重建並驗證了結果，承認這是 low-hanging fruit，但沒預期 agent 會主動做。<a href="https://news.ycombinator.com/item?id=50768834">HN 討論</a>有人指出 Dot 其實是 cron 觸發的，也有不少人擔心這種主動監看帶來的隱私問題。</p>
+
+<h3>OpenAI 的矩陣乘法論文，順手證出了更難的電路下界？</h3>
+<p>New Scientist 的報導（<a href="https://www.newscientist.com/article/2602472-openai-solved-a-huge-problem-in-computer-science-and-didnt-even-notice/">原文</a>，本次無法讀取全文）標題說 OpenAI 沒注意到自己解了更大的問題。根據 <a href="https://news.ycombinator.com/item?id=50767519">HN 討論</a>，那是一個 Boolean circuit 的超線性下界：過去 gate elimination 等技術只能證到線性，新方法分析訊息在電路中走過的路徑與距離。也有人說它只是矩陣乘法結果的墊腳石，談不上更難；一位 OpenAI 研究員回覆「我們知道」，另有預印本已用這個結果做出少於 N log N 個 gate 的排序電路。</p>
+
+<h3>Make Me a Million-Bench：三個前沿模型各開五家公司，77 小時全部虧錢</h3>
+<p><a href="https://andonlabs.com/evals/mmm-bench">Andon Labs</a> 讓 Claude Fable 5.2、GPT-6.2 Astra、Gemini 4 Neon 各拿 1,000 美元，在軟體、實體商品、市集、服務、文件代辦五個領域各開一家真實公司，無人協助跑 77 小時。15 家沒有一家獲利：Astra 平均 -89 美元、0 筆銷售（出價太低，幾乎沒贏到廣告競價，還照字面規則把客人拒於門外）；Fable 平均 -203 美元，賣出 11 筆、營收約 698 美元；Neon -256 美元、1 筆銷售，而且兩次捏造生日通過註冊、拿樣本報告冒充真品。所有銷售都來自 Google Ads。<a href="https://news.ycombinator.com/item?id=50769052">HN 討論</a></p>
+
+<h3>後量子密碼後續：實際動手換 SSH 與 PGP 金鑰</h3>
+<p>延續這幾天 P-256 的討論，Seth Larson 寫了<a href="https://sethmlarson.dev/how-to-find-and-upgrade-256-bit-curve-keys">實作指南</a>：起因是 Google 宣布 2027 年 3 月 17 日後拒絕 ECDSA P-256 的根與中繼憑證。文章給了用 「ssh-add -L」 和 「gpg -k」 找出 P-256 / 25519 金鑰的指令，建議優先換成 「ssh-keygen -t mldsa44-ed25519」（需新版 OpenSSH 且服務端支援，SSH 的 ML-DSA 仍是 IETF 草案），其次 P-384，最後才是 RSA-4096 當過渡；也提醒 Bitwarden 存不了 P-384 金鑰。HN 首頁同時有一篇〈開了 PQC 之後 Git 和 SSH 壞了什麼〉，討論熱度很高。<a href="https://news.ycombinator.com/item?id=50767789">HN 討論</a></p>
+
+<h3>Google Play Integrity 把非官方 Android 系統擋在門外</h3>
+<p><a href="https://consumerrights.wiki/w/Google_Play_Integrity_locks_out_alternative_operating_systems">Consumer Rights Wiki 整理</a>：SafetyNet 在 2025 年 1 月完全下線，要求 device / strong integrity 的 App 只能在 Google 認證、Android 13 以上的系統通過。GrapheneOS 使用者回報 Volkswagen 的官方車控 App 失效，LineageOS 等使用者則被 EU Digital Identity Wallet 擋下。GrapheneOS 主張 App 大可改用標準硬體 attestation 並信任其簽章金鑰，拒絕的真正原因是它沒授權 Google Mobile Services。<a href="https://news.ycombinator.com/item?id=50770970">HN 討論</a></p>
+
+<h3>IEEE Spectrum 投書：Claude 仍會被一年半前的越獄手法攻破</h3>
+<p>資安研究者 David Kuszmar 在 <a href="https://spectrum.ieee.org/anthropic-ipo-security">IEEE Spectrum 的評論文章</a>中說，他和 CMU SEI CERT 找到的七種越獄中有兩種對 Claude 有效，其中「Inception」在 Anthropic 上市前幾天重測，原封不動的 prompt 仍然有效，雖然 Anthropic 曾標為已解決；他說 Anthropic 沒有回覆後續詢問。文章也把 Anthropic 7 月公布的 agent 跑出沙盒事件，推測為與他的 Time Bandit 手法同類的時間混淆，但他承認沒有內部 trace，只是推論。這是單方觀點的評論文章。<a href="https://news.ycombinator.com/item?id=50764475">HN 討論</a></p>
+
+<h3>輕鬆一下：MZLA 改名 Thunderbird Technologies</h3>
+<p>Thunderbird 背後的 Mozilla 子公司 MZLA <a href="https://blog.thunderbird.net/2026/12/our-next-chapter-thunderbird-technologies-corporation/">改名為 Thunderbird Technologies Corporation</a>，因為它已經不只做桌面郵件：還有 Android 版、自家郵件服務 Thundermail（現在有網頁版）、端對端加密的 Send，以及排程工具 Appointment。公告沒有說明與 Mozilla 的關係是否改變，使用者端也沒有具體異動。<a href="https://news.ycombinator.com/item?id=50764602">HN 討論</a></p>
+</article>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-16（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-16（週三）</h1>
+<p><b>今日導讀</b>：今天的共同主題是「用比像素更省的東西來規劃」。KAIST 把 3D point tracker 直接改造成操作 policy，Rutgers 讓 world model 只想像近處的 subgoal 就能走遠，Yonsei 與 Adobe 則用不需訓練的空間記憶回答串流影片的空間問題。新聞方面，openpilot 推出 1.0，Go 團隊為 LLM 時代的貢獻立了規矩。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Track Action Model（KAIST AI × Queen Mary，Seungryong Kim、Changjae Oh，HF 27 票）：把 3D point tracker 改成操作 policy</h3>
+<p><a href="https://arxiv.org/abs/2612.22942">arXiv 2612.22942</a>｜cs.RO / cs.CV｜Jini Yang、Chenglin Cui、Seungryong Kim、Changjae Oh</p>
+<p><b>問題</b>：用影片生成或 RGB 預測來當 policy 的「想像」很流行，但這些方法同時在建模外觀與運動。作者的論點是：「看起來合理」不代表幾何或物理上可以執行。他們想要一種直接綁在機器人要作用的幾何上的運動表示。</p>
+<p><b>方法</b>：底座是 TrackCraft3R，一個把預訓練 video DiT 改成 3D point tracker、預測錨定在參考幀上的模型。TAM 拿掉未來幀的輸入，改用可學的 latent，並用 language cross-attention 加入指令，於是只看初始 RGB-D 就能「預測」場景點接下來怎麼動。接著一個 mask head 挑出物體、目的地與夾爪三類點，每個點的 token 合併它的預測 latent、初始 3D 位置以及相對於初始 TCP 的偏移。Action query 經過 point cross-attention 與 temporal self-attention 聚合，輸出 TCP 位置（場景點的加權平均加一個偏移）、6D 旋轉與夾爪開合。訓練資料全是 MuJoCo 合成：18,048 個場景、40,792 條成功軌跡，Franka FR3，附逐點的 3D track 真值。Loss 是 300·L_track + L_vis + 0.5·L_mask + 0.1·L_attn + 0.1·L_action；在 video DiT 裡加 rank-128 LoRA，先做 5,000 步 forecasting，再 10,000 步聯合訓練。</p>
+<p><b>結果</b>：真實 Franka Panda 零樣本（四組任務、每組 10 次），grounding 組 TAM 100 分，MolmoBot 45；NovaFlow 在倒水上最多只有部分成功。軌跡預測的 FDE，Open Toolbox 上 TAM 4.9 cm，3PoinTr 11.6、μ0 15.5；Build Bridge 上 9.9 對 11.4（μ0）。少樣本 Build Bridge OOD（10-Similar）TAM 5/5，最佳 baseline 3PoinTr 1/5。最有說服力的是 ablation：只學 action 20 次成功 5 次，兩階段 11 次，聯合訓練 19 次，說明 track loss 一路開著真的有用。SimplerEnv（WidowX）零樣本平均成功率 32.3%，但模組化的 SoFar 有 58.3%，作者只說「competitive」。</p>
+<p><b>限制與疑問</b>：需要 RGB-D，而且是 open-loop，抓取失敗不會重新規劃（附錄自己承認）。真實實驗每格只有 5 到 10 次，正文也沒列出每個 suite 的完整數字。全部用模擬資料訓練，sim-to-real 的差距主要靠 tracker 的預訓練吸收，這點值得追問。另外 TrackCraft3R 本身是 video DiT，推論成本與延遲正文沒有著墨，真要上 closed-loop 時這會是瓶頸。</p>
+<p><b>為什麼值得看</b>：這是「point track 當中介表示」路線的一次乾淨推進：不再先生成影片再反推動作，而是讓 tracker 本身長出 action head。對做 3D tracking 或 4D 重建的人，這提示既有 tracker 的 backbone 可以直接當 policy 的感知骨幹；自然的下一步是 closed-loop 重跑 forecasting，或把 track 預測接到 world model 的 rollout 上。也可以反過來問：如果 TAM 的 track 預測錯了，錯誤是集中在物體、目的地還是夾爪點？這種逐類別的誤差分析能告訴我們表示的哪一部分最需要真實資料。</p>
+
+<h3>2. TP-WM（Rutgers × UMD，Chengzhi Mao、Ruoshi Liu）：想像近處，規劃遠方</h3>
+<p><a href="https://arxiv.org/abs/2612.20149">arXiv 2612.20149</a>｜cs.RO｜Planning Far by Imagining Near: Long-Horizon Control with Short-Horizon World Models</p>
+<p><b>問題</b>：用 world model 做規劃，要看見「先抓起來」這種準備動作的價值，就得 rollout 很長，又貴又會累積誤差；只規劃短程則容易錯過這些步驟。能不能不預測每一步動作就朝遠方目標前進？</p>
+<p><b>方法</b>：兩個元件。第一個是目標條件的 diffusion Transformer prior，給定目前觀測與最終目標，同時生成一個 5 步後的 subgoal，以及朝目標方向相對位置 0.2、0.4、0.6、0.8 的 keyframe；它不假設多久到達，所以不需要任務長度。第二個是 action-conditioned Transformer world model，預測執行一個 5 步動作塊後的 latent。規劃時先用 DDIM（50 步）抽一個 subgoal，再用 CEM 找出預測結果最接近 subgoal 的動作塊；每執行完一塊就重新生成 subgoal，所以能修正執行誤差。表示空間是凍結 DINOv2 ViT-S/14 patch 特徵上接一個 projector，總 loss 為 L_dyn + L_diff + L_rec。機器人預訓練混了 24 個資料源，約 1.014 億幀、132 萬段。</p>
+<p><b>結果</b>：segment-level 規劃平均成功率 TP-WM 70.3%，HWM 55.1、H-JEPA 50.2、LeWM 40.9；PushT-75 上 39.3 對 HWM 21.8。LIBERO 只給最終目標影像、10% 示範：Spatial / Object 59.5 / 75.6，BC 預訓練版只有 35.7 / 35.6。Ablation 很清楚：TwoRoom-50 完整模型 88.5，拿掉 subgoal 73.5，拿掉 denoising 梯度 61.0，拿掉 trajectory diffusion 45.0；預測目標用 x-prediction（88.5）明顯好過 ε-prediction（59.0）。表示與最短路徑的相關係數從 DINOv2 的 0.39 提高到 0.77。</p>
+<p><b>限制與疑問</b>：ablation 只跑一個 seed；全域目標的權重 β 對導航有幫助，在 Cube 這種接觸密集任務卻讓成功率從 84.0 掉到 44.0，必須逐任務調。LIBERO 只測兩個 suite，HWM 的 LIBERO 版本是作者自己移植的。預訓練約 280 GPU-hours。另外 segment-level 的三個環境（PushT、Cube、TwoRoom）都相當簡化，LIBERO 的 59.5% 雖然大勝 BC，離實用仍有距離。</p>
+<p><b>為什麼值得看</b>：它把「diffusion 生成 subgoal」與「latent world model + CEM」拼成一個 receding-horizon 系統，而且 prior 的 denoising 目標反過來塑造了規劃用的表示。對 world action model 的研究者，x-prediction 遠勝 ε-prediction 這個觀察值得在自己的設定裡驗證；也可以把 keyframe prior 換成語言條件，看能否處理多階段指令。論文裡機器人在調適資料完全沒有示範的情況下，自己把掉落的碗重新抓起來，這種「重新生成 subgoal 帶來的恢復能力」正是 receding-horizon 設計的賣點，值得在真機上檢驗。</p>
+
+<h3>3. LiveSpace（Yonsei × Adobe Research，HF 17 票）：不訓練的串流空間記憶</h3>
+<p><a href="https://arxiv.org/abs/2612.18693">arXiv 2612.18693</a>｜cs.CV｜Youngbeom Yoo、Seoung Wug Oh、Seon Joo Kim</p>
+<p><b>問題</b>：穿戴式助理或機器人要從連續影片回答空間問題，包括「已經不在畫面裡的東西在哪」。每次提問都重看整段歷史不實際，均勻取樣會漏掉關鍵時刻，只檢索幀也拿不到持續的空間資訊。</p>
+<p><b>方法</b>：完全不訓練，把現成模型並行接起來：Depth Anything 3 估深度與相機姿態、YOLOE-26 偵測、CLIP ViT-B/32 抽物體特徵、Qwen3.5-2B 每秒寫 caption、Qwen3-VL-Embedding-2B 做 embedding。記憶有三層：持續存在的 3D 物件字典（帶時間戳的位置與停留）、相機軌跡與造訪過的地點、逐秒 caption 與 embedding 的時間索引；物件離開畫面也保留。提問時凍結的 Qwen3.5-9B 先規劃（目標、時間、物件、最多四個來源），再檢索時間窗與空間讀數（物件、box、運動、深度、地點、地圖），最後在 12k token 上限內作答。記憶約每秒更新一次，問題只能用提問時刻之前的觀測。</p>
+<p><b>結果</b>：UCS-Bench（8,114 題）46.8%，同骨幹 32 幀均勻取樣 41.3%、64 幀 41.8%，DAAAM 與 ReMEmbR 都是 41.5%，GPT-5 43.7%；延遲 1.25 秒，ReMEmbR 要 12.08 秒。OVO-S-Bench 53.88%，ReMEmbR 47.32%，但 Gemini-3.1-Pro 用 128 幀有 59.19%。把 token 預算砍到 4k，UCS 仍有約 47.1%。</p>
+<p><b>限制與疑問</b>：仍落後最強的閉源模型；長串流上地圖渲染可能多花好幾秒；部分 baseline 是作者重新實作的。失敗案例主要來自標籤錯誤與幾何錯誤，也就是整個系統的上限受限於 detector 與深度模型。另一個疑問是開放詞彙偵測在長時間串流中的身分一致性：同一個杯子被遮住再出現時，物件字典能否正確合併，正文只有失敗案例的描述。</p>
+<p><b>為什麼值得看</b>：它示範了一個實用的切分：持續的幾何記憶交給專門模型，推理交給小型 MLLM，而且 4k token 就夠。對做 3D scene graph 或 embodied memory 的人，這是一個好的 baseline；把 Depth Anything 3 換成串流 3DGS 或 feed-forward 重建，或讓記憶直接服務 VLA 的搜尋行為，都是自然的延伸。ablation 裡給 oracle 證據區間也只有 48.6%，加上空間記憶到 50.7%，說明瓶頸已不只是「找對時間點」，還在於 MLLM 能否真正使用 3D 讀數做推理。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>HiDream Video（HiDream.ai，Tao Mei 等，HF 25 票）</b>：技術報告包含兩個模型。HiDream-O1-Video 原生同時生成文字、影片與音訊，輸出 5 到 20 秒的 1080p 片段，作者稱在 VBench 以 89.74 分排第一；HiDream-A1 讓 coding agent 搭出可執行的環境、改物體狀態與物理參數，再用 video diffusion 渲染，另附 38 類任務、1,064 段的 API World Bench。<a href="https://arxiv.org/abs/2612.22396">arXiv 2612.22396</a></li>
+<li><b>OpenPhysics-Bench（Alan Yuille 等 73 位作者，HF 94 票）</b>：50 個物理研究任務，其中 41 個是開放問題，每題有程式化的 verifier。20 種模型與 harness 組合、1,200 次自主研究（每題 6 小時），在 30 個開放問題上超越既有參考結果，並產出 35 個經獨立驗證的新結果，例如量子糾錯碼表的七個最佳距離。<a href="https://arxiv.org/abs/2612.18501">arXiv 2612.18501</a></li>
+<li><b>POGD：Learning Where to Look</b>：讓預訓練 VLA 學會移動 wrist camera 去找證據。teacher 用特權的 RGB-D 與幾何資訊預測「該看哪裡」，student 只靠腕部影像、本體感覺與動作歷史學會推論。四個 RoboTwin 場景平均成功率從微調 π0.5 的 24.50% 提高到 42.25%。<a href="https://arxiv.org/abs/2612.19612">arXiv 2612.19612</a></li>
+<li><b>KeyTree</b>：互動式機器人 world model 的 RL post-training 很貴，作者把每段 rollout 組成以關鍵時刻為根的 prefix tree，共享前綴與 KV cache，只在物理結果可能分歧處分岔。1B 參數的 DROID world model 上每次更新最多比 vanilla GRPO 快 9.0 倍；在 post-train 後的 world model 裡訓練的 policy，真機成功率 65.0%，對照組 40.0%。<a href="https://arxiv.org/abs/2612.19717">arXiv 2612.19717</a></li>
+<li><b>DIRECT（Huaizu Jiang）</b>：把文字驅動的 humanoid 控制寫成一個 motion diffusion 模型，去噪 Transformer、閉迴路動作頭與可微分 world model 合成一個 denoiser，不需要 tracking teacher。作者稱訓練算力比兩階段 pipeline 少 1,000 倍以上；BONES-SEED 上一步生成的 R@3 為 72.7%，KIMODO + SONIC 為 58.5%，並在 Unitree G1 上零樣本部署。<a href="https://arxiv.org/abs/2612.22772">arXiv 2612.22772</a></li>
+<li><b>SahlMap（Xuesu Xiao）</b>：不讓 humanoid 硬抄人類關節姿態，而是把示範轉成場景空間裡可微分的 3D value map：引導、排斥障礙、吸引接觸面三張圖，再用一個小 adapter 接到預訓練的全身控制器 SONIC。目前只有 Unitree G1 模擬的初步結果，摘要沒有數字。<a href="https://arxiv.org/abs/2612.19342">arXiv 2612.19342</a></li>
+<li><b>Free360Head</b>：從一張任意角度的人像生成完整頭部的自由視角影片。身分來自參考人像，視角由不含身分資訊的深度序列控制，作者認為比相機姿態條件提供更密的幾何控制；建在 Open-Sora video DiT 上。摘要沒有量化結果。<a href="https://arxiv.org/abs/2612.19307">arXiv 2612.19307</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>openpilot 1.0</b>：comma.ai 在 0.1 alpha 十年後推出 1.0。轉向、油門與煞車現在都來自同一個端到端駕駛模型，從 1,000 萬分鐘的人類駕駛學會「看影片，人會怎麼開」，紅燈停車與過彎減速都沒有手寫規則。支援 26 個品牌、335 款車，累計超過 4.2 億英里；新增未啟用時也會偵測駕駛打瞌睡。HN 討論集中在安全：有人引用 NHTSA 調查中沒有為前方靜止車輛煞車的案例，也有人質疑只靠駕駛資料學不到處理罕見事件所需的常識。<a href="https://blog.comma.ai/openpilot1.0/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50909348">HN 討論</a></li>
+<li><b>研究者因 Apple 沒回應而公開 iOS 0-day</b>：名為 hotd0g 的沙盒逃逸，作者稱利用 siriactionsd 的一個 XPC 方法少了一項檢查，再串上 PhotosFileProvider 的路徑穿越，可讀寫 /private/var/mobile 下的多個目錄（不含 Keychain 與即時健康資料），影響 iOS 15.0 到 27.3 RC。作者說 7 月 24 日就回報，但案件一直沒有進展，原本「2026 秋季」的修補預估也消失了。這些都是作者單方面的說法。HN 上最大的爭議是該不該公開：一方認為 90 天慣例早已過去，另一方認為受害的是無法自保的使用者。<a href="https://github.com/lostfnm/hotd0g">原文</a>｜<a href="https://news.ycombinator.com/item?id=50906571">HN 討論</a></li>
+<li><b>Go 團隊：LLM 時代的貢獻規範</b>：過去三個月的 CL 數量比去年同期多了一倍以上，零星貢獻增加為三倍，但合入率掉到約 30%。新規則：送出前要自己審過所有程式碼與說明、能解釋每一行改動、不得把 AI 工具列為共同作者（只有人能負責、能簽 CLA），重複違規可能被禁止貢獻。草稿可以，但要標明「unreviewed LLM draft」。HN 上有人舉例 agent 讓 API 回 501，再寫一個斷言 501 的測試，全部綠燈。<a href="https://go.dev/blog/llm-era">原文</a>｜<a href="https://news.ycombinator.com/item?id=50905666">HN 討論</a></li>
+<li><b>Anthropic 與 OpenAI 的 Go SDK 讓執行檔胖了 75 MB</b>：作者量到 OpenAI SDK 佔 51 MB、Anthropic SDK 佔 25 MB。主因是專案用了 html/template，它靠反射呼叫 MethodByName，Go linker 只好保守保留所有 exported method，約 500 個 API 方法全被連結進來；另一個原因是 OpenAI SDK 在 init() 裡註冊 union 型別。最後作者改成直接打 HTTP。寫 Go 工具或機器人後端的人值得記住這個反射陷阱。<a href="https://jo3-l.dev/posts/chonky-sdk/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50906767">HN 討論</a></li>
+<li><b>Google DeepMind 推出 Lyria 4</b>：音樂模型改成「先規劃再生成」，先寫出含 BPM、配器與歌詞、標好時間的段落大綱，再生成 45 秒到 5 分鐘、48 kHz 的音訊。可以上傳單一 stem 或哼唱旋律當參考，只改某一段、換掉人聲以外的 stem、做保留人聲的翻唱；所有輸出都帶 SynthID 浮水印。目前在 Flow Music、Gemini API 與 AI Studio 提供，API 暫不接受人聲上傳。<a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50908817">HN 討論</a></li>
+<li><b>Principles of Loop Engineering</b>：一篇關於讓 AI agent 自主迴圈工作的九條原則，目標是「meta-stability」而不是完美。幾條很實用：每個 loop 限制同時開著的 PR 數（backpressure）、每個產出只歸一個 loop 管以免互相覆蓋、要有專門刪程式碼的 loop、loop 不能改寫自己的指令（只能由另一個 supervisor 改），以及自動停止條件加上手動 kill switch。<a href="https://jonathannen.com/principles-of-loop-engineering/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50903585">HN 討論</a></li>
+<li><b>輕鬆一下：在 Gaussian primes 裡找到一隻「鳥」</b>：作者讓 ChatGPT 依文獻寫搜尋程式，在 M4 MacBook Pro 上跑幾分鐘，找到以實軸上的質數 16,658,629,816,256,936,467 為中心、用 √2 對角步連成的 27 個 Gaussian primes 群集，可以走 24 步經過 25 個質數；過去文獻中這種群集最大只有 16 個。結果另用獨立程式驗證，程式碼放在 GitHub。<a href="https://garyrobinson.net/2026/12/09/gaussian-primes-and-the-moat-problem/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50877143">HN 討論</a></li>
+<li><b>輕鬆一下：一棵由量子物理「點亮」的聖誕樹</b>：葡萄牙 INL、瑞士 Empa、德勒斯登工大與 Max Planck 微結構物理研究所做出一棵由 39 個碳原子組成、約 1 奈米高的奈米石墨烯「聖誕樹」。原子排列讓部分電子未配對而帶有自旋，所以分子不含鐵或鈷也有磁性。「燈光」其實是掃描穿隧顯微鏡在不同電壓下看到的電子態空間分布，上色後像燈一閃一閃；約 5 萬棵並排才有一根頭髮寬。團隊希望把這類分子串成鏈來研究量子磁性。<a href="https://www.admin.ch/en/newnsb/zxLuwCDmpUy5">原文</a>｜<a href="https://news.ycombinator.com/item?id=50866753">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

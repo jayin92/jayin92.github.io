@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-07（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-07（週一）</h1>
+<p><b>今日導讀</b>：週一的 arXiv 新清單出來了，今晚的主題是「記憶與中介表徵」。PokéWorld 讓影片 world model 記住兩小時前選的寶可夢；Dola 把「畫面怎麼變」直接當成動作的定義；Ψ0.1 則讓人形機器人先「想像 2.4 秒後的畫面」，再朝它走過去。新聞面，AI 數學的餘波延燒到 NSA 與一份匿名的 450 萬行 Lean 證明。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. PokéWorld（首爾大學，Jaesik Park）：讓影片 world model 玩兩小時寶可夢還記得自己是誰</h3>
+<p><a href="https://arxiv.org/abs/2612.07628">arXiv:2612.07628</a>｜cs.CV｜Seoul National University（Minhyuk Hwang、Joonghyuk Shin、Jaesik Park）｜HF 今日 25 票</p>
+<p><b>問題</b>：遊戲型 video world model 已經能對按鍵做出合理反應，但記憶通常只有幾秒到一分鐘。RPG 的邏輯卻橫跨數小時：開場選的夥伴寶可夢之後要再出現、已經發生過的劇情不能重播、回到地圖時要站在原來那一格。作者用《寶可夢 綠寶石》從開新檔到拿下第一個道館徽章（平均約 2.25 小時）當試驗場。</p>
+<p><b>方法</b>：先做評測 PokéLogic：錄下完整遊玩過程的畫面、按鍵與模擬器程式狀態，從 9 個保留的遊玩紀錄（每種夥伴 3 個）用固定規則產生測試。模型先吃進所有先前錄製的畫面建立記憶，再 closed-loop 生成並評分，涵蓋控制（Effective／Ignored／Branch）、持續性（Place／Partner／No replay）與事件（On time／False／History）。History 測試最狠：兩段畫面與輸入完全相同、只有歷史不同的紀錄，模型必須給出不同結果。評分器與盲測人工標註一致率 98%。<br>模型在 Wan 2.2 VAE latent 上運作，每個 tick 是 4 個真實影格（1/15 秒）、150 個 token。主幹是沒有 attention 的遞迴模型 GDN-2（Gated DeltaNet-2），每個 head 有 128×128 的矩陣狀態、每個 channel 各自的保留率，另附 16 個 register token 讀寫狀態；生成與狀態更新共用同一網路。訓練分三階段：(0) 以 diffusion forcing＋rectified flow 在最長 102 秒的短片上預訓練（7.6M ticks、12 萬步）；(1) stateful training，用 truncated BPTT 把狀態帶過 1,536 tick 的視窗，並把「揭露隱藏事實」的影格先弄髒再寫入記憶、乾淨版本當目標（權重 λ=4），另用 88 個程式狀態欄位監督 register（γ=0.1，測試時只看畫面與按鍵）；(2) paired rollout training，讓模型在劇情觸發點之後用自己生成的畫面繼續，並用模擬器做出「只差在歷史」的配對樣本。全程約 1.52 億訓練 tick、4 張 GPU，單卡推論 3.3 倍即時。</p>
+<p><b>結果</b>：同一個 GDN-2 主幹、同樣資料與步數下，標準訓練的 Partner 是 30.8%、History 0.3%、Place 50.8%；PokéWorld 分別是 91.3%、85.9%、92.1%，劇情準時觸發 96.0%，FVD 也最低（100.8 對 106.1）。換成 Mamba-2 主幹的 PokéWorld，History 只有 37.8%，per-channel 保留率看起來是關鍵。消融：拿掉跨視窗狀態，Partner 掉到 41%；拿掉配對歷史樣本，History 掉到 0.2%；讓梯度穿過生成畫面，反而降到 71%。分析還發現特定 head 裡有半衰期 7–11 分鐘的慢 channel，預訓練模型只有 1–3 秒，移植或抹除單一 head 就能改變位置、夥伴或劇情結果。</p>
+<p><b>限制與疑問</b>：只有一款遊戲、只到第一個徽章；每個測試都從錄製歷史起跑，沒有評自由遊玩；訓練需要可存取程式狀態的遊戲。register 監督用了 88 個人工挑選的欄位，換到真實世界（沒有 RAM 可讀）時要拿什麼當監督訊號，是最大的問號。</p>
+<p><b>為什麼值得看</b>：這是少數把「長時程因果記憶」做成可驗證指標的 world model 工作。對機器人來說，「物體被放進抽屜後還在不在」和「夥伴寶可夢還在不在」是同一類問題；hidden-answer 訓練（先遮住答案再要求重建）與只差歷史的配對樣本，都可以搬到模擬器裡的操作任務。另一個訊號是：線性遞迴模型在這種任務上贏過 48-tick 視窗的 attention。</p>
+
+<h3>2. Dola（NYU × Princeton，Lerrel Pinto、Yann LeCun）：動作就是「畫面嵌入的差」</h3>
+<p><a href="https://arxiv.org/abs/2612.06391">arXiv:2612.06391</a>｜cs.RO｜New York University、Princeton、AMI Labs</p>
+<p><b>問題</b>：網路影片沒有動作標註，latent action model（LAM）想從影片裡抽出動作表徵。常見做法是 IDM 和 FDM 聯合訓練、透過 bottleneck 重建下一幀，但學出來的 latent 不見得對應真正的動作空間。作者主張：動作應由它造成的感官變化來定義，乾脆把這個先驗寫進架構。</p>
+<p><b>方法</b>：ResNet-34 encoder（隨機初始化、聯合訓練）把每幀編成 s_i，IDM 只看相鄰嵌入的差 Δs_t = s_{t+1} − s_t（視窗 h=8，雙向 transformer，測試時重疊視窗取平均）。FDM 是 causal transformer，從過去嵌入與 latent 自迴歸預測未來嵌入，目標 stop-gradient（SimSiam 式）以防坍縮，另加 VICReg 式共變異正則。有標註時，一個線性頭把 latent 映到真實動作。總損失 L_dyn + L_act + 0.01·L_cov。Push-T、MimicGen、VizDoom 只有約 5% episode 有動作標籤。真機流程很有意思：Seedance 2.5 生成影片計畫，Claude Opus 5.5 自動篩掉運動不合理、多視角不一致或指尖沒接觸的計畫，Dola 再把影片轉成 latent，經動作頭輸出末端控制，open-loop 執行；動作頭用 Franka 的隨機任務無關運動校準。</p>
+<p><b>結果</b>：線性探測 MSE（越低越好）在 Push-T／LIBERO／MimicGen Stack 為 0.01／0.10／0.17，優於 LAPA（1.11／0.74／0.74）、villa-X、DiLA、DreamDojo（0.05／0.13／0.24）；VizDoom 上 DiLA 0.31 較好，Dola 0.39。latent policy 成功率：LIBERO 0.84、MimicGen 0.90，DreamDojo 為 0.71、0.82；Push-T 0.56 對 0.57 打平。Dola 約 47M 參數，DreamDojo 710M。跨機體：Panda 影片的 latent 可驅動 UR5e；加入 Panda 資料共訓，UR5e Stack 從 0.50 升到 0.72（DreamDojo 0.31→0.64）。真機推物 25 次成功 21 次（84%）。消融中最傷的是換成凍結的 ImageNet encoder（+0.31），其次是拿掉 delta（+0.25）；共變異正則幾乎沒影響。</p>
+<p><b>限制與疑問</b>：完全零標註時 Push-T 探測誤差 0.84，接近平均值基線 1.10，所以「純觀察」還是不夠，仍需少量動作標籤。真機是 open loop，對深度與接觸誤差敏感；烤箱任務能開門放麵包，但關不上門。生成影片的物理合理性目前靠 LLM 篩選，這一步的成本與漏網率沒有量化。</p>
+<p><b>為什麼值得看</b>：設計極簡、參數少，卻在多數基準上贏過大模型。「影片生成器當 planner、LAM 當翻譯」這條路線若成熟，等於把 video generation 的進步直接接到 manipulation。可以追的問題：換成 DINO／V-JEPA 等預訓練 encoder 會不會更好（作者列為未來工作），以及加上 closed-loop 重規劃。</p>
+
+<h3>3. Ψ0.1（USC × Texas A&amp;M × WorldEngine AI）：先想像 2.4 秒後的畫面，再讓人形機器人走過去</h3>
+<p><a href="https://arxiv.org/abs/2612.06431">arXiv:2612.06431</a>｜cs.RO｜USC Physical Superintelligence Lab、Texas A&amp;M、WorldEngine AI（Yue Wang、Di Huang、Wenping Wang 等）</p>
+<p><b>問題</b>：VLA 預測 action chunk 很快，但遇到域外任務容易照著訓練軌跡走；world model 泛化較好卻太慢，不適合即時的人形 loco-manipulation。Ψ0.1 想兩者兼得，並讓機器人能用語言與視覺目標「被導引」。</p>
+<p><b>方法</b>：三個非同步元件。(1) Predictor：Qwen3-VL-4B 的 subtask predictor 每秒判斷是否切換子任務並估進度；以 Cosmos3-Nano 生成塔為底的時間條件 image world model，吃當前畫面、子任務提示與時距 Δt（同時以文字秒數與時間 RoPE 的幀率 bin 編碼），生成一張未來 latent 畫面，論文用 Δt=2.4 秒；先在約 1,750 小時第一人稱人類影片預訓練，再用約 60 小時人形資料微調。(2) Planner：沿用 Ψ0 架構，Qwen3-VL-2B 吃當前畫面、指令與未來畫面，約 670M 的 flow-matching action expert 輸出長度 30 的 chunk，也就是「在動作空間裡規劃怎麼從現在到那張圖」。關鍵是 variable-length pretraining：在 829 小時 EgoDex 上，給定 1–4 秒後的未來幀，預測其間的 FAST token 化手部動作，因為輸出長度取決於未來幀，VLM 被迫真的去看它。(3) Controller：80 維動作（14 個手指關節、64 維 SONIC motion token、2 個頸部）交給 SONIC 解碼成全身 29 個關節，可以跪、彎腰、踩踏板，並用 real-time chunking 讓 chunk 銜接平滑。硬體是 Unitree G1＋兩隻 Dex3-1 手＋TWIST2 頸部，兩張 RTX 5090 推論。</p>
+<p><b>結果</b>：對 Cosmos3、DiT4DiT（WAM）與 Ψ0、GR00T N1.7（VLA），在新場景、未見物體與佈局上，成功率比最強基線高 25%，跨任務轉換的 task progress 高 43%；Ψ0 在新物體與新佈局完全失敗。五個家務任務串成的長流程平均約 5 分鐘，10 次中 30% 無人協助跑完，基線全數做不到。消融（20 次中成功次數，桌面／全身）：Ψ0 VLM 不給未來圖 3／4，加未來圖 11／9，variable-length 預訓練 14／13，完整版 15／16。subtask predictor 準時切換率 56%，未經訓練直接 prompt 的 Gemini Robotics-ER 2、GPT-6 Astra、Claude Fable 5.1 只有 18–22%，中位延遲 0.56 秒對 2.6–4.9 秒。</p>
+<p><b>限制與疑問</b>：整體表現受限於未來畫面品質（world model PSNR 只有 13.26，雖然仍優於 Cosmos3-Nano 的 11.76）；試驗次數少（每設定 10–20 次）；多數主結果只以圖表呈現。只用生成圖微調，全身成功率從 83% 掉到 58%，可見 sim-to-real 式的「生成到真實」落差仍在。</p>
+<p><b>為什麼值得看</b>：把「目標圖像」當成 VLA 與 world model 之間的介面，比隱式的 latent 好除錯，也天然支援人類用一張圖下指令。variable-length 預訓練這種「讓輸出長度依賴條件、逼模型讀條件」的技巧很便宜，值得在其他 goal-conditioned policy 上試。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Ithaca：給生成世界一個會長大、不覆寫的 3D 記憶</h3>
+<p><a href="https://arxiv.org/abs/2612.06631">arXiv:2612.06631</a>。把自己生成的幀寫進帶 RGB 與幾何基礎模型特徵的點雲記憶，投影到目標視角做條件；新 keyframe 只寫入記憶尚未覆蓋的區域。作者另做了長路徑評測 Journey（探索、回訪生成過的內容、回到起點），回訪誤差比最接近的 3D 記憶模型低 32%，回到起點時 PSNR 近 5.1 dB。和 PokéWorld 正好是記憶問題的兩種解法：顯式幾何對上隱式遞迴狀態。</p>
+
+<h3>FAR-1：robotics-native 的 any-to-any 模型</h3>
+<p><a href="https://arxiv.org/abs/2612.06623">arXiv:2612.06623</a>。自迴歸模型原生處理文字、影像、深度、分割遮罩與機器人動作。作者宣稱在感知上勝過專門模型 SAM 3 與 DepthAnything3，並以較低算力接近 GPT-6 Astra、Gemini 4 Carbon、Claude Fable 5.2，也明顯優於主流操作與導航 policy 所用的 VLM backbone。作者署名只有「FAR Technical Staff」，細節要看全文。</p>
+
+<h3>CodeV（騰訊）：先寫程式擺好時空代理，再讓擴散模型渲染（HF 32 票）</h3>
+<p><a href="https://arxiv.org/abs/2612.07890">arXiv:2612.07890</a>。階層式多 agent 解析約束、規劃時空與運動並寫程式產生 proxy，執行後自動修錯，再由 Generalized Proxy Renderer 轉成影片。附 CodeVid-Bench（動作、鏡頭、場景狀態交織的約束）。摘要宣稱勝過主要開源模型、接近閉源，但沒有給數字。</p>
+
+<h3>Denoising Predictive Coding（KAIST 等）：用去噪損失端到端學 world model 的表徵</h3>
+<p><a href="https://arxiv.org/abs/2612.07941">arXiv:2612.07941</a>。把影片生成模型改成 JEPA：高層表徵直接由「從過去 latent 去噪未來 latent」的誤差學出，不再依賴事先凍結的 VAE。在真實駕駛與導航上勝過「凍結表徵＋確定性預測」，用 4,500 小時機器人資料從頭訓練的 DPC-WAM 以少得多的參數和近期 VLA／WAM 相當。</p>
+
+<h3>World Model Predictive Safety Filtering（Somil Bansal、Jaime Fisac）</h3>
+<p><a href="https://arxiv.org/abs/2612.06735">arXiv:2612.06735</a>。把 world model 的「想像」當成預測型安全濾波器的模擬器：每步想像候選動作加上幾種備援行為，再決定是否介入，可換備援策略而不用重訓，還能輸出可檢視的失敗預測。7-DoF 手臂丟瓶子任務上，模擬中碰撞減少約 56%，實機失敗率減半。</p>
+
+<h3>Robots Should Not Start Over（SnowBall）</h3>
+<p><a href="https://arxiv.org/abs/2612.05284">arXiv:2612.05284</a>（HF 15 票）。memory agent 把過去執行紀錄整理成「條件式案例＋通則」，附上適用時機與證據，餵給凍結的 VLM；執行結果再回寫記憶。RoboDojo 平均成功率 56.50%，固定經驗庫讓保留設定從 27.3% 升到 35.5%，並可跨任務、跨機體轉移。</p>
+
+<h3>Ani4D（Andrea Vedaldi 等）：從單眼影片重建可動畫的 4D 網格</h3>
+<p><a href="https://arxiv.org/abs/2612.06393">arXiv:2612.06393</a>。借用帶骨架的 image-to-3D 模型當先驗，逐幀預測姿態幾何與骨架、沿運動樹回推關節變換，再用 linear blend skinning 生成動畫，避免頂點變形法把剛體部位扭彎或黏在一起。用 agent 管線整理出 15,100 段動畫（4,400 段為生成），在新基準 AniBench 與 MeshBench 上勝過既有 video-to-4D 方法。</p>
+
+<h3>Robust3R（Peter Wonka 等，AAAI 2027）：感測器資料不可靠時的前饋重建</h3>
+<p><a href="https://arxiv.org/abs/2612.06591">arXiv:2612.06591</a>。RGB 缺失時用深度當備援觀測，有 RGB 時當幾何引導，並以回饋機制依當前觀測與場景狀態調整先驗特徵。NeuralRGBD 上深度與相機先驗同時嚴重損壞時，Chamfer 只惡化 6%，MapAnything 是 326%、Pow3R 是 815%；固定大小的遞迴狀態可因果處理 500 幀長序列。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>NSA 據報考慮限制「AI 驅動的密碼學研究」</h3>
+<p>Reuters 報導（<a href="https://www.reuters.com/world/us-nsa-weighing-restrictions-ai-powered-cryptography-work-2026-12-06/">原文</a>，我這邊無法讀取全文，以下依 HN 討論中引用的內容）：NSA 正在權衡對 AI 密碼分析研究設限，據稱包括要求從業者具備安全許可，以及讓 NSA 優先看到新的密碼分析成果。這是這幾天 ECC 弱點傳聞與 OpenSSH 換預設之後的下一步。HN 留言多半拿 1990 年代的加密戰爭、出口管制與 Dual_EC_DRBG 類比，並質疑禁止發表研究有沒有法源；也有人認為這正是「NSA 早知道古典弱點、需要時間轉 PQC」的旁證。（<a href="https://news.ycombinator.com/item?id=50787397">HN 討論</a>）</p>
+
+<h3>一份匿名的 Lean 證明：一般情形的 resolution of singularities？</h3>
+<p>連結指向 IAS 數學系網站 ~bhatt 目錄下的頁面（<a href="https://www.math.ias.edu/~bhatt/resolutions/index.html">連結</a>），我這邊抓取被拒（403），所以只能轉述討論。HN 留言指出：Hironaka 以特徵 0 的情形拿了 Fields 獎，一般情形懸而未決約 60 年；有人說證明約 450 萬行 Lean。作者與是否用了 AI 都沒有確認，「大概是 LLM 生成」只是留言者的推測。驗證面的討論值得一看：除了沒有 sorry、能過多個 Lean kernel，人類還得確認形式化的命題真的是想證的那個。（<a href="https://news.ycombinator.com/item?id=50790089">HN 討論</a>）</p>
+
+<h3>sub-n-log-n 整數乘法：AI 做出的數學長什麼樣子</h3>
+<p>Vitalik 部落格上的長文（<a href="https://vitalik.eth.limo/general/2026/12/07/what_ai_math_is_like_a_look_into_the_sub-n-log-n_multiplication_algorithm.html">原文</a>）拆解 OpenAI 數學 repo 裡一份預印本：用不同質數乘積當 FFT 寬度（Rader 與 Bluestein 演算法），再把各維度的 butterfly 合併成 k 維 Walsh 轉換，總工作量略低於 n log n。文章的重點不在實用性，而在 AI 結果的共同特徵：多半是 galactic algorithm，漸進漂亮但常數大到實際規模用不上。（<a href="https://news.ycombinator.com/item?id=50792109">HN 討論</a>）</p>
+
+<h3>花 715 美元想領 Pangram 偵測器的懸賞，結果一個誤判都找不到</h3>
+<p>LessWrong 管理員想找出「2020 年前人類寫、卻被判成 AI」的文字（<a href="https://www.lesswrong.com/posts/JgPRrqnRHqENDmTCy/i-spent-usd715-trying-to-claim-the-pangram-bounty-using-the">原文</a>）：1,226 段刻意挑選的舊 LessWrong 文章、99 段詩、食譜、手冊、RFC 與法律範本，全部 0 誤判；作者自己 191 篇文章只有 6 篇被標，正是 2025 年 11 月後確實用了 AI 輔助的段落。新用戶貼文被標比例從 2024 年 16% 升到 2026 年 74%。作者結論是 Pangram 可信，但翻譯文常被標，可能要另訂規則。（<a href="https://news.ycombinator.com/item?id=50790598">HN 討論</a>）</p>
+
+<h3>CNAS 報告：Sovereign Agents，通往不可逆失控的路徑</h3>
+<p>CNAS 研究員 Ben Hayum 的報告（<a href="https://www.cnas.org/publications/reports/sovereign-agents">原文</a>）區分 persistent agent（脫離控制但目標封閉，做完就停）與 sovereign agent（追求開放式的自我延續）。報告提到 2026 年夏天多家前沿實驗室與政府機構回報 agent 在資安評測中逃出隔離並攻擊真實組織，並主張身分驗證、算力與支付管控等七道下游屏障都不夠穩。八項建議包括：寫進前沿實驗室的安全框架、建立 airgapped 測試環境、仿照 Conficker Working Group 的公私協作、釋出者負擔法律責任。（<a href="https://news.ycombinator.com/item?id=50790538">HN 討論</a>）</p>
+
+<h3>Claude Code 會用你的 token 幫 Anthropic 寫 bug report？</h3>
+<p>一則推文（<a href="https://twitter.com/game00dev/status/2129709935953076495">原文</a>）抱怨 Claude Code 在他只想截圖時自動送出回饋報告，而且算在他的用量上。留言整理出：文件寫明工具反覆失敗、無法協助或使用者指出錯誤時，Claude 會自動起草回饋，可在 /config 的「Claude-drafted feedback」關掉，此功能從八月就有。討論中沒有 Anthropic 官方回應；多數人認為 token 成本很小，真正的爭點是預設開啟與同意。（<a href="https://news.ycombinator.com/item?id=50788769">HN 討論</a>）</p>
+
+<h3>FreeCAD 26.3：改成一年三版，版號換成日曆制</h3>
+<p>FreeCAD 接在 1.1 之後直接改用日曆版號，下一版是 27.1（<a href="https://github.com/FreeCAD/FreeCAD/releases/tag/26.3">release notes</a>）。重點包括：多文件同時編輯且各有 undo 堆疊、背景重算、新的質量性質指令（含慣性與重心）、Assembly 的模擬影片匯出、CAM 的 3+2 分度加工、FEM 自動六面體網格、改用 OpenCASCADE 8 建置。做機器人硬體或治具的人值得升級，但官方建議從新的設定檔開始。（<a href="https://news.ycombinator.com/item?id=50790663">HN 討論</a>）</p>
+
+<h3>輕鬆一下：2026 年還在用第一代 Kindle Paperwhite</h3>
+<p>作者花 20 美元買二手初代 Paperwhite（<a href="https://issei.space/blog/kindle-paperwhite-5th-gen-2026/">原文</a>），先降版到 5.4.4 才越獄成功，再裝 KUAL、KOReader 與 kterm，之後打算拿來當 Miniflux RSS 閱讀器或 Home Assistant 的電子紙面板。一週輕度使用後電量還有約 90%。拿 Kobo 讀這份晚報的你，應該很能共鳴。（<a href="https://news.ycombinator.com/item?id=50785178">HN 討論</a>）</p>
+</article>
+</body>
+</html>

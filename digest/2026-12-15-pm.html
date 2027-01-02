@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-15（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-15（週二）</h1>
+<p><b>今日導讀</b>：今晚的主題是「把幾何放回模型裡」。三篇深度閱讀從不同方向做同一件事：ArcheOne-3D 讓 MLLM 直接吐出公制 3D box，AuxGeoWAM 在訓練時逼 world action model 學 point map、推論時再把那個分支整個拿掉，Bri4Dge 則把 world model 的預測攤開成可以被 agent 編輯的 4D 點軌跡。新聞端則是 AI 數學的又一個大週末：OpenAI 貼出 Beal 猜想的證明，MIT 的 Andrew Sutherland 用 Lean 驗證了 Alpöge 那批巨大的證明。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. ArcheOne-3D（華中科大 × ArcheOne AI，白翔，HF 49 票）：一個會直接輸出 3D box 的 MLLM</h3>
+<p><a href="https://arxiv.org/abs/2612.19038">arXiv:2612.19038</a>｜cs.CV｜Huazhong University of Science and Technology、ArcheOne AI；程式碼已開源（github.com/ArcheOne-AI/ArcheOne-3D）</p>
+<p><b>問題</b>：大多數 MLLM 只懂 2D；專門的 monocular 3D detector 又聽不懂自由形式的指令。現有用 MLLM 做 3D 偵測的方法，多半是先在 2D 找到目標，再「抬」到 3D。作者想要一個 3D-native 的 MLLM，直接把複雜指令解成公制 3D bounding box，並認為真正的瓶頸是缺少大規模、帶指令的 3D 資料。</p>
+<p><b>方法</b>：底座是 Qwen3.5-4B，凍結 vision encoder 與 Lingbot-Depth encoder，訓練 LLM 和新加的 aligner。輸出就是 JSON：每個物件一個 9 維 box（中心 xyz、尺寸 whl、roll/pitch/yaw）加上 label，訓練只用標準的 autoregressive LM loss，沒有任何偵測 head 或幾何 loss。深度是選配：Lingbot-Depth 的特徵以獨立 token 加入，用 bilinear 對齊到視覺 token 再經 aligner 投影；訓練時一半樣本把深度丟掉，所以有沒有深度都能跑。2D 點與 2D box 提示由 SAM2.1（Hiera-L）的 prompt encoder 編碼，相機內參直接寫成文字。七種任務一起單階段訓練 2 個 epoch。資料集 ArcheOne-3D-Data 來自 WildDet3D-Data 與 Omni3D：85.8 萬張影像加深度圖、469 萬個 3D box、1.35 萬個類別、850 萬組指令回應，指令類型從 label、2D box、2D point 到需要常識知識（31.3 萬）和空間推理（50.7 萬）的描述。</p>
+<p><b>結果</b>：在由 WildDet3D-Bench 改出的 in-domain 測試（先去掉約 44.9% 與 coco_train 重疊的影像）上，有深度時 API/APD 為 34.9/66.4，對比 WildDet3D 帶深度的 17.3/36.8；無深度時 11.2/27.3，對比 6.4/14.8，也高於 RynnBrain 1.1-9B 的 6.4/17.6。Out-of-domain 的 ScanNet APD 帶深度為 59.9（WildDet3D 帶深度 57.6）；沒在 SUNRefer 上微調，Acc@0.5/0.25 也有 37.4/62.4。Omni3D 上帶深度 API 33.6，高於 GR3D 的 25.4。拿它當 VLA 底座，RoboTwin2.0（clean 設定）成功率從 52.1 升到 56.3，LIBERO 則只從 97.3 到 97.5。消融顯示把深度做成 3D positional embedding 明顯較差，Lingbot-Depth 也勝過 DepthAnything3 與 DeFM。</p>
+<p><b>限制與疑問</b>：最好的數字都需要深度輸入，沒深度時 APD 只有二十幾；知識與空間推理類指令是所有任務裡最弱的；資料量放大呈現邊際遞減；拿來比的專家 detector 需要先靠 Qwen3.5-4B 把指令轉成 2D 提示，比較不完全對等。VLA 的提升只在 RoboTwin clean 設定，LIBERO 已接近飽和、幾乎看不出差。另外內文對知識／空間推理增益的描述與表格對不起來，讀時要以表格為準。</p>
+<p><b>為什麼值得看</b>：「純 LM loss 直接輸出數字座標」這條路在 3D 上能走到這個程度，值得重新思考是否還需要專門的 3D head。對做 VLA 的人，這是一個現成的、帶公制 3D 感知的 VLM 底座；一個很自然的後續是把它的 3D box 輸出當作 VLA 的中間 token，或者和 AuxGeoWAM 那種輔助幾何監督一起用，看看 3D grounding 能力是否真的能轉移到 contact-rich 的操作。</p>
+
+<h3>2. AuxGeoWAM（清華 × MSRA，楊蛟龍、郭百寧，HF 34 票）：訓練時學 point map，推論時丟掉</h3>
+<p><a href="https://arxiv.org/abs/2612.21728">arXiv:2612.21728</a>｜cs.RO（cross-list cs.CV）｜Microsoft Research Asia、清華大學、北京大學</p>
+<p><b>問題</b>：World action model（WAM）透過預測未來畫面與動作來學操作，但把外觀重建好，並不保證學到夾爪、物體與目標之間的 3D 關係，而深度差幾公分就會抓空。用學出來的幾何 teacher 又會帶進它自己的誤差：作者量到 VGGT-Ω 在腕部相機的深度 MAE 有 4.63 到 6.45 cm。</p>
+<p><b>方法</b>：在既有的 mixture-of-transformers WAM（模擬用 Fast-WAM-Joint，真機用 LingBot-VA）旁邊加一個只在訓練時存在的 Geometry DiT，仿照 PointDiT 直接對 XYZ point map 做 denoising，不經過幾何 autoencoder。深度像素用內參反投影，每台相機以固定質心與一個共享尺度正規化；當下與未來的幾何 block 共用同一個噪聲等級，網路預測乾淨座標，loss 是有效像素上加權的 MSE，總 loss 為 L_WAM + λ_geo·L_geo。關鍵是非對稱 attention：幾何 token 可以讀 video feature，但讀不到 action token；video 與 action token 都讀不到幾何 token。這樣幾何的梯度會回流改善視覺 backbone，但 policy 在 forward 時完全不依賴這個分支，推論時可以整個移除。Geometry DiT 從 Wan2.2 Video DiT 初始化，與主幹不共享參數。模擬實驗從零訓練 3 萬步，並刻意用模擬器的真值深度做目標，以隔離「幾何監督本身」的效果；真機則用 LingBot-Depth 估計頭部相機深度。</p>
+<p><b>結果</b>：LIBERO 99.25%（Fast-WAM-Joint 98.50%，π0.5 96.90%），其中 Long 從 96.80% 升到 98.60%。RoboTwin 2.0 五十個任務平均 93.17%，高於 RGF-WAM 92.71、LingBot-VA 92.20、Fast-WAM-Joint 90.60。不做任何適應的 LIBERO-Plus 平均 74.72%，比 Fast-WAM-Joint 多 6.35 點，在 sensor noise 擾動下從 56.03% 跳到 82.01%，是最大的增益。只用 clean 資料訓練、在 random 設定測時，13.46% 對 6.66%。真機上用 G1 做四種商品的 pick-and-place，各 20 次，成功 60/80（75.0%），π0.5 是 52.5%、LingBot-VA 50.0%；不重訓，把桌面降到 68 cm 仍有 67.5%，隨機換桌面材質有 68.75%。消融裡，用三視角 XYZ 目標（73.20%）比用 VGGT-Ω 特徵當目標（69.95%）好。</p>
+<p><b>限制與疑問</b>：模擬主結果用的是真值深度，現實拿不到；真機只有四種商品、每種 20 次，由單一操作員評分；clean-only 訓練下的 random 成功率絕對值仍很低；消融只跑 7,000 步，比主實驗短很多；文中沒有給出 λ_geo 的數值。腕部相機的幾何目標在真值下有幫助，換成 VGGT-Ω 特徵反而有害，說明效果很吃目標品質。</p>
+<p><b>為什麼值得看</b>：這是一個很乾淨的「免費午餐」設計：推論成本完全不變，只靠訓練時的輔助監督。非對稱 attention 這招可以直接搬到任何 video-based policy 上，也可以換成別的輔助訊號（法向量、物件 mask、接觸點）。最大的研究空間在於：既然目標品質這麼關鍵，能不能用 feed-forward 3DGS 或多視角重建產生更準的真機幾何目標，讓真機增益接近模擬。</p>
+
+<h3>3. Bri4Dge（Stanford，Gordon Wetzstein、Leonidas Guibas）：讓 agent 直接改 world model 預測的 4D 點</h3>
+<p><a href="https://arxiv.org/abs/2612.19475">arXiv:2612.19475</a>｜cs.RO（cross-list cs.CV）｜Stanford University（Guibas 另屬 NUS）；專案頁 lol-png.github.io/bri4dge</p>
+<p><b>問題</b>：video world model 能預測動作的後果，但像素預測很難檢查也很難修。作者的說法是「視覺真實感並不是物理理解的可靠指標」。他們提議把預測出來的運動攤開成公制 3D 點軌跡（4D points），讓上層的推理 agent 可以檢查、可以動手改。</p>
+<p><b>方法</b>：底座是 Wan2.2-TI2V-5B。場景切成 patch（夾爪附近切得更細），對每個 patch 與每個未來時間步擬合一個 closed-form 剛體變換，再用兩個 PointNet 編碼殘差與形狀，得到 128 通道的 latent；FurnitureBench 每幀 96 個點 token，RoboCasa365 每幀 144 個。點 token 透過零初始化的線性層加到 video patch embedding 上，與影片一起用 flow matching 訓練，兩者各自有每幀的噪聲等級。動作由一個小 transformer 只從點 latent 解碼，而且輸入 detach，所以 action loss 不會回頭改 world model。上層 agent 是 Claude Opus 5.5：它看相機影像、預測點與示範 keyframe，先建立物件標籤與子步驟的記憶，再自己設計觸發條件（例如過早鬆手、回頭去碰已完成的物件）。觸發時判斷計畫是否偏離、給出修正方向，然後編輯預測點；被編輯的點重新加噪到 τ = 0.5，再由 world model denoise 一次，最後從重生成的點 latent 解碼動作。</p>
+<p><b>結果</b>：FurnitureBench 四個組裝任務平均成功率，自身 20.8%，加上 agent 後 47.5%，π0.5 為 24.2%、LingBot-VA 5.0%；其中 one_leg 達 70.0%，round_table 從 π0.5 的 10.0% 拉到 43.3%。RoboCasa365 composite 任務從 7.7% 升到 27.4%，是表中最高（GR00T N1.5 14.8%、π0.5 7.1%）；但 atomic 任務 46.5% 仍落後 GR00T N1.5 的 50.7%。消融顯示編輯點勝過只在 video 上修動作、也勝過 best-of-10 挑選；重生成比直接解碼被編輯的計畫每個任務多約 10 個百分點；每個 episode 約 22 次 agent 呼叫，而在影像空間修正要約 210 次。真機部分只做了離線點誤差（rollout 18.6 mm）與一個不含 agent 的閉迴路模型（掛杯子 60%、摺布 90%）。</p>
+<p><b>限制與疑問</b>：方法依賴公制點雲與追蹤，上游誤差會一路傳到動作；只追蹤目前看得到的點，新出現或被遮住的物體無法表示；agent 呼叫帶來延遲；定量評估幾乎都在模擬，帶 agent 的完整系統沒有真機數字。</p>
+<p><b>為什麼值得看</b>：這篇給「VLM 規劃 + world model 執行」一個很具體的介面：不是文字，也不是像素，而是可以被編輯、又能被 world model 重新「物理化」的 4D 點。和今早 Robota-RSI 那種讓 agent 改 harness 的思路互補。值得追的方向包括：用 feed-forward 4D 重建取代追蹤來處理新出現物體，以及把 agent 的編輯行為蒸餾回 policy，降低線上呼叫成本。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>CurrentDojo：桌面測試看不出差距，humanoid 一上場就拉開了</h3>
+<p><a href="https://arxiv.org/abs/2612.19531">arXiv:2612.19531</a>（Current Robotics，Yichen Zhu 等）提出 18 個任務、四種機器人平台、六種能力的真機 benchmark，讓八個前沿 LLM 跑了超過 1,000 次評分試驗。在固定基座的雙臂機器人上大家分數接近（Gemini 4 Neon 以 64.4% 平均進度領先），但 humanoid 任務的分數差距拉到 59 點；地形穿越、主動感知與靈巧操作最能區分模型。</p>
+
+<h3>ScaleMore（港理工，HF 5 票）：world action model 別再生成多餘的像素</h3>
+<p><a href="https://arxiv.org/abs/2612.22658">arXiv:2612.22658</a> 主張 WAM 浪費太多力氣在合成冗餘像素，改成生成以物體為中心的運動。用 3D foundation model 萃取與機器人形態無關的運動表示，在無標註影片上做大規模運動預訓練並觀察到可預測的 scaling law，再透過雙向 attention 做運動與動作的聯合後訓練。作者報告在模擬與真機操作 benchmark 上都有提升。</p>
+
+<h3>Ego-MINT（上海交大，盧策吾）：人手、機器人與 egocentric 影片共用一套行為詞彙</h3>
+<p><a href="https://arxiv.org/abs/2612.19892">arXiv:2612.19892</a> 用 11,128 小時的異質資料訓練 VLA：把人手映射成虛擬的平行夾爪、動作以頭部相機初始幀為錨，再把影片和動作編碼進共享的 coarse-to-fine 行為 token，逐尺度自迴歸預測，最後由 flow-matching expert 落地成連續動作。摘要稱在 LIBERO、RoboTwin、RoboCasa365 的多任務學習上勝過 π0.5 與 GR00T，OOD 表現明顯更強，但摘要裡沒有給具體分數。</p>
+
+<h3>JEPAGeneralist（NeurIPS 2026，Nuno Vasconcelos、Yun Fu）：把大 video model 的運動知識蒸給小 JEPA</h3>
+<p><a href="https://arxiv.org/abs/2612.19163">arXiv:2612.19163</a> 不直接模仿生成的影片，而是把預測拆成「延續場景內容」與「動作造成的變化」兩部分：讓 video model 生成同一動作的變體，再由凍結的 JEPA encoder 把 patch 層級的時間變化轉成運動獎勵，真實的未來 latent 則負責錨定。在 EgoDex、BAIR robot pushing 與 Physion 上提升了 latent 預測、動作敏感度與接觸判讀，推論時不需要生成影片。</p>
+
+<h3>VideoGym：post-training 真的能讓影片模型學會推理嗎？</h3>
+<p><a href="https://arxiv.org/abs/2612.19990">arXiv:2612.19990</a> 建了一個有七個泛化層級、逐幀檢查整段影片的訓練評測環境。結論很不客氣：base model 幾乎做不了推理任務；經過 SFT 或 RLVR 後，只有熟悉的題型會進步，遇到沒見過的任務或「各自學過、組合起來」的規則就掉回接近零，換 backbone、換資料都一樣。作者認為目前的影片模型只是在重播熟悉模式的「視覺渲染器」，要做視覺推理者需要在預訓練階段就大量放入推理任務。</p>
+
+<h3>PlatoGRT（MIT，Ramesh Raskar）：用雙次反射 LiDAR 替生成式單視角重建「上色」</h3>
+<p><a href="https://arxiv.org/abs/2612.20292">arXiv:2612.20292</a> 結合一張 RGB 與同位的 two-bounce LiDAR：先用 3D Gaussian ray tracing 從 LiDAR 建出粗幾何，再以此引導 video diffusion 生成新視角，透過 3D cache 維持一致，生成的視角再反過來精修幾何與紋理，反覆迭代。相較 RGB 方法 PSNR 最多高 7.6 dB，相較 LiDAR 方法深度 L1 誤差最多低 47%。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>OpenAI 貼出 Beal 猜想的證明，順便給了 Fermat 最後定理的新證明</h3>
+<p>週一 OpenAI 在 GitHub 的 math repo 放出一篇 45 頁的預印本〈<a href="https://github.com/openai/math/blob/main/preprints/Beals-conjecture-and-primes-of-order-three-December-14-2026/paper.pdf">Beal’s conjecture and primes of order three</a>〉，作者只署名 OpenAI。摘要宣稱證明了 Beal 猜想（x^i + y^j = z^k、指數都 ≥ 3 時，三者必有公因數），等指數的情況就是 Fermat 最後定理的新證明，另外也解了 Nagell–Ljunggren 方程與有理數上的 signed Catalan 方程。核心的 Theorem 1.2 對「3-full」整數的原始和給出上界；當至少兩項是 4-full 時，M &lt; 2^57，剩下的就交給窮舉。<a href="https://news.ycombinator.com/item?id=50902382">HN 討論</a>裡有人指出窮舉檢查了 2.7 億多個候選，拿來和四色定理類比；也有人反駁「只有 FLT 證明三分之一長」的說法，因為它倚賴 OpenAI 其他論文，其中一篇腳註引用的結果超過 200 頁。這篇目前看不到有 Lean 形式化或同行審查的說明。</p>
+
+<h3>MIT 用 Lean 驗證 Alpöge 那批「1,400 萬行」證明</h3>
+<p>延續上週末的 abc 猜想事件，MIT 的 Andrew Sutherland 用 Claude Code 對 12 月 12 日收到的 15 個 Lean 專案做獨立檢查，<a href="https://math.mit.edu/~drew/alpoge-anon-claude/index.html">結果頁</a>說 Alpöge 12 月 7 日公開的 41 條定理陳述全部被證明：陳述與公開版本一致、只用 Lean 的三條標準公理、kernel 接受。範圍包括 abc 不等式、Bombieri–Lang、Vojta、Szpiro、延伸版 Riemann 假設、Zilber–Pink 等。總量約 10 萬個模組、1,458 萬行 Lean。頁面也明說：Lean 接受的是「公開的陳述」，這些陳述是否真的表達了想要的數學，不在這次驗證範圍內；部分檢查器在某些目標上碰到步數或遞迴上限。<a href="https://news.ycombinator.com/item?id=50899093">HN</a> 上最大的爭議是定理名稱被混淆成 w072955 這類亂碼，以及 Alpöge 所說的新框架尚未公開；有人提到先前的 RH Lean 證明曾從 1,740 萬行精簡到約 7.6 萬行，暗示這批程式碼也有大量壓縮空間。</p>
+
+<h3>GPT-6.3 Astra：會自己寫 C++ 動畫引擎、會開 Blender 的模型</h3>
+<p>Simon Willison 的<a href="https://simonwillison.net/2026/Dec/13/astra-is-a-beast/">試用文</a>指出 Astra 在 2D/3D 動畫與建模上特別強。因為 Sora 已退役，他要 Astra 做一支「最 AI-slop 的影片」，它先生成六張參考圖，再寫了約 1,635 行 C++ 動畫引擎、660 行 Python 和 158 行 JavaScript，配上 Flite 旁白與 FluidSynth 音樂，做出 30 秒影片。在 Codex 裡用 Blender 做擬真鴞鸚鵡時，第一幀羽毛很驚人，但臉部動作和身體不同步，130 MB 的檔案只建了鏡頭看得到的部分，沒有腳。<a href="https://news.ycombinator.com/item?id=50899404">HN 留言</a>普遍肯定它在複雜建構上的表現，但也抱怨角色動作與 rigging 很弱（有人形容貓走路「像便秘」），以及輸出風格過度花俏。對做 3D／影片生成的人，這是「生成 = 寫程式 + 呼叫傳統工具」路線的一個有力實例。</p>
+
+<h3>MacBook 的動作感測器能「感覺」你在打什麼字</h3>
+<p><a href="https://github.com/ds-kimi/keytremor">keytremor</a> 是 BRUTUS 攻擊（arXiv:2609.21569）的獨立實作。README 說 macOS 26 讓任何 app 不需權限、沒有任何指示燈，就能以 800 Hz 讀取 Apple Silicon MacBook 的加速度計與陀螺儀。每次按鍵造成的機身振動因位置而異，作者用使用者自己約 15 分鐘的標註打字訓練一個小型 residual CNN，每次按鍵看 130 ms 的振動，再用語言模型組字。在一台 MacBook Air M5 上，加速度計加陀螺儀的單鍵首猜正確率 67.9%、經語言模型後字元正確率 87.9%（盲猜 3.2%）。限制也寫得很清楚：只測了一位打字者、一台機器，需要同一人同一台的標註資料，尚不是完整的 keylogger。<a href="https://news.ycombinator.com/item?id=50896804">HN</a> 的重點是權限缺口：麥克風和相機都要授權，這個感測器卻不用。</p>
+
+<h3>Sebastian Raschka 的 LLM 記憶體計算器</h3>
+<p><a href="https://sebastianraschka.com/llm-architecture-gallery/memory-calculator/">這個瀏覽器工具</a>依模型、context 長度、batch、權重與 KV cache 精度估算推論記憶體，並能依你的 GPU 預算排出放得下的模型。它考慮了 GQA、sliding window（例如只對 global 層算全長）、MoE 全部參數都要載入、n-gram 表可卸載等細節。範例：Qwen3 8B 在 BF16 下權重 16 GB、每個 token 的 KV cache 144 KiB，32K context、batch 1 總共約 19.40 GiB。估算不含 runtime overhead。<a href="https://news.ycombinator.com/item?id=50891904">HN 討論</a></p>
+
+<h3>法國財政部國庫總局遭入侵</h3>
+<p>法國經濟財政部<a href="https://presse.economie.gouv.fr/acces-illegitime-au-systeme-dinformation-de-la-direction-generale-du-tresor/">新聞稿</a>表示，12 月 9 日夜間到 10 日，攻擊者利用一個新近公開的 Microsoft 應用程式重大漏洞，進入國庫總局（DG Trésor）的資訊系統。部會已採取防禦措施、預防性地關閉部分服務並展開調查，但沒有說明哪些系統或資料受影響。<a href="https://news.ycombinator.com/item?id=50897197">HN 討論</a></p>
+
+<h3>Mecari：Google 研究者做的日語讀音與音高重音預測器</h3>
+<p><a href="https://google.github.io/mecari/">Mecari</a> 由 Gleb Mazovetskiy 與 Taku Kudo（SentencePiece 作者）開發，完全在瀏覽器離線執行，有讀音、讀音加音高、發音、發音加音高與點字五種模型，用 ^ 標重音句邊界、! 標降階位置，還能把振假名對齊到個別漢字，並展示內部的 Viterbi lattice。目標是東京標準語，頁面註明並非 Google 官方產品，也沒有給出準確率數字。學日文、做 TTS 的人可以玩玩看。<a href="https://news.ycombinator.com/item?id=50865952">HN 討論</a></p>
+</article>
+</body>
+</html>

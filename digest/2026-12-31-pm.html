@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-31（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-31（週四）</h1>
+<p><b>今日導讀</b>：2026 年最後一份摘要，主題剛好是「誠實」。WoRV-0 把專家在每一刻「知道什麼」寫進示範資料，讓 9B 模型學會記憶和推理；Spacetimer 不給模型任何相機參數，只靠 token 放在哪裡就同時控制相機和時間；還有一篇沒提新方法的論文，量出 few-view Gaussian splatting 慣用的評估方式藏了多少成本。新聞那邊則是 NIST 加速淘汰 P-256、WhatsApp 和 Claude Desktop 各被拆出一份追蹤紀錄，以及明天在加州生效的 AI 浮水印法。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. WoRV-0（MAUM.AI × 首爾大學 × KAIST × ETH Zürich）：示範資料不只記錄怎麼動，也記錄專家在每一刻知道什麼</h3>
+<p><a href="https://arxiv.org/abs/2612.47164">arXiv:2612.47164</a>｜cs.RO｜Seungryong Kim、Youngjae Yu、Sunghwan Hong 等｜HF 今日 91 upvotes，全站最高</p>
+<p><b>問題</b>：前沿 VLM 已經能用純文字直接控制機器人，GPT-6 Astra 在需要記憶的 RoboMME 上零樣本就有 92.1%。但開源的「robot control VLM」差很遠：作者自己測 PEAR 只有 18.5%、PEAR-Go 8.9%、SPAR 2.6%，數數任務三者都不到 5%。原因是同一個畫面可能要做不同的事，取決於先前發生過什麼，例如剛才那次夾取到底成功了沒；有些任務還得先主動試探，例如先按按鈕搞清楚哪顆讓滑桿往右。學會操作物體，不代表學會記住和推理。</p>
+<p><b>方法</b>：底座是 Qwen3.5-9B，沒有額外的 action head，整個控制當成多輪對話：每一輪輸入影像、夾爪位姿和上一個指令的回饋，模型輸出記憶更新、推理、計畫和動作，全是文字。動作用作者提出的 Adaptive Keypose 表示：一次回應寫出一串帶時間的夾爪位姿（pass 點串成連續動作、touch 點減速接近、@auto 讓執行器自己挑最短時間、@10 指定第 10 個控制步到達），再加一個「下一次觀察的期限」，例如 next 8 或 next 20，讓模型可以一口氣規劃夾取加抬起，抬到一半再回來確認有沒有夾穩。資料引擎用 behaviour tree 寫的反應式專家在模擬器裡跑，每個決策點記錄專家「只用到當下為止的證據」所做的記憶更新、推理和動作。為了確認標籤沒有偷看未來，他們把決策之後的觀察刪掉重新產生標籤，若有改變就代表標籤依賴了未來的證據。訓練分兩階段：先用約 30 個來源、11 億 token 的空間推理資料做出 WoRV-0-Base（八個 embodied reasoning 基準平均從 66.5% 升到 74.9%），再在 LIBERO、RoboMME、Mind2Act World 共 26K 筆示範上做全參數 SFT，中間穿插 8% 的推理資料避免空間能力退化，沒有任何 RL。Mind2Act 只佔 5.7% 的示範卻佔 66.7% 的 token，作者按監督 token 數動態調 batch size，把它在 loss 裡的權重從 17.3% 拉回應有的 44.8%。</p>
+<p><b>結果</b>：單一 checkpoint 在 RoboMME 解出 800 題中的 745 題（93.1%），四個子項都在 89% 以上，數數 97.0%，略高於 GPT-6 Astra 的 92.1%；用十倍原始資料訓練的 LTM 是 87.5%。Mind2Act World Clean 驗證集總分 33.8，WAX 是 16.8，其中推理類 Mind 是 56.7 對 15.0。LIBERO 89.8%，LIBERO-PRO 71.5%，比 PEAR 和 PEAR-Go 高 9.4 和 8.2 分，GPT-6 Astra 是 73.1%，同期的 SPAR-9B 自報 80.25%。效率最搶眼：機器人訓練共 401 H200 GPU-hours，PEAR 光做 LIBERO 的 RL 就用了 33K H100-hours；每個 LIBERO-PRO episode 平均模型時間 6.78 秒（單張 H100），PEAR-Go 在兩張 H100 上是 143.5 秒，PEAR 文獻報告 568.1 秒。prefix caching 命中 93.8% 的輸入 token。</p>
+<p><b>限制與疑問</b>：三個評估領域都在訓練資料裡，全部是模擬。Mind2Act World 在模型思考時會暫停模擬，真實世界不會等你，這點作者自己也點出來。Mind 56.7、Act 43.0，但兩者要同時做到的 M2A 只有 17.7，預測對移動目標的位置，手臂早到晚到一樣失敗。跟 GPT-6 Astra 的 Mind2Act 比較，一邊是驗證集、一邊是測試集，不完全對等。</p>
+<p><b>為什麼值得看</b>：核心想法很可遷移：與其讓模型從結果倒推該記什麼，不如在示範裡明確寫出「這個事實是在第幾秒被觀察到的」。對任何用模擬專家產資料的人，「刪掉未來觀察重新生成標籤」是很便宜的資料洩漏檢查。Adaptive Keypose 把「什麼時候再看一眼」交給模型決定，也正好接上今天快速瀏覽的 ThinkTime-Bench：思考要花時間，那就少想幾次、每次多規劃一段。</p>
+
+<h3>2. Spacetimer（Meta Reality Labs）：不給相機參數也不給時間編碼，只靠 token 放在哪裡就能拍出 bullet time</h3>
+<p><a href="https://arxiv.org/abs/2612.47338">arXiv:2612.47338</a>｜cs.CV｜Denis Rozumny、Christian Richardt、Peter Kontschieder 等｜程式碼與模型已釋出</p>
+<p><b>問題</b>：現在的影片模型可以沿新的相機軌跡重拍一段影片，但每一幀輸出仍然對應輸入的同一個瞬間。Bullet time、慢動作加推軌、倒轉，這些都要同時控制相機和時間。難處在監督：單眼影片每個瞬間只有一個視角。SpaceTimePilot、BulletTime 這類方法只能從合成渲染學，相機和時間編碼帶著合成到真實的落差；先用 time map 重排影片、再丟給只管相機的模型也不行，因為凍結時間時它只看得到一幀，其他角度只能靠瞎猜。</p>
+<p><b>方法</b>：關鍵觀察是一段單眼影片裡的兩個移動裁切框，就像兩台同步的相機。把目標裁切框在時間上重新索引（讀第 τ(t) 幀而不是第 t 幀），任何普通影片都能變成「目標是真實畫面、對應關係完全精確」的時空訓練對，凍結、倒轉、慢動作、加速都行。裁切沒有視差，所以再混入重新索引過的多視角資料（Syn4D、MultiCamVideo、Ego-Exo4D）；batch 裡單眼裁切佔 62.5%。模型的輸入只有三樣：原始影片、一支「錨點影片」和一段 caption，完全沒有相機矩陣、內參、射線或時間 embedding。錨點影片的每一幀就是 time map 指定的那個來源幀，選哪一幀決定時間；它的每個 token 再依估計深度投影到目標視角，把 rotary position 改成內容落點（可以是小數），位置決定相機。被遮擋的 token 不刪，丟到網格外很遠的位置，attention 仍可取用內容。原始影片保留原本位置，讓模型能看到只在其他時刻出現的內容。骨幹是 Cosmos 3：Super 版 64B 參數（31B 可訓練），80 張 GB300 訓練約 42 小時；Nano 版 16B（7B 可訓練）。</p>
+<p><b>結果</b>：在 Cam×Time、Syn4D、N3DV、NVIDIA Dynamic Scenes、Ego-Exo4D 的保留多視角真值上，Spacetimer 每一欄都最好。例如 Cam×Time 凍結時間 PSNR 21.62、LPIPS 0.216，次佳的 Holo4D 是 20.40 和 0.253；N3DV time map 21.36 dB，Reshoot-Anything 20.21。在 SpaceTimePilot 自己的重排時間協議上，三種設定 PSNR 約 28 到 29 dB，SpaceTimePilot 的重跑結果是 20.4 到 24.5 dB。尺寸接近基線的 Nano 版也贏過表 2 每個基線，所以優勢不只是模型大。不重新訓練，拿來做 2D 轉立體，四個基準的 LPIPS 都最低；做手持影片防手震，抖動比 FuSta、DIFRINT 少，幾乎保留整個畫面。作者也老實寫出：只把來源幀重複播放的「retimed video」在 PSNR 上就贏過好幾個基線，說明像素指標偏好靠近輸入視角，所以同時報 LPIPS 和 95% bootstrap 信賴區間。</p>
+<p><b>限制與疑問</b>：相機只透過 token 位置傳進去，落進目標視角的錨點 token 太少時，輸出會往原始相機漂。位置需要和相機位姿同尺度的深度，真實拍攝時尺度可能不準；每個 token 是 32×32 像素剛性移動，token 內部的視差無法表達。一次只產生 81 幀 480p，超過原始幀率的慢動作還要靠外部的 RIFE 插幀。推論在單張 B200 上一段要 213 秒。</p>
+<p><b>為什麼值得看</b>：「用裁切框假裝成同步相機」加上「時間重新索引」，是把單眼影片變成時空監督的漂亮招式，做 4D 生成或 world model 的人可以直接借。另一個訊號是：條件化不一定要學 embedding，改 rotary position 就能塞進幾何，而且比先渲染再補洞對深度雜訊更穩健。把錨點換成機器人動作造成的位移，會不會也能做動作條件化的影片預測？</p>
+
+<h3>3. What Honest Evaluation Changes in Few-View Gaussian Splatting（UMass Amherst）：用測試圖算出來的 pose，到底幫 few-view 論文藏了多少分</h3>
+<p><a href="https://arxiv.org/abs/2612.47553">arXiv:2612.47553</a>｜cs.CV｜Kunal Chavan（單一作者）｜程式碼、資料切分與每次實驗的結果都公開</p>
+<p><b>問題</b>：few-view novel view synthesis 幾乎都用 COLMAP 在「整個場景所有圖片」上算出的相機位姿來評估，包括應該保留起來的測試視角。真實情況下只有幾張手機照片，這些位姿根本不存在。作者想知道，換成只用訓練圖估出來的「誠實」位姿，成本是多少，以及慣用協議的哪些環節把它藏了起來。這篇不提新方法，只做量測。</p>
+<p><b>方法</b>：設計對照組把三個混在一起的因素拆開：位姿來源、初始點雲、測試時位姿微調。關鍵對照是「COLMAP 位姿但用 VGGT 點雲初始化」，這樣和 VGGT 誠實設定的差距就只來自位姿。誠實位姿來源包括 VGGT、Depth Anything 3、MASt3R，以及只在訓練圖上跑的 COLMAP。另外加了 split image audit：用測試圖的一半微調位姿、另一半計分，看微調的收益有多少是真的修正相機、多少只是在擬合影像。還有人工擾動位姿來對照誤差大小。總共 4,244 次訓練，資料集是 LLFF、Mip-NeRF 360 和 DTU，方法是 gsplat 的 3DGS 與 FSGS。作者還順手發現 gsplat 1.5.3 因為運算子優先序的 bug 從不觸發 opacity reset，只好在訓練迴圈裡自己補上。</p>
+<p><b>結果</b>：最重要的發現是成本會隨視角數增加，但位姿誤差沒有變大。VGGT 位姿在 3 張圖時成本略為負，到 9 張 LLFF 是 0.93 dB、9 張 DTU 是 1.84 dB，Mip-NeRF 360 從 12 張的 0.88 dB 長到 48 張的 3.07 dB；30 個場景裡 28 個呈現這個趨勢，DTU 的 Chamfer 距離差距也一路變大。作者解讀成解析度效應：視角少時重建本來就糊，小誤差被蓋過；視角多了變清楚，同樣的誤差就成了瓶頸。只在訓練圖跑的 COLMAP，在能把所有視角都註冊成功的場景，成本最多約 0.6 dB 且不會成長，但在 Mip-NeRF 360 的 7 個場景裡只有 1 到 2 個能全部註冊成功。協議藏了多少：不做測試位姿微調，6 張以上時成本大兩到四倍；用 SfM 稀疏點初始化，會讓誠實位姿在 3 張圖時反而看起來比較好；用保留的半張圖計分，VGGT 在 3 張圖的表面優勢就消失。聯合微調訓練位姿，可以在 Mip-NeRF 360 上拿回約三分之二的成本。</p>
+<p><b>限制與疑問</b>：作者自己寫明好幾個不利結果：換成 FSGS，3 張 LLFF 時 COLMAP 位姿反而贏；feedforward 的 AnySplat 在所有協議下都輸給逐場景最佳化，所以無法證明協議會改變 feedforward 模型的排名；預測 InstantSplat 訓練久一點會變好，結果沒有。48 張的結果只有一個 seed，COLMAP 只在一兩個大概最簡單的場景成功，不夠做一般性結論。</p>
+<p><b>為什麼值得看</b>：做 sparse-view 3DGS 或 pose-free 重建的人，這篇幾乎就是審稿 checklist：報告前後微調的數字、用 matched init 對照、做半張圖稽核。對 3D vision 社群更大的訊息是：大家在 3 張圖上比來比去的那零點幾 dB，可能剛好落在這個協議最看不出差別的區域。誠實位姿的代價出現在視角變多之後，那才是 feedforward 幾何模型真正要補的地方。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Why does π0 forget to speak?（UniReps 2026 workshop）：VLA 失去說話能力，π0 和 π0.5 壞在不同地方</h3>
+<p>PaliGemma 微調成 VLA 後常常不會寫 caption 了：π0 和 π0-FAST 完全不寫，π0.5 被直接問時還會。作者把 PaliGemma 當固定的「讀者」，把後代模型的中間 hidden state 經線性映射接回 PaliGemma 上層。結果 π0 的輸出層還能讀，問題出在上游：影像 token 裡可線性解碼的物體資訊變少了；π0.5 則相反，中間層狀態只要重新縮放一次 PaliGemma 就能寫 caption，壞的是輸出頭和 prompt。關心 VLA 為什麼「忘了語言」的人可以參考這個定位方法。<a href="https://arxiv.org/abs/2612.47722">arXiv:2612.47722</a></p>
+
+<h3>Do Successful World Model Rollouts Survive Action Replay?：world model 裡成功的動作，拿到模擬器重播有 27% 會失敗</h3>
+<p>作者用 VLA 在 WoVR world model 的視覺回饋下選出 4,500 組動作序列，再到 LIBERO 從同一個初始狀態重播。被視覺獎勵模型判定成功的序列裡，27.0% 重播失敗（95% CI 25.2% 到 28.8%）；而同一個 policy 從這些起點用模擬器回饋閉迴路跑，成功率有 71.3%。人類看影片也常判斷錯。換句話說，「world model 裡演得出來」和「這串動作開環可用」是兩回事，用 world model 當 verifier 或資料產生器的人要注意。<a href="https://arxiv.org/abs/2612.47436">arXiv:2612.47436</a></p>
+
+<h3>ThinkTime-Bench：機器人想事情的時候，世界不會暫停</h3>
+<p>多數 embodied planning 基準會在模型思考時凍結世界。這個模擬基準讓時鐘一直走，每次呼叫模型都依指定 GPU 的推論時間計費。結論很直接：在參考 GPU 上一分鐘內，「直接決定」勝出；每步都先推理的 agent 只保留 39% 到 64% 的分數，三個開源模型落後 0.18 到 0.34。要算力快 1.8 到 8 倍、一次思考時間和它選的動作差不多長時，推理才追得上。離線用慢 agent 的決策訓練快決策器，可保住九成品質且完全不損效率。<a href="https://arxiv.org/abs/2612.48092">arXiv:2612.48092</a></p>
+
+<h3>Object-Specific Spatial Biases in Diffusion Noise：初始雜訊本身就偏好把某些物體放在某些位置</h3>
+<p>作者用「A 在 B 左邊」和「A 在 B 右邊」這種相反指令拆解版面變化，發現粗尺度雜訊擾動造成的最大影響和要求的方向無關。他們從去雜訊初期的反應估出每個物體對雜訊通道的敏感度，找到一個能推廣到沒見過物體配對的一維方向：在 SD3.5-Medium 上只調這個係數，一個指令成功率升 13.48 個百分點，相反指令降 17.97 個百分點；FLUX.1-dev 同方向但效果較小。做 layout 控制或 seed 篩選的人值得一看。<a href="https://arxiv.org/abs/2612.47593">arXiv:2612.47593</a></p>
+
+<h3>Horizon4D：用 Trajectory Voxels 做長序列的文字到 4D mesh 動畫</h3>
+<p>提出 T-Voxels，把運動同時綁在位置和 mesh 連接關係上，讓互相接觸的表面能各自移動而拓樸保持一致；再把 T-Voxels 在時間和空間上壓縮成小的 latent，才能處理密集 mesh 和長序列，並能依序跟隨多段文字提示。另外整理了由設計師和美術做的 Horizon-1600h 資料集，時長和多樣性都超過現有 4D mesh 資料。作者報告在幾何、動作品質和文字對齊上都勝過基線，摘要沒有給具體數字。<a href="https://arxiv.org/abs/2612.47492">arXiv:2612.47492</a></p>
+
+<h3>Omni Agents' Last Exam（南京大學，HF 60 upvotes）：88 個專業影音工作流程，最強的 agent 平均 62 分</h3>
+<p>88 個長流程任務橫跨 8 個領域，聲音和畫面都必須處理好才能交出可用成品；所有 agent 在同一個 GPU 環境裡使用專業媒體軟體和 24 個本地專門模型，由主機端驗證器重新渲染專案、算確定性指標並做多模態評分。17 組模型與 harness 跑三輪，第一名 Claude Opus 5.6 平均只有 62.34/100；70.5% 的零分是因為沒交出成品或沒通過驗證關卡，感知和理解仍是最主要的錯誤來源。<a href="https://arxiv.org/abs/2612.48994">arXiv:2612.48994</a></p>
+
+<h3>OCR Without Neural Nets（復旦大學）：只用字型當訓練資料的古典 OCR</h3>
+<p>回到古典影像處理，靠字元形狀和字元間空白同時判斷「這是什麼字」和「字在哪裡切開」，訓練資料只有字型檔。在三個公開基準的 35 項任務中，有 16 項贏過 Tesseract，不過整體仍是 Tesseract 領先。重點是整個辨識過程可以檢查：每個轉錄結果都能追回影像，也能測試對錯誤的不同解釋。附瀏覽器 demo。和昨天晚報那篇不用神經網路做 ImageNet 的文章是同一股風潮。<a href="https://arxiv.org/abs/2612.47867">arXiv:2612.47867</a></p>
+
+<h3>More is different：腿越多跑越快，前提是左右前後不要對稱</h3>
+<p>作者用幾何力學和統計力學設計控制器，發現傳統的對稱步態會讓多出來的腿效益遞減；打破對側和同側的對稱後，平地速度大致隨腿數線性成長，8 足機器人速度超過 4 足的兩倍。最佳的不對稱程度取決於環境，調整它可以讓六足機器人在淺層顆粒介質、茂密植被、甚至閣樓吹入式隔熱棉上維持或超過平地速度；模擬訓練的 RL policy 和對稱控制器在沒見過的地形上則明顯退化。<a href="https://arxiv.org/abs/2612.48841">arXiv:2612.48841</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>NIST 加速後量子遷移：P-256 和 Ed25519 現在起不建議使用，2027 年底禁止</h3>
+<p>NIST 更新「Cryptographic Algorithm Transitions」頁面，理由寫的是量子電腦持續進展，加上美國前沿 SI 實驗室最近揭露、會影響傳統公開金鑰演算法的密碼分析進展；同時提到行政命令 EO 14412 要求緊急遷移，並表示 NIST 仍對自家 PQC 標準有信心。時程：即日起 384 位元以下的橢圓曲線（含 P-256、Ed25519）列為 deprecated；2027 年 12 月 31 日後禁止，只有驗證舊簽章等既有資料的用途例外；2028 年底 RSA 和 P-384 以上曲線也 deprecated；2032 年底預計全面禁止量子脆弱演算法。目標是 ML-KEM、ML-DSA、SLH-DSA。<a href="https://csrc.nist.gov/projects/crypto-transitions">NIST</a>｜<a href="https://news.ycombinator.com/item?id=51125724">HN 討論（589 分）</a></p>
+<p>HN 上有人覺得兩年後的時間表在這個節奏下已經太長，有人猜一月中會有更具體的宣布，也有很多人單純在問：那我現在 SSH key 和 JWT 到底該用什麼。</p>
+
+<h3>WhatsApp Mac 版被拆解：不讀訊息，也能記下你和某人關係的 198 個欄位</h3>
+<p>Symbolic Software 逆向 WhatsApp for Mac 27.1.19，找到單一聊天就有 198 個欄位的分析紀錄：開始打字和清空輸入框各有事件、錄語音時說話音量和背景噪音、試圖截圖「僅限一次」的照片（即使被擋下）、每則語音聽了多少、多快打開某人的訊息、在內建瀏覽器點了哪些連結。七個回報流程可以共用同一個每月對話 ID，理論上能把某個聊天裡拒接的通話數和是否封鎖對方連起來。作者也寫明：打字事件不含內容，而且他們無法確認某些事件是否真的送到伺服器、伺服器是否合併這些紀錄。<a href="https://symbolic.software/blog/2026-12-30-whatsapp/">Symbolic Software</a>｜<a href="https://news.ycombinator.com/item?id=51129195">HN 討論</a></p>
+<p>HN 分成兩派：一派說 metadata 才一直是真正的價值，該換 Signal；另一派認為訊息內容確實是 E2EE，收集 UI 互動事件是常見的產品分析。</p>
+
+<h3>有人從 Claude Desktop 快取裡找到 Sift 的追蹤 beacon，裡面有明文的對話標題</h3>
+<p>一位使用者在 GitHub 公開 macOS Claude Desktop 的 Chromium 快取原始檔，主張詐騙偵測服務 Sift Science 透過 CNAME 掛在 s-cdn.anthropic.com 底下載入，它預設的頁面瀏覽 beacon 收到了明文的對話標題（他示範的是一筆健康相關提問），連同帳號 UUID、聊天網址和約 75 個硬體與瀏覽器指紋參數。他也寫明：Sift 列在 Anthropic 公開的 subprocessor 清單上，用途是詐騙與濫用偵測，且 beacon 裡沒有訊息內文。這是單方面提出的證據，目前沒有 Anthropic 的回應。<a href="https://github.com/DavidBellamy/claude-sift-beacon-evidence">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=51130170">HN 討論</a></p>
+<p>HN 有人不懂問題在哪（反正對話本來就送到 Anthropic），也有人認為把對話標題送給第三方追蹤器很難辯護。</p>
+
+<h3>明天起加州：不會在輸出裡埋浮水印的 AI 模型，平台不得提供下載</h3>
+<p>Reclaim The Net 整理：AB 853 規定「GenAI 系統託管平台」不得在知情下提供不放置揭露標記的模型，範圍包括提供原始碼或權重下載、免費開源也算，Hugging Face、GitHub 都符合描述；SB 1000 再把義務從月活百萬以上的系統擴大到任何讓加州人取得模型的作者。標記要含提供者名稱、時間日期和唯一識別碼，且須「永久或極難移除」，每次違規罰 5,000 美元。文章指出議會自己的分析就寫過浮水印「尚在萌芽」、截圖就能去掉，也能把真照片過一次 AI 而被誤標成假。這是倡議立場明確的媒體，細節以法條為準。<a href="https://reclaimthenet.org/california-outlaws-ai-tools-without-image-tagging">Reclaim The Net</a>｜<a href="https://news.ycombinator.com/item?id=51129875">HN 討論</a></p>
+<p>HN 熱門留言一是「生效前該先囤哪些模型」，一是認為正確方向應該是硬體簽章的拍攝真實性鏈，而不是要求所有生成器加標籤；也有人從強制言論的角度認為這條法律站不住。</p>
+
+<h3>藏在 1px 圖示裡的信用卡側錄程式</h3>
+<p>資安研究者 Scott Helme 發現一個隱形 1px 圖片，用 onload 把偽裝成「字型」的檔案當 JavaScript 執行：藏起真正的 Stripe 表單、顯示假的，偷走卡號後再透過 Stripe 完成付款。顧客照樣收到商品，攻擊者拿到完整卡片資料，誰都不會察覺。<a href="https://twitter.com/Scott_Helme/status/2138230239595503641">原推文</a>｜<a href="https://news.ycombinator.com/item?id=51122603">HN 討論</a></p>
+<p>HN 有人指出原文沒說腳本最初怎麼被放上網站，這才是比較有趣的部分；也有人提醒能用 Apple Pay 或 Google Pay 就用，這類攻擊會直接失效。</p>
+
+<h3>Beeping Busy Beaver 新紀錄：BBB(3, 3) 大於 10↑↑↑3</h3>
+<p>Nick Drozd 找到一個 3 狀態 3 顏色的 Turing machine，從空白紙帶開始，經過 pentation 等級的步數後「quasihalt」：某些指令永遠不再被執行，最後卡在只重複一條指令、往空白處一直走的 spinout 迴圈。從可計算性來看 spinout 和停機等價，但寫程式的角度它強得多。停下時紙帶整齊得驚人，只有一整塊長度是 2 的 pentation 次方的 2 號標記。作者還順口說最近「數學已經被解決了，GTA VI 也上市了」。<a href="https://nickdrozd.github.io/2026/12/08/beeping-busy-beaver-record.html">部落格</a>｜<a href="https://news.ycombinator.com/item?id=51125212">HN 討論</a></p>
+
+<h3>在 PlayStation 2 上跑 Windows NT 4.0</h3>
+<p>PS2 的 Emotion Engine 是 MIPS，而 NT 4.0 曾支援 MIPS，但 R5900 缺了 LL、SC 等 NT 需要的指令，還需要自製的硬體驅動。作者和 Claude 一起除錯了幾十個小時，最後做出能顯示、有聲音、有網路的 NT，連 DOOM、Quake 的 MIPS 版都能跑，過程中還找到 PCSX2 模擬器的不準確之處。作者明說程式碼是 AI 寫的、文章是人寫的。<a href="https://rgsilva.com/blog/ps2-nt/">rgsilva.com</a>｜<a href="https://news.ycombinator.com/item?id=51125610">HN 討論</a></p>
+<p>HN 留言大多在吵「AI 寫的」這件事：有人看到就失去興趣，有人回「七〇年代大概也有人說『我讓編譯器幫我組譯，接受吧』」。</p>
+
+<h3>「貓的反應比蛇快三倍」是迷因，不是事實</h3>
+<p>爬蟲部落格 Reptilis 追溯這個說法，最可能的來源是 1978 年 Ghez 與 Vicario 的貓肢體運動實驗：20 到 70 毫秒是被訓練過的貓在特定刺激下的數字，未訓練的貓初期是 100 到 300 毫秒，和一般人差不多。影片裡多半是家貓欺負想逃走的無毒游蛇，眼鏡蛇的防禦性攻擊本來就較慢，可能還被拔了毒牙。家貓其實是中階掠食者，獸醫文獻裡被蛇咬的案例很多。對做動作與反應時間研究的人，是一篇不錯的「追數字源頭」示範。<a href="https://reptilis.net/2026/12/29/debunking-the-cats-vs-snakes-response-time-myth/">Reptilis</a>｜<a href="https://news.ycombinator.com/item?id=51119282">HN 討論</a></p>
+
+<p>新年快樂，2027 年見。</p>
+</article>
+</body>
+</html>

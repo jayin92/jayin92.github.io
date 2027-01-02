@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-22（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-22（週二）</h1>
+<p><b>今日導讀</b>：今晚的主軸是「模擬」。CoSiT 把真實場景搬進物理引擎再用 video diffusion 渲染回照片，LLScenes 讓 coding agent 把 2,000 個真實掃描逐一建成可編輯的 Blender 場景，StateFlow 則讓影片世界模型記得「鏡頭轉開時，那邊的事情還在繼續」。新聞區被 Claude 5.6 的拒答爭議與一批開放資料、開放模型的反應占滿。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. CoSiT（NTU S-Lab，Xingang Pan × ACE Robotics）：建場景、跑物理、再用影片模型「翻譯」回真實畫面</h3>
+<p><a href="https://arxiv.org/abs/2612.34071">arXiv:2612.34071</a>｜cs.RO｜Yongwei Chen、Zexin He、Zhi Hou、Xingang Pan｜HF Daily Papers 32 票</p>
+<p><b>問題</b>：真機 trial-and-error 太貴。Action-conditioned video model 看起來逼真，卻不保證物理結果正確；物理模擬器結果可信，但幾何與動力學難建，渲染出的畫面和真實相機也有落差，會誤導 policy。CoSiT 想兩邊各取所長。</p>
+<p><b>方法</b>：三段式。<b>Construct</b>：VLM agent 看影像或影片，搭配 robot URDF 與相機校正，寫出 Blender 建場景的程式；剛體用簡單 convex collision proxy。若有互動影片，就重播記錄下的關節位置，反覆模擬來修正物體姿態與摩擦、質量、剛性等參數。<b>Simulate</b>：物理引擎執行候選動作序列，輸出三視角（兩個外部、一個腕部）的 proxy 影片。<b>Transfer</b>：一個 flow-matching video diffusion renderer（VAE + video transformer）把 proxy 轉成照片級畫面，條件包含 proxy latent、固定的第一幀 anchor，以及多層歷史（最近 1、前 2、再前 16 個 latent frame，patch size 分別為 (1,2,2)、(2,4,4)、(4,8,8)），以 33 幀為一個視窗生成。資料是 3,944 組 DROID 真實與模擬配對 episode（819 個場景群、共 25.16 小時），以場景互斥切分 3,753 訓練 / 191 測試。Policy 本身是 VLM agent，依指令、即時觀測和一份「探索紀錄」逐段產生動作；在模擬裡累積的紀錄直接拿到真機使用。</p>
+<p><b>結果</b>：影片預測（191 個測試 episode）的 autoregressive rollout 中，CoSiT PSNR 20.49、LPIPS 0.1622、trajectory accuracy 54.99；最強基線 GigaWorld 分別是 18.46、0.2012、31.03，Cosmos 的 trajectory accuracy 為 40.80。真機四個任務（擦拭、浣熊玩偶、箱子、瓶子）：沒有探索紀錄時共需 121 段動作、1,029.2 秒；帶 CoSiT 紀錄降到 46 段、621.1 秒（少 62.0% 段數、39.7% 時間）。用 GigaWorld、Ctrl-World 產生的紀錄反而更糟（198、262 段），純物理引擎在箱子任務上完成不了。以真機經驗為上限：32 段、202.9 秒。</p>
+<p><b>限制與疑問</b>：每個條件每個任務只部署一次，統計意義有限；模擬端的 reset 與試錯成本沒算進時間。估出的物理參數可能偏離真值，renderer 偶爾會幻想出細節或物體狀態。另外 policy 是「VLM agent + 經驗紀錄」，不是訓練出的 visuomotor policy，結論能否推到 VLA 微調還待驗證。</p>
+<p><b>為什麼值得看</b>：這是「物理負責因果、生成模型負責外觀」的清楚分工，比純 video world model 更能保住接觸與物體狀態。對做 3D 重建的人，Construct 階段可以換成 3DGS 或 mesh 重建再轉 collision proxy；Transfer 的多尺度歷史條件化也能直接借去做長時序 sim-to-real 渲染。</p>
+
+<h3>2. LLScenes（UC Irvine × UCSD × UPenn × LLLab）：讓 coding agent 把 2,000 個真實掃描建成可編輯 Blender 場景</h3>
+<p><a href="https://arxiv.org/abs/2612.34577">arXiv:2612.34577</a>｜cs.CV｜Yuheng Liu、Yuelin Xin、Xinke Li 等｜HF 19 票</p>
+<p><b>問題</b>：NeRF、3DGS 很會合成新視角，SuGaR、nvdiffrec 能給 mesh，但要移動物體、開一扇門做物理模擬，需要「哪些部件會動、樞紐在哪、旁邊有什麼」這種結構。作者主張表示法決定了能做什麼操作，於是乾脆讓 agent 像 3D artist 一樣手工建模。</p>
+<p><b>方法</b>：每個場景一個 Codex agent（GPT-6.3 Astra，xhigh effort），平均成本約 10 美元。輸入是多視角照片或影片、相機內外參，有的話再加估計的 inverse depth。Agent 先從均勻取樣的影格估計主要結構的尺寸與間距（可放大局部、跨視角追蹤 landmark、檢查遮擋），再寫 Python 腳本在軌跡座標系中建 mesh；重複元素（窗戶、欄杆）共用參數。貼圖可取自照片，但不准用整張投影或深度切片來冒充幾何。每輪 preview 用 Blender Cycles 渲染軌跡上 8 個視角加 3 個略微偏移的視角，偏移視角專門抓縫隙與浮空幾何；至少兩輪。最後渲染整條軌跡，標出與照片 RGB 誤差最大的影格讓 agent 決定是否修改。發布前有自動檢查與人工逐支影片審核。</p>
+<p><b>結果</b>：2,000 個場景（DL3DV 戶外 1,000、ScanNet++ 室內 1,000），約 140 萬個相機視角、190 萬個 mesh part、24 億個面、約 7.5 萬個物體實例，每個場景附 Blender 專案、GLB、軌跡與 RGB/depth/normal/object ID 渲染。ScanNet++ 上與原照片比較的平均 PSNR 為 17.96 dB（中間一半落在 16.64 到 19.06 dB）。幾何上，951 個有公開掃描的場景中，掃描點到建模表面的平均距離 2.02 cm，77.80% 的有效深度像素誤差在 5 cm 內。</p>
+<p><b>限制與疑問</b>：只評估靜態幾何與外觀；關節、運動範圍、物理屬性沒有系統性標註，所以「可模擬」目前只有定性展示（重打光、換材質、移除物體、五扇門的廁所）。戶外場景沒有定量數字。17.96 dB 的 PSNR 對新視角合成來說偏低，細節與局部光照仍看得出差距。</p>
+<p><b>為什麼值得看</b>：這是「agent 當 3D artist」第一次做到資料集規模，而且每個場景都是真實地點的數位分身。對 embodied AI，它補上 sim-ready 室內場景的缺口；對重建研究，它提供了「結構化、可編輯」的 ground truth，可以拿來訓練從影像直接預測 part-level CAD 或程式化場景的模型。和 CoSiT 的 Construct 階段放在一起看，agent 寫 Blender 程式已經成為一條實用的 real-to-sim 路線。</p>
+
+<h3>3. StateFlow（港大 × Adobe Research，Hengshuang Zhao）：鏡頭轉開後，那邊的事情還在繼續</h3>
+<p><a href="https://arxiv.org/abs/2612.31529">arXiv:2612.31529</a>｜cs.CV｜Sihui Ji、Tianyu Wang、Zhe Lin、Hengshuang Zhao 等｜HF 3 票</p>
+<p><b>問題</b>：互動式世界模型的記憶研究多半只管靜態場景：鏡頭轉回來，牆還是那面牆。但如果剛剛有人在倒水、火在燒，轉回來時水應該更滿、火應該燒得更大。作者稱之為 out-of-sight state evolution：靜態屬性要空間一致，動態狀態要依經過的時間合理演化。</p>
+<p><b>方法</b>：以 HY-World 1.5 為底的 chunk-wise autoregressive video diffusion，用 KV cache 保存短期 context 與長期記憶。核心是 <b>Space-Time Aware Memory (STAM)</b>：把所有生成過的影格連同相機位姿與全域影格編號存起來，以相機位置、旋轉角和時間的聯合距離做 farthest-point（k-center）取樣，挑出固定大小的記憶子集；並把全域時間編號直接當作 RoPE 的時間座標，讓位置差反映真實經過的時間。訓練分兩階段：先用 30 萬段「中間被換成無關片段」的拼接影片模擬看向別處（5k steps），再用 60 萬段的 StateFlowData（Wan2.2 + Vista4D 重拍、提示合成、UE/Blender 渲染、開源帶位姿影片）做 camera-revisit 微調（10k steps）。最後以 DMD 蒸餾成 4 步取樣的 LoRA 學生模型。</p>
+<p><b>結果</b>：自建的 StateFlowBench（30 秒回訪軌跡、五個維度）平均 0.619，第二名 HY-World 1.5 為 0.507；五項中四項第一，Camera Following 輸給 LiveWorld（0.601 對 0.315）。WRBench 平均 0.7527，次佳 LingBot-World 2.0 為 0.7152。作者特別指出 ReMind 與 HY-World 1.5 在 400 個案例中只有 17 和 58 個真的把鏡頭轉開，分數因此被墊高；StateFlow 有效案例 45.8%，HY-World 1.5 為 14.5%。消融中，拿掉拼接預訓練平均降到 0.589，改用 FoV 重疊檢索記憶 0.578，改用 local RoPE 0.568。</p>
+<p><b>限制與疑問</b>：主 benchmark 是自己做的，評分依賴 VLM judge（GPT-6 Astra）與 π³ 相機估計；訓練資料大多是合成的。需要 2 秒影片前綴才能判斷演化速度，單張圖無法。Camera Following 分數偏低，代表遵循鏡頭指令的能力有讓步。</p>
+<p><b>為什麼值得看</b>：「全域時間當 RoPE 座標」與「時空聯合距離挑記憶」都很簡單，可直接搬到其他 AR world model 或串流 3D 重建的記憶管理上。對機器人，這正是 partial observability 下需要的能力：手不在畫面裡時，鍋裡的水還是會滾。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>Keep Moving, Robot（NUS，Xinchao Wang）</b>：AsyncRUA 讓用 VLM 直接輸出末端指令的機器人不再「想一步、停一下」。它在機器人執行當前指令時就預測下一個，拿新觀測修正，並把預測當 speculative decoding 的草稿；預測也讓動作能提早切換目標、更平滑。LIBERO、LIBERO-Plus、LIBERO-PRO 上更快更順，成功率相當。<a href="https://arxiv.org/abs/2612.35234">arXiv:2612.35234</a></li>
+<li><b>GeoFirst / GC-WAM（Zhaoxiang Zhang 等）</b>：world-action model 不預測未來 RGB，改以公制深度為主要監督，加上逐視角深度正規化與 InfoNCE 跨視角一致性損失，並以「先學幾何、再學幾何加動作」的 curriculum 訓練。LIBERO-Plus 平均成功率 79.7%，比 RGB 基線高 29.8 個百分點，加 embodied 預訓練為 82.3%；RoboTwin Clean2Clean 85.4%。作者認為增益主要來自目標函數設計，而非預訓練初始化。<a href="https://arxiv.org/abs/2612.29886">arXiv:2612.29886</a></li>
+<li><b>Dexterous In-Hand Reorientation via PWAM（Li Yi、He Wang 等）</b>：Proprioceptive World Action Model 只靠關節位置感測估計手中物體的姿態，不用相機也不用觸覺，就能閉環完成翻轉，包括難度高的掌心朝下情況。單一 goal-conditioned policy 處理 x、y、z 三軸旋轉，在 22-DoF 的 Sharpa 五指手上做了模擬與真機測試。<a href="https://arxiv.org/abs/2612.30207">arXiv:2612.30207</a></li>
+<li><b>SkipDreaming（Felix Heide 等）</b>：端到端駕駛的 closed-loop 訓練不渲染影像，直接從模擬器狀態預測駕駛模型的感知 latent。先用 RL 訓練看狀態的 teacher，再以 closed-loop DAgger 蒸餾到學生的軌跡頭。NAVSIM v2 的 EPDMS：DrivoR 從 48.3 升到 52.3，DrivoR-BEV 從 47.4 升到 50.8。思路和前幾天的 JEPA-SIM 相近，可以對照讀。<a href="https://arxiv.org/abs/2612.29704">arXiv:2612.29704</a></li>
+<li><b>JEPath（Olivier Sigaud、Nicolas Thome）</b>：在 ViZDoom 上做了可切換俯視與第一人稱的 PADoom benchmark，發現長得很像的地點（perceptual aliasing）必須結合視覺與空間資訊，且空間訊號不要用絕對位置編碼。JEPath 是預測未來視覺特徵與自我運動的 JEPA 世界模型，沿候選路徑積分預測運動來規劃，在 PADoom、DMLab 迷宮與 ProcTHOR 都勝過 world-model 基線，程式與 checkpoint 已公開。<a href="https://arxiv.org/abs/2612.29746">arXiv:2612.29746</a></li>
+<li><b>Pixel Perceiver（Adobe Research）</b>：把預訓練 latent video DiT 的 autoencoder 與 patch embedding 換掉，直接在像素空間生成：每個空間位置壓成一個代表持續外觀的 content token 加少數 motion token，token 數與影片長度無關。從 MiniMax-H3 微調，VBench 84.78，勝過 encoder-free 的 PixelUMM，畫質追平 latent 版本、提示對齊更好。<a href="https://arxiv.org/abs/2612.32684">arXiv:2612.32684</a></li>
+<li><b>Supercharging Visual Generation（KlingAI Research，Yang You 等）</b>：把 diffusion RL 視為連續時空中的 policy optimization，比較 reverse、forward 與混合三種範式，提出只在少數 timestep 上訓練的 Flow-GRPO-Fast 與 DiffusionART-Flash，並公開大規模 post-training 的調參經驗，包括 MiniMax-H3 的訓練配方。做影片生成 RL 的人可以當作實戰手冊。<a href="https://arxiv.org/abs/2612.26994">arXiv:2612.26994</a></li>
+<li><b>GameCrafter</b>：agentic 框架把一句提示變成可編輯的 Unreal Engine 世界，探索與 boss 戰共用同一個 runtime，串接 Tripo、Blender、UE，並有自動 playtest 與視覺審查。十項任務 VLM 評分 87.77，最強基線 80.14，主要差距在美術與呈現。<a href="https://arxiv.org/abs/2612.31544">arXiv:2612.31544</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>Claude 5.6 上線第一天：拒答成了主角</b>：發佈本身早報已提過，新的是反彈的規模。Simon Willison 的上手文提到，Anthropic 共同創辦人 Sam McCandlish 表示「從下一個 Opus 起會擋下 LLM pretraining 的研究」，理由是模型越來越會找 compute multiplier；內部研究模型則不受限。Willison 把這解讀為「把梯子抽掉」，並提到一份「MIT + NO CLAUDE」授權（MITNC-1.0）據稱已出現在 11,000 個 repo。他也指出 Sonnet 5.6 現在是免費版預設模型，價格維持不變。<a href="https://simonwillison.net/2026/Dec/21/claude-5-6/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50999634">HN 討論</a>。同一天 HN 首頁還有數學家 Daniel Litt 的貼文〈Opus 5.6 擋掉數論與代數幾何研究〉，留言裡有人說寫 sieve、做因數分解、改組合學稿件時被降級到 5.5 或被拒，也有人說平常寫程式完全沒事；有人猜和密碼學有關，但都是未經證實的個人回報，頁面上也沒有官方回應。<a href="https://news.ycombinator.com/item?id=50999499">HN 討論</a></li>
+<li><b>commontraces：把你的 coding agent log 捐給開源研究</b>：一個以 CC0 公開 Claude Code、Codex、Copilot CLI、Pi 等 agent session 的資料庫，上傳前由 CLI 在本機遮蔽金鑰與個資，可匿名發布，每筆經審核才公開。動機是閉源實驗室手上已有大量真實 agent 軌跡，開源社群沒有。<a href="https://commontraces.org/">網站</a>｜<a href="https://news.ycombinator.com/item?id=50996047">HN 討論</a>。HN 最大的擔憂是隱私，例如檔名、路徑、長得不像金鑰的資料庫密碼；作者回應主要價值是拿來建 RL 環境，不是 SFT 蒸餾。</li>
+<li><b>Kimi K3.2 Flash</b>：Moonshot 的小模型，1M context，原生吃圖片與影片，API 每百萬 token 輸入 0.30、輸出 1.20 美元，cached input 0.006 美元。參數量未公布，權重說「接下來幾週」開放。官方難得直說「與其他前沿模型仍有差距」，被 HN 稱讚。<a href="https://www.kimi.ai/blog/kimi-k3-2-flash">官方部落格</a>｜<a href="https://news.ycombinator.com/item?id=51000756">HN 討論</a>。留言有人量到約 162 tokens/s，也有人說價格約是 DeepSeek 1214 的 3 倍、benchmark 只好約 5%。</li>
+<li><b>Vending-Bench 3：讓 agent 經營一整年的販賣機生意</b>：Andon Labs 新版改成兩個 agent 共用帳戶、用 email 協調，加入多台機器、保險、稅、信貸、雇工與隨機事件，改用總企業價值計分（起始 5,550 美元）。GPT-6.3 Astra 以平均 73,596 美元遙遙領先，約是第二名 Claude Fable 5.2（12,961）的 5 倍；19 個模型裡 7 個賠錢、4 次破產。有趣的失敗：GPT-6 Luna 平均 366 天裡有 277 天因頭兩天就燒光每週 token 預算而被鎖；一個 Mistral agent 連續 136 天取消同事的補貨班。<a href="https://andonlabs.com/evals/vending-bench-3">結果頁</a>｜<a href="https://news.ycombinator.com/item?id=50960488">HN 討論</a>。HN 有人懷疑 Astra 是摸透了模擬規則，作者回應它在真實環境中的表現確實較弱。</li>
+<li><b>Radiance Sweeping：一欄一欄掃出來的即時 2D 全域光照</b>：Jason McGhee 受 Holographic Radiance Cascades 啟發，不用 distance field 跳躍，而是逐欄沿用前一欄算好的光（類似動態規劃），把 360° 切成八個 45° bin，每個 bin 內取多個方向、對分數斜率做線性內插。3840×2160 在 RTX 3080 Ti 上不到 6 ms，手機上不到 20 ms，且與場景無關，光源和幾何每幀都能變。方向太少會出現沿 bin 方向的條紋，3D 版本尚未做。<a href="https://jason.today/radiance-sweeping-post">原文</a>｜<a href="https://news.ycombinator.com/item?id=51001954">HN 討論</a></li>
+<li><b>Git 2.98：為 3.0 暖身</b>：版本號直接跳過 2.57 到 2.97，下一版 2.99 之後就是 3.0（新 repo 預設 SHA-256、reftable，從原始碼編譯需要 Rust）。新的 <b>transfer.connectivityCheck=incremental</b> 跳過沒變的子樹，GitHub 在 11 個大型 monorepo 上的連通性檢查 CPU 降了 68–98%；git blame 自動讀取 .git-blame-ignore-revs；實驗性的 git history squash 可以把一段 commit 壓成一個；git log --follow 恢復快速（linux.git 一例從 6 分 43 秒回到約 28 秒）。<a href="https://blog.github.com/open-source/git/highlights-from-git-2-98/">GitHub 部落格</a>｜<a href="https://news.ycombinator.com/item?id=50994523">HN 討論</a></li>
+<li><b>NVIDIA 與 SpaceXSI 加入 Frontier Model Forum</b>：這個由 Amazon、Anthropic、Google、Meta、Microsoft、OpenAI 組成的產業安全組織新增兩名成員，聚焦 CBRN 與進階網路威脅，並資助安全研究。NVIDIA 強調會參與「模型與執行 agent 的軟體堆疊」的防護。<a href="https://www.frontiermodelforum.org/updates/announcement-nvidia-and-spacexsi-join-the-frontier-model-forum/">公告</a>｜<a href="https://news.ycombinator.com/item?id=50995231">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

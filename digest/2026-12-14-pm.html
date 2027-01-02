@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-14（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-14（週一）</h1>
+<p><b>今日導讀</b>：週一的 arXiv 新榜終於換了，機器人這邊特別熱鬧。三篇深讀都在問同一件事：手上的資料「標的是什麼」。Σ-0 不用控制器指令，改用機器人實際做到的幾何姿態當標籤；Echo-RoboWorld 讓 world model 生成的影片帶著原始指令一起當訓練資料；EdiTok 則把 3D 場景壓成一組 token，編輯時直接改這組 token。新聞有 1994 年在 Pentium 上跑 30 FPS 的全景 VR、Dropbear SSH 的時序漏洞，還有一篇「強模型其實不太守 skill 規則」的實測。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Σ-0（上海交大 × 北航，陳思衡）：只用「實際做到的幾何」來學 humanoid 全身靈巧操作</h3>
+<p><a href="https://arxiv.org/abs/2612.18396">arXiv:2612.18396</a>｜cs.RO｜上海交通大學、北京航空航天大學、北京中關村學院、University of Michigan</p>
+<p><b>問題</b>：humanoid 的示範資料來源越來越雜，有用 SONIC、ScaleBFM 等不同全身控制器遙操作錄的，有穿戴式人體動捕，也有公開資料集。但現有介面都把資料綁在收集方式上。controller-native 介面（例如 SONIC 的 64 維量化 motion token）記錄的是操作員下的指令，裡面混著對該控制器追蹤誤差的補償，換控制器就失準。UMI 這類 hardware-matched 介面則要求機器人裝上和收集時一樣的夾爪與腕部相機，而且夾爪開合寬度表達不了獨立的手指動作。</p>
+<p><b>方法</b>：所有來源一律標成「achieved geometry」，也就是 head、root（骨盆）、左右手腕的 pose，加上兩手共十個指尖在腕部座標系下的位置。機器人資料用量測到的關節做 forward kinematics；人類資料用 Vision Pro 的手部追蹤加上 VIVE tracker。policy 是 ACT 式的 conditional VAE Transformer，接 frozen V-JEPA 2.1 影像特徵，一次預測 100 步（30 Hz）的幾何 chunk。為了讓這種有損的標籤夠精確，loss 裡加了兩樣東西：一是把預測的指尖和預測的腕部 pose 組合到場景座標系再做監督，二是在抓取與放開的前後 0.3 秒把權重乘以 5。執行端只用一個控制器處理所有任務和資料來源：用 UnifoLM 遙操作資料微調過的 ScaleBFM，在模擬中腕部誤差約 3.5 cm，手指則用 damped least squares 解 IK。另外有 progress-aware chunk 執行機制：丟掉新 chunk 已經過時的前段，挑和目前軌跡最接近的接點 cross-fade 接上；機器人卡住沒進展時，就延長舊 chunk 的執行比例。</p>
+<p><b>結果</b>：平台是 Unitree G1 加 Inspire 五指手，三個本地任務各 20 次試驗。從 50 筆 SONIC 資料開始，加入 100 筆人類示範與 50 筆 ScaleBridge 資料後，平均成功率在 ID 物件從 53.3% 升到 83.3%，在初始資料沒出現過的 OOD 物件從 8.3% 升到 61.7%。用同樣 200 筆資料的 HAT 介面只有 11.7%（ID）與 10.0%（OOD）；SONIC-native 只能吃 50 筆，成功率是 20.0% 與 6.7%。只用公開資料、完全沒有本地示範時，五個任務的成功率在 65% 到 100% 之間；在 HOME 的四個任務上平均 76.3%，SONIC-native 是 22.5%。消融實驗中，拿掉 root 後 basket 與 bag 任務掉到 10% 與 0%；把十個指尖改成一維的開合寬度，三個任務掉到 20%、20%、0%。</p>
+<p><b>限制與疑問</b>：root pose 目前仍靠外接 VIVE tracker。policy 只看單幀影像、沒有記憶，所以多階段任務只評了第一步。每個設定只有 20 次試驗，數字的信賴區間不小。另外人類資料是把「未來動作」以線性插值放慢到機器人速度，在需要快速動作的任務上是否還成立，論文沒有討論。</p>
+<p><b>為什麼值得看</b>：這篇把「動作空間要選在哪一層」講得很清楚：選指令層，資料就綁死控制器；選感測器層，資料就綁死硬體；選「實際做到的幾何」，可以換控制器而不用重標資料（論文換了另一個 ScaleBFM 也只差 10 個百分點）。對做資料擴充或 human-to-robot transfer 的人，可以接著試把膝蓋、腳加進表示，或把它接到 VLA 的 action head 上。</p>
+
+<h3>2. Echo-RoboWorld（港大 × 京東 Joy Future Academy，劉希慧，HF 28 票）：把 world model 當成機器人資料平台</h3>
+<p><a href="https://arxiv.org/abs/2612.18985">arXiv:2612.18985</a>｜cs.CV｜The University of Hong Kong、JD Joy Future Academy、HKUST、USTC 等</p>
+<p><b>問題</b>：用影片生成模型產生機器人訓練資料時，生成的影片看起來再逼真，也不會告訴學習者當時下了什麼指令、任務有沒有真的成功。DreamGen 一類方法是從生成影片反推 pseudo-action。這篇反過來做：從動作已知的真實示範出發，只重新生成頭部相機的畫面，原始指令保留下來當監督訊號。</p>
+<p><b>方法</b>：以 MiniMax H3 為底，保留它的 3D video VAE、VLM text encoder 與 DiT 架構，用 LoRA 適配到機器人頭部相機。條件有三個：初始幀、只描述場景（不描述動作）的 caption，以及雙臂 end-effector 軌跡。軌跡經過相機校正投影到畫面上，每隻手臂產生三個通道（Gaussian heatmap、以 heatmap 加權的深度、以 heatmap 加權的夾爪開合），再以「相對初始 pose 的殘差」透過 zero-initialized projection 加到 video patch token 上。訓練時在 end-effector 附近加重 velocity loss，LoRA 只更新前段 DiT block。為了量產，還做了 sparse attention 與 few-step distillation。每段生成結果打包成「H-pack」，內含生成影片、原始指令與來源 episode；只做完整性與對齊檢查，刻意不標任務成功與否。</p>
+<p><b>結果</b>：WorldArena 八個共同場景上，FID 197.1、FVD 1397、AQ 0.4342，都優於 Wan2.2、CogVideoX、Open-Sora-v2 等只吃文字加初始幀的開源模型；IQ 與 dynamics 則沒有領先。ERWBench 的 Overall 是 75.32，DreamDojo 是 58.79。用 OpenWAM α 做繼續預訓練、固定 32,768 次更新時，Mixture-H 從 1 萬個不重複視窗擴到 98.2 萬個，held-out action loss 從 0.02561 一路降到 0.00781，四個資料家族各自都有下降。在 RoboTwin 微調中，把 20% 的模擬器頭部畫面換成生成畫面，clean Elo 提升 52；換到 40% 以上，clean Elo 反而低於 baseline（-26 到 -128），randomized Elo 則在 60% 時最高（+223）。</p>
+<p><b>限制與疑問</b>：作者自己也強調，action loss 下降不等於 policy 會成功。scaling 實驗與 RoboTwin 實驗都只跑單一 seed；ERWBench 只有 50 段影片，而且是作者自建的。「生成的夾爪是否真的照指令動」只用停住或倒轉軌跡的反事實測試做了定性檢查。</p>
+<p><b>為什麼值得看</b>：「生成資料該摻多少」有了具體的劑量反應曲線：乾淨環境下少量最好，要對抗擾動則要多一些，這對任何拿 world model 擴充資料的人都是實用參考。投影 EEF heatmap 加殘差注入的條件設計，也可以直接搬到別的 video backbone 上試。</p>
+
+<h3>3. EdiTok（Tübingen × Google Zurich × MPI-INF，Andreas Geiger、Federico Tombari、Jan Eric Lenssen）：在 token 空間裡編輯 3D 場景</h3>
+<p><a href="https://arxiv.org/abs/2612.17889">arXiv:2612.17889</a>｜cs.CV｜University of Tübingen／Tübingen AI Center、Google Zurich、Max Planck Institute for Informatics</p>
+<p><b>問題</b>：3D 場景重建或生成之後，大多就「定型」了。要加一張沙發或換個材質，通常得重新最佳化，或從頭重建。近期的 feed-forward 方法（Tinker、Omni-3DEdit、ViP3DE）是先把編輯擴散到各個視角，再重建 3D；視角之間一旦不一致，離編輯視角越遠的地方，編輯就越淡或越糊。</p>
+<p><b>方法</b>：建立在 SceneTok 上。SceneTok 把多張帶 pose 的影像用 perceiver 式的 learnable query 壓成 K 個低維 latent token，再用生成式 decoder 依相機軌跡 render 影片。EdiTok 訓練一個 rectified-flow DiT，輸入原場景 token 與一張編輯過的影像，輸出編輯後的場景 token。原場景 token 從兩條路注入：沿序列維度串接（adaLN 的 timestep 固定為 0），以及經 zero-init 線性層直接加到 noisy token 上，讓同一個 query 產生的 token 彼此對應。條件還包括編輯影像在 VA-VAE 空間與原視角的差值 Δsem，用來告訴模型「改了哪裡」。資料方面，他們從 3,500 多張 Matterport3D 全景圖出發：Qwen3-VL 提出編輯指令，Gemini 3.1 Flash-Image 編輯全景圖，SHARP 加 DA360 lift 成 3DGS scaffold，WorldStereo 補完視角，WorldMirror 重建，最後得到 AlterScenes-10k，共一萬多組成對的 3D 編輯。</p>
+<p><b>結果</b>：在 AlterScenes-10k 的 150 個測試編輯上，編輯區 PSNR 20.63（次佳的 EditSplat 為 17.65），CLIP dir-view 0.59（Omni-3DEdit 為 0.52），MEt3R 0.119（最低，代表多視角最一致）；背景 PSNR 24.04 與 ViP3DE 的 23.96 相當。RealEstate10K 的 100 個編輯上，三項無參考指標也都領先。以 Gemini 3.1 Pro 做成對比較，勝率在 77% 到 84% 之間。生成編輯後的 token 在 H100 上約 5 秒，render 128 幀不到 11 秒。消融實驗中，拿掉序列串接，整張畫面的 PSNR 掉 1.70 dB；拿掉 Δsem，編輯區掉 0.88 dB。</p>
+<p><b>限制與疑問</b>：品質上限受 SceneTok 的壓縮率與生成式 decoder 限制，而 decoder 本身就是隨機的，「同一個場景」render 兩次未必完全相同。訓練資料是多個生成模型串起來的產物，偏向室內場景。背景保持的指標也不算突出，EditSplat 在背景 LPIPS 上更好（它用了 mask）。</p>
+<p><b>為什麼值得看</b>：這篇把 3D 編輯從「改像素再重建」換成「改 latent state」，正好接上 world model 的語言。論文也示範了用不同時間拍攝的真實場景（World Across Time）來更新 state，以及把 Blender 方塊 layout「上色」成寫實場景。延伸方向像是用機器人的新觀測持續更新場景 token，或讓 policy 直接讀這組 token。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>OpenSauce（HF 47 票）：機器人經驗不存在權重裡，改存成 skill</h3>
+<p><a href="https://arxiv.org/abs/2612.17072">arXiv:2612.17072</a>。讓 coding agent 把開發、除錯過程中累積的經驗整理成與平台無關的 task skill，平台相關的操作則放在各自的 environment MCP 裡，換機器人時由另一個 agent 讀 skill 來適配。sim-to-real 的平均成功率從從頭開發的 30.0% 升到 89.4%；跨平台遷移 100%，對照的 VLA 與 world action model 最多 61.3%，適配成本 0.88 美元對 192 美元。</p>
+
+<h3>Lento 1.0（RLinf，HF 45 票）：開源的即時 robot-use agent</h3>
+<p><a href="https://arxiv.org/abs/2612.18627">arXiv:2612.18627</a>。延續前幾天 PyRUA、MobileRUA 的路線，但把重點放在 VLM 與硬體之間的介面：primitive 太少會有 bias，API 太多又會增加 variance，介面表達力對成功率呈倒 U 形。他們挑出「minimal-complete」的介面，在 Qwen3.8-27B 上只用 6.6k 條模擬軌跡做 SFT（沒有 RL，也沒有真機資料）。去掉網路延遲後，端到端延遲 0.89 秒，比 GPT-6 Astra 快十倍以上，表現接近它。</p>
+
+<h3>CollaParte／Fermata（maum.ai，HF 34 票）：policy 知道要做什麼，卻不知道何時該做</h3>
+<p><a href="https://arxiv.org/abs/2612.17541">arXiv:2612.17541</a>。把雙臂示範拆開，左臂由 policy 控制，右臂當作會停頓、變速的「夥伴」。交接時夥伴一停久，π0.5 的成功率就從 46% 掉到 10%。原因是 action chunk 洩漏：等待時要預測的 chunk 裡已經包含之後的出發動作，模型於是學會「猜時間」，而不是看夥伴。三個簡單修法讓成功率回到 27% 到 34%；真機上停頓 8 秒的情境從 22% 升到 50%。</p>
+
+<h3>Visual Thought Action：用影片基礎模型「想像」子任務，再交給 VLA 執行</h3>
+<p><a href="https://arxiv.org/abs/2612.19032">arXiv:2612.19032</a>。以 MiniMax H3 為 video expert，把任務切成語意子任務並逐段生成「visual thought」，inverse dynamics model 把它編譯成動作記憶，VLA 再做高頻閉迴路控制。只用約 20 小時目標機器人資料，RoboTwin Clean2Random 成功率 83.8%，五個沒見過的真實任務 81%，接近 GPT-6 Astra 直接控制的 84%，但完成時間從約 15 分鐘縮短到 25 秒。</p>
+
+<h3>RISC-3D（AAAI 2027）：把多房間 3DGS 重建變成可以模擬的場景</h3>
+<p><a href="https://arxiv.org/abs/2612.18343">arXiv:2612.18343</a>。agentic parser 把每個物件分成剛體、可動關節或內建家具三種角色，各自用不同方式重建：剛體做生成式補全再縮放到量測尺寸，關節物件逐部件重建並保留轉軸，最後解決穿插與懸空問題，輸出 MJCF／USD。7 個實拍場景中找回 83% 的物件，平均位移誤差 5.29 cm，98.1% 在重力下保持穩定；在其中三個場景微調的 policy 零樣本上真機，平均成功率 60%。</p>
+
+<h3>Action-in-Transit 攻擊：遠端 VLA 推論的中間人</h3>
+<p><a href="https://arxiv.org/abs/2612.17963">arXiv:2612.17963</a>。VLA 放在雲端時，攻擊者即使碰不到模型，也能在傳輸途中延遲、重放或改動 action chunk。在 LIBERO 上，每個 chunk 延遲 500 ms，π0 的成功率就從 0.97 掉到 0.20（在固定 280 步的預算下）；就算有 TLS，延遲類攻擊仍然可行。機器人端的檢查對延遲幾乎抓不到（30 次只抓到 11 次），對 π0 的重放也只抓到 5 次。</p>
+
+<h3>DECODE：長的自迴歸影片為什麼會漂移</h3>
+<p><a href="https://arxiv.org/abs/2612.18615">arXiv:2612.18615</a>。作者發現，on-policy self-distillation 的 regression loss 會把自然運動中「本來就無法預測的內容」也當成誤差來修，結果越修越糊。解法是 Drift Grafting：把 student rollout 與真實影片的差值疊回乾淨的歷史幀上；teacher 也只在低頻段監督。適合最近在做 Self Forcing 類 world model 的人參考。</p>
+
+<h3>Qwen-Image-2.1（Qwen）：開源圖像生成加編輯，再加透明圖層</h3>
+<p><a href="https://arxiv.org/abs/2612.18943">arXiv:2612.18943</a>。用潛空間對齊的 RGB／RGBA VAE，讓 RGB 訓練的模型可以直接換上 RGBA decoder；文字 token 用 token 級的因果遮罩，影像 token 用 chunk 級，參考圖與編輯指令只需計算一次就能存成 KV cache 重複使用。在 1024² 加八張參考圖的設定下，端到端快 6.70 倍，作者稱在 LMArena 的文生圖與單圖編輯上都是開源第一。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>1994 年，在 90 MHz Pentium 上以 30 FPS 看全景照片</h3>
+<p><a href="https://colo.to/vtv.html">原文</a>：Sense8 的工程師回顧他們的 VTV：用 220 度魚眼照片，加上定點數的 biquadratic texture warp，在 Windows 3.1 筆電上以約 30 FPS 即時 dewarp 出 640×480 的透視視角；inner loop 每個像素只有一次查表和一次寫入。後來他們接上 Dodeca 的 11 鏡頭十二面體相機，拼出可能是第一支全景影片，而 Dodeca 後來的設計被用在 Google Street View。原始碼已釋出為 public domain。<a href="https://news.ycombinator.com/item?id=50883499">HN 討論</a>裡有當年負責 Microsoft Surround Video 的人現身，說他們是在 Apple 發表 QuickTime VR 之後才被要求趕出回應方案的。</p>
+
+<h3>Opus 與 Sonnet 一直違反 skill 裡寫好的規則</h3>
+<p><a href="https://ajaychavda.com/blog/turn-off-superpowers-frontier-models">原文</a>：作者引用 Randal Olson 的實驗：42 個真實 issue，強模型裝了 Superpowers skill 外掛後，解題率從 65.5% 掉到 54.8%，每題成本中位數從 0.75 美元升到 2.19 美元，只有最弱的模型受益。他自己的 pipeline 在七週內攔下 3,787 次「模型違反 skill 文字規則」的工具呼叫，真正可靠的是以 exit code 判斷的關卡。<a href="https://news.ycombinator.com/item?id=50872677">HN 討論</a>的共識是：AGENTS.md 和 skill 只是建議，重要的規則要用 sandbox 權限與確定性的 gate 來強制。</p>
+
+<h3>CVE-2026-146431：Dropbear SSH 的 ECDSA 時序洩漏</h3>
+<p><a href="https://nvd.nist.gov/vuln/detail/cve-2026-146431">NVD</a>：2026.95 之前的 Dropbear，經由 libtomcrypt 的 ECDSA 簽章會洩漏時序資訊，可以從網路上取得私鑰。以 nistp256 為例，32 位元系統大約需要 1,500 次連線，64 位元系統約 150 萬次；若連結的是系統的 libtomcrypt，也要一併更新。Dropbear 常見於路由器與嵌入式 Linux。<a href="https://news.ycombinator.com/item?id=50883369">HN 討論</a>有人指出，大家以為有了常數時間實作的 P-256 已經「安全了」，這次又是時序問題，頗為諷刺。</p>
+
+<h3>古 DNA：現代犬種的分支要到中世紀才出現</h3>
+<p><a href="https://arstechnica.com/science/2026/12/europes-dog-breeds-can-be-traced-back-to-the-middle-ages/">Ars Technica</a>：Nature 的新研究從內耳岩骨定序了 51 隻歐洲古代狗（距今 5,800 到 127 年），與 300 多個現代犬種比對。從青銅時代到西元 1200 年，歐洲的狗都是同質的「樹幹」族群，連羅馬時代的狗也沒有和任何現代犬種特別接近；1200 年後才開始分出靈緹、獵犬、鬥牛犬等支系。一隻 16 至 17 世紀埋在德國修女院的狗，基因上已落在臘腸狗的範圍內，連短腿變異都有。<a href="https://news.ycombinator.com/item?id=50851402">HN 討論</a></p>
+
+<h3>SØPHIA：用手機的 Wi-Fi 與藍牙認出便衣警車</h3>
+<p><a href="https://www.thedrive.com/news/your-phone-can-spot-undercover-cop-cars-for-you-using-wifi-and-bluetooth">The Drive</a>：這是一款 39 美元的 Android app，比對附近裝置廣播的識別碼。警車上的密錄器、車載路由器與 telematics 會不斷廣播，「像一間會移動的機房」。文章也提到反方向的情況：執法單位已在測試 SignalTrace，從路過車輛的藍牙與 Wi-Fi 訊號追蹤車子。<a href="https://news.ycombinator.com/item?id=50839932">HN 討論</a>有人補充，胎壓偵測器每 30 到 120 秒就會送出固定 ID，四顆輪胎加起來等於一個車輛指紋。</p>
+
+<h3>Gravity Linux：M4 Mac 支援 Vulkan 1.4，可以跑 AAA 遊戲</h3>
+<p><a href="https://gravitylinux.org/blog/m4-release/">原文</a>：釋出 M4 系列 Mac 的 alpha 版本，GPU 驅動支援 Vulkan 1.4 與 D3D12，M4 Mac mini 跑 Elden Ring 在 1080p 約 40 到 45 FPS；音訊 daemon 是黑箱逆向 macOS 音訊堆疊做出來的。M5 的逆向工程已經完成，但團隊沒有 M5 Pro／Max 機器可測。他們明說有借助 LLM 理解 GPU。<a href="https://news.ycombinator.com/item?id=50880229">HN 討論</a>裡有人直接問：有誰真的每天用這種「vibe-coded 驅動」的系統？</p>
+
+<h3>輕鬆一下：離開 Canonical，去納米比亞推廣開源</h3>
+<p><a href="https://vurt.org/articles/leaving-canonical/">原文</a>：Canonical 文件部門主管 Daniele Procida年底離職。他任內文件團隊從 650 人中的 4 人，成長到 1,650 人中的 40 人。2027 年他打算專心投入納米比亞的開源社群。<a href="https://news.ycombinator.com/item?id=50882876">HN 討論</a>難得一片溫暖，不少人感嘆技術寫作至今仍被低估。</p>
+</article>
+</body>
+</html>

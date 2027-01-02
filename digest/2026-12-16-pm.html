@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-16（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-16（週三）</h1>
+<p><b>今日導讀</b>：今晚的主題是「把昂貴的部分交給便宜的東西」。360°-JEPA 只花約 1.5 GPU 小時，就讓 DINOv3 這類平面 encoder 不怕全景相機歪掉；Tencent ARC 的 JiT-World 讓 agent 只放 3D box，細節交給影片模型；上海交大則把手機拍的第三人稱影片一路變成 humanoid 可以追蹤的全身操作資料。新聞方面，一篇 AI 生成、還沒有人類看懂的 ECDLP 次指數演算法引發討論，RTINGS 則在 LG 電視韌體裡找到自己的名字。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. 360°-JEPA（武漢大學、中關村學院等，Yu Wu、Kai Chen，HF 124 票）：讓平面 ViT 在全景圖上不怕旋轉</h3>
+<p><a href="https://arxiv.org/abs/2612.22573">arXiv 2612.22573</a>｜cs.CV｜Yao Zhang 等，武漢大學、中關村學院、華中科大、哈工大、南京大學、北航、浙大、DeepCybo 等</p>
+<p><b>問題</b>：把 DINOv3 這類在網路照片上訓練的 ViT 直接用在 equirectangular（ERP）全景圖上，只要相機不是正立的就會壞掉。yaw 會把內容推過經度接縫，tilt 會把赤道附近的東西拉進極區。作者指出，現有方法要不改用球面運算子（就沒辦法直接從大型 ViT 初始化），要不靠多任務 pseudo-label（昂貴，而且本身就偏向正立）。</p>
+<p><b>方法</b>：把球面本身當作定義域。一個 3D 旋轉 R 把每條視線對應到另一條視線，所以同一條實體光線在兩張朝向不同的全景圖裡的位置是精確已知的，作者拿這個當免費的對應關係。學生是普通 ViT，只看一張被遮罩又旋轉過的 256×512 ERP 圖的可見 token；EMA 老師看 384×768 的完整全景、在 canonical frame 下編碼。一個輕量 transformer predictor 預測所有監督位置，目標是在對應光線上、以跨接縫的雙線性插值從老師特徵圖取樣。兩個版本：-C 用 ℓ1 回歸正規化後的老師向量；-P 在 K = 8,192 個 prototype 上做 DINO/iBOT 式的分佈匹配。loss 依立體角加權，遮罩和可見 patch 都監督（可見權重 0.5）。資料是 85k 張無標註全景（Holo360D、SUN360、Structured3D、Matterport3D），只跑一個 epoch、2,656 次更新，約 1.5 GPU 小時，部署時只留學生 encoder，推論成本不變。</p>
+<p><b>結果</b>：未調整的 DINOv3-L 語意分割 mIoU 在正立／旋轉／極區分別是 51.00／46.08／19.72；360°-JEPA-P 變成 52.38／51.54／46.78，旋轉造成的相對下降只剩 1.60%。-C 版本把深度 δ1 從 67.25% 拉到 78.19%。在 16 個預訓練 backbone 中有 15 個的旋轉分割變好，最多 +17.25 mIoU；V-JEPA 2.1-L 的旋轉 mIoU 從 28.88 升到 46.69。對照組有 MAE、iBOT、vanilla JEPA、共用旋轉的 JEPA，以及 EquiSSL。作者也提出 14 個 track 的 360RepBench。消融顯示大部分 tilt 魯棒性來自「沿可見光線搬運目標」這一步（比共用旋轉多 +13.06 mIoU）。</p>
+<p><b>限制與疑問</b>：方法依賴「繞固定光心旋轉」這個無遮擋的精確雙射，還不處理相機平移、視差和動態場景。完全的 SO(3) 不變性會丟掉一點重力方向的深度先驗。訓練資料以室內為主，戶外泛化要小心。</p>
+<p><b>為什麼值得看</b>：這是一個「便宜的後訓練」範本：用幾何上精確的對應取代標註，就能修補基礎模型的盲點。對做全景 SLAM、機器人或 VR 的人，這等於拿現成 DINOv3 換一個不怕歪的版本。下一步自然是作者也提到的：有平移與視差的 360° 影片，以及把同樣想法用在魚眼或多相機 rig。</p>
+
+<h3>2. JiT-World（浙大 × Tencent ARC × 南大，Ying Shan、Chunhua Shen，HF 52 票）：agent 只放 box，world model 負責畫</h3>
+<p><a href="https://arxiv.org/abs/2612.22951">arXiv 2612.22951</a>｜cs.CV｜Canyu Zhao 等，Zhejiang University、Tencent ARC Lab、Nanjing University</p>
+<p><b>問題</b>：作者想要一個「just-in-time world」：使用者走到哪就建到哪，能互動，而且鏡頭外的東西也會繼續改變。影片模型畫面逼真，但沒有明確的世界狀態；coding agent 可以維護明確的世界，卻不可能即時建出每個表面和動作。coarse mesh 這類中間表示，線上建太慢，也很難和真實影片配對來訓練。</p>
+<p><b>方法</b>：分工是「agent 只負責物件層級的空間意圖」。每個 entity 有固定 ID、文字描述和一個 3D bounding box。construction agent 規劃區域和 chunk，優先建最近、尤其是使用者前進方向上的空白區塊，非同步進行，回訪時直接載入舊狀態；NPC agent 由 LLM 依角色設定與觀察寫程式。world engine 執行這些程式與使用者動作，檢查路徑和擺放，保存物件狀態，再把 3D box 依當前相機投影成 2D 框（被擋住的部分去掉）。2D 框被畫成 box-outline 影片、經 VAE 編碼後當作 in-context token；regional attention 把每個 entity 的描述綁到它的框所在的區域。歷史條件包括第一幀、前一個 block，以及依相機姿態檢索的兩個更早 block。因為 2D 框可以從野外影片追蹤出來，訓練不需要 3D 標註。模型是凍結的 MiniMax-H3 加 LoRA（rank 128），用約 10 萬段 Sekai、Sekai2、OmniWorld 影片，分三階段：box-to-video、17 幀一個 block 的 teacher forcing，最後用 DMD 蒸餾到 4 步。</p>
+<p><b>結果</b>：30 個場景上，JiT-World 的框 IoU 0.691，對比 LynnReal-Omni 0.501、EdenLive 0.512；動作完成度 3.80、視覺品質 3.53。VBench 品質分數 77.34，比最好的 SolarRenderer（78.95）低 1.61。建構成本上，一個 96 物件場景 box 只要 981 個輸出 token，Three.js coarse mesh 要 11,214（11.43 倍）；單一 chunk 延遲 1.52 秒對 14.09 秒。生成一個 17 幀 block 在 4 張 GPU 上要 1.26 秒。消融顯示空間控制主要來自 box-outline 影片：拿掉它，keyframe IoU 從 0.960 掉到 0.695。</p>
+<p><b>限制與疑問</b>：作者承認算力有限，外觀和細部動作有瑕疵。持久性來自 engine 的狀態而不是像素本身，所以「鏡頭外的改變」最後畫出來是否一致，還是取決於影片模型。歷史檢索那張表裡，「只用前一個 block」的 IoU 其實略高（0.600 對 0.592），和內文說的「四個指標都最好」不完全一致。</p>
+<p><b>為什麼值得看</b>：這是把「符號世界狀態」與「生成式渲染」分開的乾淨設計，和最近一系列用 world model 當機器人資料平台的工作互補。值得想的延伸：把 box 換成可抓取的 articulated 物件或 3DGS proxy，讓 robot policy 在這種隨建隨長的世界裡訓練；或反過來，從真實機器人影片追蹤出框，評估 world model 的物件持久性。</p>
+
+<h3>3. Human, Meta-Human, Humanoid（上海交大，Yao Mu 等）：從第三人稱影片做出 humanoid 全身靈巧操作資料</h3>
+<p><a href="https://arxiv.org/abs/2612.23185">arXiv 2612.23185</a>｜cs.RO｜Weijie Shen 等，Shanghai Jiao Tong University、Moore Threads、HKU、D-Robotics</p>
+<p><b>問題</b>：單眼第三人稱影片裡有大量搬、拖、開門的人類示範，但手常常只佔幾個像素，模糊和遮擋藏住握法的變化，深度一錯物體就浮空或穿地；再 retarget 到比例不同的機器人，接觸會斷、腳會滑、身體會撞牆。</p>
+<p><b>方法</b>：三段式。<b>A4R</b>（agent 引導的 4D 重建）：多模態 agent 找出接觸區間、檢查手部裁切；在每段穩定握持內只擬一個「相對物體的手腕姿態」，讓清楚的幀約束模糊的幀；SMPL-X 與 MANO 在房間座標系裡聯合擬合，用物體 SDF 懲罰縫隙與穿透；場景一次建成碰撞 box 加視覺層的雙層 twin。中間表示就是標題的 <b>Meta-Human</b>：與機器人無關的人、物、接觸 4D 紀錄。<b>CWBR</b>：手內側切成 12 個接觸 patch，在物體座標系最佳化手腕與手指，再用 conic SQP（Clarabel）對整段最佳化身體，強制變高度 ZMP 平衡、腳錨點和碰撞限制。<b>DWMC</b>：在 SuperMimic 上做 residual policy，搭配學到的物體接觸 world model，靠穿過想像 rollout 的反向傳播訓練。平台是 60 kg 的 AgiBot A3 Ultra（51 個主動關節），資料是 7 個房間、6 個任務、125 支影片。</p>
+<p><b>結果</b>：在 18 段 InterCap 上，A4R 對 CARI4D-Wild 的接觸 F1 是 0.941 對 0.690，物體 Chamfer 5.90 對 73.82 cm，握持縫隙 5.6 對 570.0 mm；但身體 PA-MPJPE 反而較差（40.3 對 30.6 mm）。retarget 上 CWBR 對 HOI-Retarget 和 EMR 的房間穿透為 0 對 122.73 和 60.49 mm，ZMP 違規 0.15% 對 74.7% 和 62.1%。閉迴路追蹤 10,880 次試驗成功率 76.7%，但同時要求姿態與步態合理的 Stable SR 只有 46.3%，開門最難（42.0%／11.6%）。</p>
+<p><b>限制與疑問</b>：所有 humanoid 結果都在模擬（MuJoCo-Warp），沒有實機。125 支影片只有 85 支產生可用參考；訓練集從 21 段加到 62 段，達到嚴格標準的比例反而從 71.4% 掉到 32.3%，規模化還沒解決。被遮住的握法本質上有多種解。</p>
+<p><b>為什麼值得看</b>：這篇把「影片轉機器人資料」裡最難的接觸一致性拆成可檢查的幾何問題，數字也老實列出 Stable SR 的落差。對做 humanoid 資料或 HOI 重建的人，A4R 的「握持區間內共享物體相對姿態」很容易借用；更進一步可以把 Meta-Human 當作 VLA 預訓練的中介資料格式。程式碼作者說重構後會開源。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>Cosmos-Latent-Policy</b>（Ziyu Shan、Ming-Yu Liu、Ziwei Wang 等）：用約 1M 參數的可學 query 把凍結的 VLM 接到影片生成器，讓 policy 直接讀生成器內部狀態而不必真的生成影片，再由輕量 action expert 出動作。摘要說在 LIBERO-Plus、SimplerEnv、LIBERO、RoboTwin 2.0 表現強，訓練成本與延遲低於同類 world-action model，5 個實機任務平均成功率 81.0%。<a href="https://arxiv.org/abs/2612.23913">arXiv 2612.23913</a></li>
+<li><b>Edge-Expert VLA</b>（HF 12 票，Meta）：保留 VLA 原本的主相機路徑，每多一台相機只加一個輕量 visual expert、輸出一個 token。RoboCasa GR1 上 GR00T N1.7 五相機 66.3%，與傳統多視角 66.1% 持平；π0.5 則從 45.2% 升到 59.2%。從一台加到五台相機，FLOPs 只增加 25.0%，傳統作法是 214.5%。<a href="https://arxiv.org/abs/2612.15996">arXiv 2612.15996</a></li>
+<li><b>RoboWorld4D</b>（Benjamin Busam 等）：feed-forward 的 4D world model，在任意查詢點一次預測公制 3D 軌跡；Rigid Motion Coupling 用可微分 registration 把同一剛體的點拉向共同運動，不需要物件 mask。預測軌跡當 goal flow 引導 policy：LIBERO 96.1%、ManiSkill3 87.2%，比 DiT 類 baseline 快近 20 倍，Franka 上 10 Hz 即時運作。<a href="https://arxiv.org/abs/2612.23210">arXiv 2612.23210</a></li>
+<li><b>Super Visual Mimic</b>（Chuchu Fan、Ian Abraham 等）：學一個懂地形的可微分 world model，同時訓練有特權資訊的動作追蹤器和視覺 policy，兩者共用 motor decoder。parkour 上不到 2 GPU 小時就勝過訓練 41 GPU 小時的 PHP；單卡 7 小時得到能組合多種高動態動作的感知控制器，可零樣本換到其他模擬器。<a href="https://arxiv.org/abs/2612.23596">arXiv 2612.23596</a></li>
+<li><b>VideoGeneralist</b>（Fabian Caba Heilbron、Mubarak Shah 等）：不設計專門工具，直接讓一個 coding agent 透過 VLM 查詢介面自己挑影片、時間窗和幀率。在跨影片推理、長影片理解、時序定位上追平或超過手工設計的 agentic 框架；再讓另一個 agent 從執行紀錄演化 skill，CrossVid 達 65.6%，比先前最佳高 2.7 個百分點。<a href="https://arxiv.org/abs/2612.23244">arXiv 2612.23244</a></li>
+<li><b>PivotSplat</b>：dense、無 pose 多視角的 feed-forward 3DGS。凍結的視覺基礎模型給相機、深度與 patch token，反投影成 3D token 後以免訓練的相似度合併，讓 Gaussian 數量跟著場景內容走；decoder 層數可在推論時調整。只加 112.6M 可訓練參數、60 GPU 小時，在 Replica、TUM、DL3DV 上報告明顯進步（摘要未給數字）。<a href="https://arxiv.org/abs/2612.23577">arXiv 2612.23577</a></li>
+<li><b>RigidPE</b>（Shengbin Guo、Qi Fan 等）：多視角 transformer 的位置編碼，把每個 token 當成有 SE(3) 姿態的剛體，用一般矩陣表示（不只齊次矩陣）編碼特徵通道，attention 裡得到精確的相對幾何且與全域座標無關，成本線性。摘要說在多種架構上都有提升，時間與記憶體比 query-view projection 好（未給數字）。<a href="https://arxiv.org/abs/2612.23668">arXiv 2612.23668</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>AI 生成的 ECDLP 次指數演算法，「還沒有人類檢查並看懂」</b>：清華的 Kaiyi Zhang 貼出 37 頁預印本，宣稱一般橢圓曲線離散對數可在 L_q[1/2] 時間內解出，常數 √12，涵蓋質數域與擴張域。頁面直說主要由 OpenAI Codex 生成，部分有 Lean 4 驗證，但 √12 版本的完整演算法沒有端到端驗證。HN 上 tptacek 等人指出就算正確也是「galactic」等級，打不動真實曲線，但若常數能壓低，就是遷移到 ML-KEM 的又一個理由。<a href="https://github.com/kzoacn/math/tree/main/preprints/Elliptic-Curve-Discrete-Logarithms-in-L-half-Time-December-16-2026">預印本</a>｜<a href="https://news.ycombinator.com/item?id=50914594">HN 討論</a></li>
+<li><b>RTINGS 在 LG 電視韌體裡找到自己的名字</b>：RTINGS 的影片指出，LG 韌體的 judder 處理、SDR 亮度與白平衡函式都引用了 RTINGS；judder 在偵測到測試片時表現正常，一般內容卻仍會抖。LG 稱這些名稱不代表只在測試環境運作，12 月 1 日的韌體移除了 judder 裡的引用。HN 留言把它和 GPU 驅動偵測跑分、Dieselgate 並列，也有人反過來批評這個 judder 測試本身只量到間接指標，這對做 benchmark 的人是很好的 Goodhart 案例。<a href="https://www.youtube.com/watch?v=1Lka-hNXP74">影片</a>｜<a href="https://news.ycombinator.com/item?id=50912948">HN 討論</a></li>
+<li><b>Krebs：AI 攻擊工具正在對技術債「追繳保證金」</b>：開源的自主滲透工具 ARTEX 與其 fork（CyberStrikeAI、Cairn）主要不是靠 zero-day，而是掃過時系統、設定錯誤和外洩金鑰。Infrawatch 報告一名攻擊者在 13 小時內於 81 台美國政府伺服器植入 web shell，用的是微軟 24 小時前才修補的漏洞；Hunt Intelligence 估計 5–10% 的目標會被攻破。建議是偵測行為而非 IOC，並移除不必要的對外暴露。<a href="https://krebsonsecurity.com/2026/12/ai-attack-tools-are-making-margin-calls-on-tech-debt/">文章</a>｜<a href="https://news.ycombinator.com/item?id=50914441">HN 討論</a></li>
+<li><b>Gemini Decision 2</b>：Google 的「決策模型」不產生文字，而是對一份輸入（文字、圖、影音、PDF）一次回答上百個是非、選擇或 rubric 問題的機率。在 Artificial Analysis Decision Index 以 79 分並列第一，API 延遲 120–170 ms，輸入每百萬 token 0.10 美元、輸出免費。HN 上大家拿來做分類、標註；也有人問機率是否校準好到能只把低信心樣本交給人看，或乾脆拿來當 eval judge。<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-decision-2/">官方文章</a>｜<a href="https://news.ycombinator.com/item?id=50911482">HN 討論</a></li>
+<li><b>Voyage AI 的 ilogs：快很多的 LLM 無損壓縮</b>：把 Qwen3-0.6B-Base 從 28 層砍到 13 層、在 agent log 上微調，配 arithmetic coding；大部分層只看最近 53 個 token，用整數運算保證跨機器位元一致，解壓時用類似 speculative decoding 的方式。在自家評測上比 paq8px -8 快 26 倍、壓縮率好 1.4 倍（整體約 12.6 倍，agent log 14.5 倍）。缺點是仍比 gzip 慢很多，而且 1 GB 的時間是從 1 MB 樣本外推。<a href="https://blog.voyageai.com/2026/12/15/way-faster-lossless-compression-with-llms/">文章</a>｜<a href="https://news.ycombinator.com/item?id=50913660">HN 討論</a></li>
+<li><b>用假宇宙測 LLM 能不能「做科學」</b>：Flatiron Institute 與 NYU（Pavel Izmailov 等）做了 22 個物理定律不同的模擬宇宙，讓 16 個 LLM 自己設計實驗找出規則。較早一輪 Claude Opus 4.7 解出一半；在 NeurIPS 2026 上新模型更好，前兩名各通過近四分之三，但暗物質與額外維度仍然難。弱模型會有 confirmation bias，強模型會主動找能推翻假設的資料。<a href="https://www.simonsfoundation.org/news/can-ai-models-think-creatively-scientists-fed-them-fake-universes-to-find-out/">文章</a>｜<a href="https://news.ycombinator.com/item?id=50913292">HN 討論</a></li>
+<li><b>Baker 實驗室回應論文資料異常</b>：UW Institute for Protein Design 發聲明，感謝 Blacklight 指出一篇論文裡電子顯微鏡粒徑分佈與螢光強度資料的異常，並說正在調查「NumPy 生成的數值」怎麼進到論文裡。他們已用 ImageJ 從 67 張原始顯微照片重新量測 Figure 2D 並公開原圖，螢光部分由合作實驗室另行調查。<a href="https://www.ipd.uw.edu/2026/12/statement-on-this-weeks-blacklight-findings/">聲明</a>｜<a href="https://news.ycombinator.com/item?id=50910904">HN 討論</a></li>
+<li><b>呼籲國會保護開源與 open-weight AI</b>：一封公開信要求國會否決 TRACE Act（H.R. 11301）。依信中描述，這個法案會要求平台蒐集上傳或下載特定「外國來源」模型及其衍生模型的使用者身分；信中也點名 Ban Artificial Superintelligence Act 等多個法案與出口管制。頁面沒有列出具名連署人。<a href="https://openintelligence.foundation/protect-open-models/">公開信</a>｜<a href="https://news.ycombinator.com/item?id=50913048">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

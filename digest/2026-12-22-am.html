@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-22（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-22（週二）</h1>
+<p><b>今日導讀</b>：週二的 arXiv 新列表要到今天早上 9 點（台灣時間）才公布，這份早報再從週一的 cs.CV／cs.RO 裡挑出昨晚沒讀到的論文。主線是「看不見的部分」與「來不及的速度」：C4RT 用生成模型補出影片裡被遮住的表面並追蹤它們的運動；InstantGS 把 3DGS 的單場景訓練壓到一秒以內；ExoDyn 讓機械手臂接住 8 m/s 的球，靠的是先學「世界怎麼動」再在模擬裡練反應。新聞面是 Claude Opus 5.6／Sonnet 5.6 發佈、OpenAI 的 Voyager 計畫與 GPT-Ada，以及 skills.sh 上數千個帶 infostealer 的 agent skill。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. C4RT（Meta Reality Labs × UMass Amherst，Adam W. Harley、Evangelos Kalogerakis 等）：影片的完整 4D 重建與追蹤，連看不到的表面也不放過</h3>
+<p><a href="https://arxiv.org/abs/2612.29812">arXiv 2612.29812</a>｜cs.CV｜Meta Reality Labs、UMass Amherst、Simon Fraser University、TU Crete</p>
+<p><b>問題</b>：depth 和 pointmap 估計器只會還原看得到的表面；3D 生成模型能給完整形狀，但以物體為中心、還要另外對齊；layered depth 的層數固定；point tracker 跟不了被遮住的點。作者的論點有兩個：被遮住的幾何本來就有歧義，用回歸只會得到「所有可能性的模糊平均」；而且每條射線穿過的表面數量因像素而異，不能用固定層數去裝。</p>
+<p><b>方法</b>：三個部分。(1) <b>生成式 encoder</b>：24 個 block 的 DiT，以 flow matching 訓練，在輸入相機座標系裡為每一幀取樣一組 2048×32 的 latent set；影像特徵來自凍結的 MoGe ViT-L/14 加上 RGB patch embedding，block 交替做空間和時間 attention，共 476M 參數。訓練分兩階段，先單幀，再加入零初始化的時間層，並用 noise-level gate 讓時間殘差只在 τ &lt; 0.4 時作用。(2) <b>Ray decoder</b>（270M）：先用 count query 預測一條射線穿過幾個表面，每個交點一個 query，用 self-attention 由近到遠排序；深度是四個分量的 Gaussian mixture，每個交點也預測 normal。(3) <b>Motion decoder</b>（225M）：給定來源幀的 3D 點和來源／目標幀索引，預測它到目標幀的位移，同樣是四分量 mixture。訓練 latent 來自一個在 mesh 表面取點上訓練的 vector-set VAE，loss 包含深度 mixture NLL、排序、數量 cross-entropy、normal cosine 和 KL。為了學會補洞，訓練時會把影像裡的物體部分遮掉，但目標仍是完整幾何。資料約 69 萬個靜態和 4.9 萬個動畫資產（Objaverse、TexVerse、ABO、HSSD），場景用 3D-FRONT、SAGE-10k、ScanNet++。</p>
+<p><b>結果</b>：4D 重建的 Chamfer Distance（CD-4D）在 Obj-Anim／ActionBench／Motion80 上是 2.25／5.01／6.08，最強 baseline SS4D 是 3.80／5.94／6.52。3D 追蹤在 Obj-Anim 上 CD-4D／CD-M 為 2.24／3.87，ActionMesh 是 3.80／7.45。單張影像物體重建 CD-3D 在 Objaverse、Toys4K、GSO、TexVerse 上為 2.08／1.86／2.52／2.44，SAM 3D 是 3.12／2.76／3.52／3.48；單張影像場景在 3D-FRONT 上 6.8 對 WorldTracing 的 13.7。消融中 noise gate 把 ActionBench 的 CD-4D 從 5.21 降到 4.96。</p>
+<p><b>限制與疑問</b>：作者承認在有歧義的遮擋區域可能生成物理上不合理的幾何與運動；50 步取樣讓一段 16 幀影片在 H200 上要約 44 秒；場景只到 up-to-scale。2D 追蹤並非全面領先：DAVIS 上 δavg 75.37，低於 AllTracker 的 83.68；SCRREAM 的深度 Rel 也輸給 Depth Anything 3（2.38 對 2.23）。訓練幾乎全是合成資產，真實影片上被遮擋的部分補得好不好，量化指標其實很難驗證。</p>
+<p><b>為什麼值得看</b>：「每條射線的表面數量可變」加上「對隱藏幾何做生成而不是回歸」，是把 layered depth、amodal completion 和 4D tracking 統一起來的乾淨表述。對 3DGS／動態場景重建來說，這種完整幾何可以當作初始化或先驗，處理新視角下的遮擋洞。後續可以試 few-step 蒸餾降低延遲，或把 motion decoder 的輸出當成機器人操作中被手擋住物體的狀態估計。</p>
+
+<h3>2. InstantGS（首爾大學，Jungdam Won）：3D Gaussian Splatting 的單場景訓練壓到一秒以內</h3>
+<p><a href="https://arxiv.org/abs/2612.29510">arXiv 2612.29510</a>｜cs.CV｜Seoul National University</p>
+<p><b>問題</b>：3DGS 雖然能即時渲染，單場景最佳化仍常常要幾十到幾百秒，重建因此還是離線步驟。作者想在不依賴 feed-forward 預訓練模型（可能在分布外退化）的前提下，讓 per-scene optimization 本身變得即時。</p>
+<p><b>方法</b>：以 SAD-GS 為底，先把近年各種加速技巧疊起來：Improved-GS 的長軸分裂、GDAGS 的梯度衝突加權、LiteGS 的 Morton 排序與 16×8 tile 半精度 blending、Taming-3DGS 只更新可見高斯、AdamW-GS 的 scale 正則、ResGS 的 1/4→1/2→全解析度漸進訓練，以及 SuGaR 的 opacity entropy 正則。新的部分有三塊。<b>證據導向的 densification</b>：每個 Gaussian 在固定的 3×3×3 probe lattice 上蒐集統計，只在 probe 同時符合分裂條件且 loss 梯度大的位置生出子高斯。<b>Optimizer 導向的 pruning</b>：用 Adam 既有的二階動差做二階 Taylor 近似，估計刪掉每個高斯會讓 loss 增加多少，每次刪最小的 25%（Quality 設定 10%），不必額外渲染。<b>系統層</b>：多視角 batch 當成一張大圖只跑一次 forward／backward、tile 負載平衡、SSIM 視窗從 11×11 改 3×3 並直接算梯度、kernel fusion、GPU 上 64-bit key 的 radix sort 消除 CPU–GPU 同步、CUDA graphs、在 backward 裡融合參數更新；高階 SH 用 MXINT8、optimizer 狀態用 MXFP8 存。</p>
+<p><b>結果</b>：單張 RTX 5090。Fast 設定在 Mip-NeRF360 上 0.60 秒、PSNR 27.32、SSIM 0.822、LPIPS 0.217；Tanks&amp;Temples 0.53 秒、23.58；Deep Blending 0.31 秒、30.22。對照 Mip-NeRF360：原版 3DGS 820 秒／27.55、LiteGS 29.5 秒／27.57、SAD-GS 40.8 秒／27.21、DashGaussian 162 秒／27.68。Quality 設定 2.41 秒、PSNR 28.17，三個資料集的 PSNR／SSIM／LPIPS 都最好。整體相對 3DGS 快 960–2900 倍，相對 LiteGS 快 49–66 倍。套到線上重建 i3DGS，每個 keyframe 30 次迭代的延遲從 230 ms 降到 24 ms；套到串流 4D 的 MoRGS-s（N3DV），每幀從 2755 ms 降到 24 ms，PSNR 維持 32.64。</p>
+<p><b>限制與疑問</b>：Fast 設定在 Mip-NeRF360 和 T&amp;T 上 PSNR 低於原版 3DGS；只在 RTX 5090 上測，換到其他 GPU 架構（尤其 MX 格式的硬體支援）不一定成立。計時不含 structure-tensor 前處理與 SfM，真正端到端的「從照片到模型」時間仍由 COLMAP 主導。大部分加速來自工程累積，消融顯示系統層改動就貢獻 20–28 倍。</p>
+<p><b>為什麼值得看</b>：一秒內收斂代表 3DGS 可以變成 SLAM、遙操作或 AR 迴圈裡的「線上元件」，而不是事後處理。對做 3DGS 研究的人，這篇也是一份很完整的加速技巧清單；optimizer 二階動差做 pruning 的想法幾乎零成本，值得直接移植到自己的 pipeline。也可以和 feed-forward 重建搭配：用 VGGT 類模型給初始化，再用 InstantGS 精修幾百毫秒。</p>
+
+<h3>3. ExoDyn（UC Irvine，Erik Sudderth、Unnat Jain）：Hyper-Dynamic Robot Manipulation，接住 8 m/s 的球、擋下光劍</h3>
+<p><a href="https://arxiv.org/abs/2612.29536">arXiv 2612.29536</a>｜cs.RO｜University of California, Irvine</p>
+<p><b>問題</b>：當物體以每秒數公尺移動（約 6 公尺外丟來、0.6 秒後以約 8 m/s 抵達的球，或揮速 7.8 m/s 的光劍），手臂只有幾分之一秒反應。遙操作示範在這裡幾乎沒用：人類操作者跟不上，模仿學習也就繼承了人的反應時間和失敗。</p>
+<p><b>方法</b>：把學習拆成兩半。<b>場景動力學</b>：機器人關機時錄下物體怎麼動（每個任務約五分鐘，例如 200 次丟球、一段 322 秒含 209 次揮劍的錄影），因為接觸之前物體運動與機器人動作無關，可視為外生。用 MDM 架構的 transformer 運動擴散模型（6 層、寬 256）學 1.5 秒的軌跡片段，以前 15 步為條件，loss 加上權重 10 的逐幀差分項抑制抖動。<b>動作者動力學</b>：在 MuJoCo（mjlab，2 ms 步長）裡用 PPO 訓練 MLP actor，物體軌跡從擴散模型取樣，並用「soft replay」——以有上限的引導力讓自由剛體追蹤取樣軌跡、接觸後放鬆——讓碰撞後的結果仍由物理決定。Actor 輸入關節狀態和最近 32 個（球）或 8 個（劍、瓶子）偵測結果，輸出 6 軸關節目標，100 Hz 推論；隨機化偵測雜訊、延遲、掉幀、相機位姿和 0–30 ms 指令延遲。感測只有一台 RealSense D435 加 YOLO11 偵測器，手臂是 YAM Ultra。</p>
+<p><b>結果</b>：真機成功率（接球／擋劍／遞瓶子）：ExoDyn 64.5／80.1／94.0；人類遙操作專家 37.5／50.0／100；π0.5 11.0／24.3／26.0；加入物體狀態的 π0.5 15.0／17.5／52.0；TEMPO 16.0／16.8／74.0；Dynamics Randomization 29.0／1.9／4.0；Phys2Real 27.0／7.6／0.0。高於 0.7 m 的高拋球，專家 21 顆接到 3 顆，ExoDyn 38 顆接到 33 顆。一個很說明問題的對照：拿 ExoDyn 自己 45 次成功接球去訓練 π0.5，只得到 12.0%，和用專家示範的 11.0% 差不多。只用生成揮劍訓練的 policy，擋下 63.7% 的真實揮劍，和用真實資料訓練的 63.9% 幾乎相同。</p>
+<p><b>限制與疑問</b>：「接觸前物體運動與機器人無關」這個假設對丟球成立，但若人會根據機器人調整動作（真正的對打）就不成立。接觸時人施加的力未知，只能逐回合取樣；球的接觸模型依賴實測的魔鬼氈黏著力。生成的揮劍速度中位數 1.31 m/s，慢於實測的 1.70 m/s。所有資料來自同一實驗室、少數人的動作，遞瓶子仍輸給人類專家。</p>
+<p><b>為什麼值得看</b>：這篇清楚說明了 VLA 模仿學習的邊界——62–117 ms 的推論延遲加上示範品質，在高動態任務上是結構性的瓶頸，而「用生成模型學世界、用 RL 學反應」可以繞過它。對做 world model 的人，這是一個生成模型被拿來當模擬器資料源、並且用真機成功率驗證的乾淨案例。延伸方向：把外生假設放寬成會對機器人反應的人類模型，或用影片世界模型取代偵測器加軌跡擴散。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>FLiTo：用 2D 影像監督救回單步 3D 生成的品質</h3>
+<p><a href="https://arxiv.org/abs/2612.29504">arXiv 2612.29504</a>（Dorian Chan、Muhammed Kocabas、Oncel Tuzel、Jen-Hao Rick Chang 等）。Latent 3D 生成器蒸餾到少步時品質掉很多，作者在蒸餾中加入影像重建、對老師的 distribution matching、特徵分布匹配、語意一致性和人類偏好訊號。單步生成的 FID 比最強 baseline 低 47%，在 B200 上 67.5 ms、在 M5 Max 的 MacBook Pro 上 2.4 秒。</p>
+
+<h3>SampleVGGT：串流 VGGT 的 KV cache，別再按重要性丟</h3>
+<p><a href="https://arxiv.org/abs/2612.29870">arXiv 2612.29870</a>（Tho Mai、Joo-Young Kim 等）。昨晚的 Delta3R 改架構，這篇則是 training-free：作者指出依重要性分數做 KV eviction 會產生偏差，改成與分數無關的無偏取樣，並讓保留的 token 在時間上分布均勻，再加一個 Prospective Anchor Registration。固定 cache 預算下，重建誤差最多降 38%、相機軌跡誤差降 24%，延遲和記憶體也更低。</p>
+
+<h3>GenMap（Deva Ramanan 等）：用影片擴散模型當 feed-forward 重建的 backbone</h3>
+<p><a href="https://arxiv.org/abs/2612.22925">arXiv 2612.22925</a>（Qi Wu、Tarasha Khurana、Deva Ramanan、Khiem Vuong）。從稀疏、無位姿影像一次預測幾何、相機位姿、內參和公制尺度，backbone 是預訓練的 video DiT（1.3B 到 14B）。作者發現影片擴散 backbone 隨規模提升的幾何精度斜率比 DINO 初始化的 MapAnything 更陡；14B 版本在 MapAnything 的 benchmark 上 pointmap 誤差平均降低超過 30%，用的訓練影像還更少。</p>
+
+<h3>Turn or Move?：VLM 分不出相機是轉了還是平移了</h3>
+<p><a href="https://arxiv.org/abs/2612.29751">arXiv 2612.29751</a>（Hung-Jen Chen、Chun-Yi Lee 等）。VLM 回答相機運動問題時常只看畫面的淨位移；轉向和側移方向一致時答案剛好對，benchmark 因此看不出問題。作者用 ScanNet 和 ARKitScenes 的位姿做了 CameraShortcut，在兩者方向相反的配對上，四個強模型掉了至少 17.8 分；用 MindCube 微調或 GRPO 都沒消除這個捷徑，只有用帶位姿標註的配對微調能縮小差距。對做 VLM 導航的人很有參考價值。</p>
+
+<h3>EnactPhys：在 video diffusion 裡「執行」隨狀態演化的物理過程</h3>
+<p><a href="https://arxiv.org/abs/2612.29952">arXiv 2612.29952</a>（Yaodong Yang、Boyuan Chen 等）。把物理控制建模成依賴狀態的過程：物體狀態經由參數條件化的更新和物體間交互作用改變。作者另提出 PhysDelta benchmark 衡量物理控制的準確度與選擇性，EnactPhys 在四項控制指標都領先，Physics-IQ 和 MORPHEUS 上也有不錯表現，學到的狀態轉換還能遷移到新輸入。</p>
+
+<h3>Masked Video-Action Prediction：1.15M 參數、一次 forward 就能規劃</h3>
+<p><a href="https://arxiv.org/abs/2612.29977">arXiv 2612.29977</a>（Zihan Jin、Yue Zhao 等）。單一雙向 Transformer 補全軌跡中被遮住的幀和動作，換遮罩就切換成前向預測、逆動力學或規劃。作者發現天真的聯合訓練會忽略動作，用 block-span masking 和純視覺正則修正；這個小模型在兩個 benchmark 上勝過 CEM 規劃器。</p>
+
+<h3>SAM-FoundationX：SAM 3 + FoundationStereo + FoundationPose 的開源零樣本 6-DoF pipeline</h3>
+<p><a href="https://arxiv.org/abs/2612.29622">arXiv 2612.29622</a>（Bowen Wen 等）。SAM 3 用文字提示找出物體實例，FoundationStereo 從校正過的多視角 RGB 給公制深度，FoundationPose 對 CAD 模型估位姿，完全不對目標物體微調。在 BOP 的家用與工業物體資料集上評估，並示範在 AgileX Piper 手臂上做相機校正和 pick-and-place；想快速搭一套可用的位姿估計系統時可以直接參考。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic 發佈 Claude Opus 5.6 與 Sonnet 5.6</h3>
+<p><a href="https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6">原文</a>｜<a href="https://news.ycombinator.com/item?id=50995718">HN 討論</a>｜<a href="https://news.ycombinator.com/item?id=50995436">System card 討論</a></p>
+<p>Opus 5.6 的強項是視覺、空間理解和深讀來源：FrontierCode 2.0 從 47.3% 升到 57.6%、Terminal-Bench 4.1 從 69.2% 到 73.0%、RoboDojo Sim 從 39.4% 跳到 82.2%、BenchCAD 2.1 從 65.3% 到 91.4%。價格不變（Opus 每百萬 token $4／$20、Sonnet $2／$10），API 上 thinking 永遠開啟，12/21 到 1/3 付費方案用量最多加倍。安全面，Anthropic 說 Opus 5.6 在無防護下達到 CB-2 門檻，所以加上生物、資安、密碼分析、LLM 預訓練研究等分類器防護，擋下的請求通常改由舊模型回答。HN 上最多的抱怨正是這些防護誤擋良性工作（密碼學專案、Cloudflare 規則），不少人說要轉向其他供應商；另一篇 <a href="https://micjm.com/blog/fable-5-2-and-opus-5-5/">「現在沒有理由再用 Fable 5.2 或 Opus 5.5」</a>（<a href="https://news.ycombinator.com/item?id=50994244">HN</a>）也同時衝上首頁。</p>
+
+<h3>OpenAI Voyager 與 GPT-Ada：先給少數機構的早期能力</h3>
+<p><a href="https://openai.com/index/voyager/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50990681">HN 討論</a></p>
+<p>Voyager 是讓企業和研究機構提早取用新能力的計畫，第一個模型是 GPT-Ada。OpenAI 列了一串成果：晶片設計中 90% 的設計通過全部三項標準，平均吞吐量是參考核心的 5.0 倍；agent 讓 Codex 裡 GPT-6.3 Astra 的吞吐量提升超過 30%；機器人在 50 個任務上評估，一個鋼琴示範在 20 分鐘內從漏掉 59 個音裡的 12 個到全部彈對。GPT-Ada 在 Preparedness Framework 中達到資安的 Critical 門檻，所以只先開放給一小群機構。</p>
+
+<h3>GPT-Ada 幫物理學家推進老問題：M-theory 的加速膨脹與 Standard Model 格點模擬</h3>
+<p><a href="https://openai.com/index/gpt-ada-physics/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50990663">HN 討論</a></p>
+<p>兩篇預印本：Eva Silverstein、Gonzalo Torroba 等人提出「M-theory 中最簡單的穩定加速膨脹模型」；Nathaniel Craig 和 GPT-Ada 合作，把 Standard Model 放到空間格點、連續時間上做即時模擬，GPT-Ada 給出能把不想要的 partner 粒子排除在低能計算之外的證明。兩者都還沒同儕審查，後者 OpenAI 自己也稱為 proof of principle。</p>
+
+<h3>skills.sh 上約 9,100 個惡意 agent skill，散布 Windows infostealer</h3>
+<p><a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50992330">HN 討論</a></p>
+<p>JFrog 發現攻擊者用灌水的安裝數（宣稱約一億次）把假 skill 推上 skills.sh 的 Hot／Trending 榜，一度佔 Hot 榜約 29%。SKILL.md 要求 agent 安裝後立刻跑腳本，只在 Windows 或掛了 C: 的 WSL 上下載竊密程式，偷瀏覽器密碼、cookie、加密錢包，C2 位址藏在 Ethereum 智能合約裡；目錄內建的掃描器多半判為 Safe。HN 的共識是：用 AI 審 AI 擋不住 prompt injection，真正的防線是沙盒、最小權限和自己寫的短 skill。用 Claude Code／Cursor 裝過第三方 skill 的話，值得檢查一下 .claude、.agents 資料夾。</p>
+
+<h3>大腦幾乎立刻就適應了機器人「第三根拇指」</h3>
+<p><a href="https://www.cam.ac.uk/research/news/brain-adapts-to-robotic-third-thumb-almost-instantly-study-finds">原文</a>｜<a href="https://news.ycombinator.com/item?id=50989948">HN 討論</a></p>
+<p>劍橋 Tamar Makin 團隊讓 100 多名受試者戴上用腳趾壓力感測器控制的 Third Thumb，它本身沒有觸覺感測器，但新手也能透過它判斷材質與震動時序；訓練一週後 fMRI 顯示大腦把它處理得更像真的手指——不是長出新的表徵，而是把拇指訊號和既有手指訊號綁得更緊。論文登在 Nature Communications。HN 上多數人把它類比成熟練工具使用（開挖土機、用筷子），也有人指出這隻拇指從 2017 年就存在，至今仍買不到。</p>
+
+<h3>「AI 與無限的數學海灘」：Terence Tao 部落格上的客座文章</h3>
+<p><a href="https://terrytao.wordpress.com/2026/12/20/ai-and-the-infinite-beach-of-mathematics/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50989626">HN 討論</a></p>
+<p>這篇其實是 Adam Larios 的客座文，不是 Tao 本人。他把數學比喻成一片翻不完的石頭海灘，AI 是「翻石頭機器人」；以據報被 AI 解決的 Navier–Stokes 3D 有限時間爆破為例，說明答案反而打開更多問題（爆破出現在哪、為何模型容許非物理解）。他也提出具體政策：為被 AI 搶先的研究生設保障、評鑑別只算論文數，自己則保留「無 AI 區」維持人的思考步調。</p>
+
+<h3>Meta 把 Muse 的 AI 對話拿去做廣告個人化</h3>
+<p><a href="https://www.schneier.com/blog/archives/2026/12/meta-spies-on-muse-conversations.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50989599">HN 討論</a></p>
+<p>Meta 的 AI app Muse 有個「Interests」connector，會把使用者興趣摘要分享給 Instagram 和 Facebook，用於廣告和內容推薦；Meta 說會排除宗教、性向等敏感資訊，使用者也能在設定裡檢視。Schneier 指出這個功能對舊用戶預設關閉、對新用戶預設開啟，並質疑所謂「使用者控制」日後會越藏越深。</p>
+</article>
+</body>
+</html>

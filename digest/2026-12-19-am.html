@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-19（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-19（週六）</h1>
+<p><b>今日導讀</b>：週六沒有新的 arXiv 列表，今天從週五列表裡挑出前兩期沒談到的三篇。NVIDIA 用 200 多個 policy 拆解 world action model 到底哪些設計真的有用，Stanford 提出「看不見就別學」的示範資料篩選，Niantic Spatial 則讓單目相機靠 OpenStreetMap 做無漂移的城市級建圖。新聞方面，Google 和 OpenAI 同日發表新模型，Anthropic 公開一個可驗證到機器碼的程式語言，另外還有開源維護與同儕審查的兩篇長文。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. WAMology（NVIDIA）：World action model 裡，哪些設計真的重要？</h3>
+<p><a href="https://arxiv.org/abs/2612.29375">arXiv:2612.29375</a>｜cs.RO｜Elie Aljalbout、Moritz Reuss、Alperen Degirmenci、Jenai Xuning Yang、Yashraj Narang、Fabio Ramos（NVIDIA）</p>
+<p><b>問題</b>：WAM（以預訓練影片生成模型為骨幹、同時預測未來影片與動作的 policy）最近一篇接一篇，但每篇同時換了骨幹、資料、架構和評測方式，誰的進步來自哪個設計根本分不出來。作者認為這個領域對「什麼重要」的理解，偏向既有 recipe 剛好做的選擇。</p>
+<p><b>方法</b>：固定一個參考設定：Wan 2.1（1.3B）影片 DiT，從影片預訓練權重出發，不做任何機器人 mid-training，用 flow matching 同時訓練未來影片 latent 和動作 chunk（loss = λ_v·L_video + λ_a·L_action）。之後每次只改一個軸，共訓練超過 200 個 policy、跑了 300 萬次以上的閉環測試。資料有三種且從不混用：LIBERO 和 RoboDojo 的模擬示範，以及真實的 DROID 遙操作資料（零樣本評測於 RoboLab-120、MolmoSpaces 和真實 Franka）。研究的軸包括：三個 world-modeling 元件（影片預訓練、影片 loss、動作是否讀取預測的未來）、五種影片動作耦合架構（如 MoT、Action Image）、是否接上凍結的 VLM（RynnBrain 1.1，2B）、DiT 大小與 VAE 空間壓縮、未來要預測什麼表徵（Wan VAE、DINOv2、V-JEPA 2、point tracks），以及觀測歷史的長度。</p>
+<p><b>結果</b>：幾個最有意思的發現。(1) 拿掉影片 loss 在 LIBERO 上還保有 97% 的成功率，但在 RoboLab-120 只剩 7%（DROID 訓練下從 38% 掉到 3%），所以飽和的 benchmark 會掩蓋差異；在 DROID 上，拿掉影片 loss 的傷害比拿掉影片預訓練還大。(2) 五種耦合架構的成功率平均差距在 2.1 個百分點內，主要差在推論時間（單骨幹 148 ms，MoT 230 ms）。(3) 凍結 VLM 只多 5% 到 6% 訓練 FLOPs，就能提升對未見物體與指令的零樣本泛化，但對見過的指令沒有幫助。(4) VAE 壓縮比骨幹大小更關鍵：同樣預訓練 1.3B，每個 latent 保留 480 個 token 時 RoboLab-120 是 46.5%，120 個 token 只有 32.7%；把 5B 模型拉到 480 token 要 3 倍 FLOPs，卻只有 42.9%。(5) 從頭訓練時，預測 DINOv2 特徵比預測 VAE latent 在 RoboLab-120 上高 13.6 個百分點。(6) 稀疏的三個 latent 歷史讓 RoboDojo 最多提升 9.5、MolmoSpaces 最多提升 14.5 個百分點，每回合空抓重試從 4.4 次降到 2.1 次。整合成 WAMology-1 之後，只用 DROID 訓練就在 RoboLab-120 拿到 49.9%（Cosmos 3-Nano 36.8%、π_0.5 28.0%、DreamZero 25.7%），MolmoSpaces 53.6%，訓練算力比次佳模型少 15 倍。真實 Franka 八個任務平均成功率 80%，DreamZero 71%、Cosmos 3-Nano 62%、π_0.5 46%。</p>
+<p><b>限制與疑問</b>：一次只改一個軸，沒有研究設計之間的交互作用；只做到 Wan 5B、單一資料集、最多 350 小時機器人資料，換成 14B 或多 embodiment mid-training 時結論是否還成立仍未知。真實機器人每個任務只有 20 次試驗，信賴區間很寬。另外，RoboLab 與 MolmoSpaces 都是模擬環境，「真實 DROID 到模擬」的零樣本轉移本身也可能偏好某些設計。</p>
+<p><b>為什麼值得看</b>：這篇等於一份 WAM 的消融聖經，而且有個直接的 CV 訊息：為像素重建設計的 VAE 和 tokenizer 不一定適合控制，語意特徵（DINOv2）在分布偏移下反而更強。作者自己也呼籲重新設計「保留細粒度空間與語意資訊」的機器人視覺表徵。做 3D 或影片生成的人可以想想：如果未來目標換成 3D 特徵場或 Gaussian 表徵，會不會比 2D latent 更適合當 WAM 的預測目標？</p>
+
+<h3>2. FOCUS（Stanford，Dorsa Sadigh、Chelsea Finn）：你的 policy 看不見的，就不要教它</h3>
+<p><a href="https://arxiv.org/abs/2612.29411">arXiv:2612.29411</a>｜cs.RO｜Tian Gao、Zhengxu Yan、Anubha Mahajan、Rohan Tan Bhowmik、Joey Hejna、Dorsa Sadigh、Chelsea Finn（Stanford）</p>
+<p><b>問題</b>：成功的示範也可能是壞資料。插工具時，如果插孔被夾爪擋住或不在畫面裡，往左偏和往右偏的兩段示範在 policy 眼中看起來一樣，卻對應相反的修正動作；遙操作員是靠 policy 拿不到的資訊在做決定。作者把這叫做 observability（policy 的輸入有沒有包含決定動作所需的資訊）。既有的資料篩選方法看的是執行品質、多樣性或對 loss 的影響，沒有把「資訊缺失」和「示範者本身的動作變異」分開。</p>
+<p><b>方法</b>：關鍵想法是引入一個輔助觀測 O_aux，看它能不能在 policy 觀測 O 之外提供關於動作 A 的額外資訊，也就是條件互資訊 I(A; O_aux | O) = H(A|O) − H(A|O, O_aux)。每個 transition 的分數是 −KL(q(A|o, o_aux) ‖ q(A|o))：輔助觀測讓動作分布改變越多，代表 policy 漏看越多，分數越低。實作上訓練兩個密度模型（ResNet-18 影像編碼器加兩層 MLP，輸出動作的 GMM），用 1,024 個 Monte Carlo 樣本估 KL，再對整條軌跡取平均，丟掉分數最低的軌跡。兩個版本：FOCUS-extra 用一個不給 policy 的外部相機；FOCUS-history 用 policy 自己相機 40 個 timestep 前的畫面，不需要額外硬體。之所以在軌跡層級過濾，是因為單一 transition 分數很雜，而且一個看不清楚的狀態往往是前面的行為造成的。</p>
+<p><b>結果</b>：兩個模擬任務（Thread Needle、Insert Fork）和四個真實 DROID Franka 任務（放筆進杯、掛杯子、插工具、插網路線）。在 60% 保留率下，兩個版本在六個任務上留下的「完全可觀測」示範比例都高於隨機和 DemInf；Insert Fork 上 DemInf 甚至優先丟掉看得到插槽的示範。用 LoRA 微調 π_0.5 後，FOCUS-extra 和 FOCUS-history 平均閉環成功率比全資料分別高 17.2 和 23.8 個百分點（平均 20.5），而同樣大小的隨機子集反而比全資料差。60% 保留率時兩者在每個任務都贏 DemInf，模擬任務上也贏 QoQ。</p>
+<p><b>限制與疑問</b>：只有輔助觀測真的看到關鍵線索時才偵測得出來。Hang Cup 的把手和杯子同色、網路線的小插孔外部相機看不清楚時，分數和人工標註的一致性就變差。每個條件只訓練一個 policy、真實任務各 20 次 rollout，統計上偏薄。資料是作者刻意收集、可觀測性有明顯差異的示範，在 DROID 這類大雜燴資料集上效果多大還不知道。</p>
+<p><b>為什麼值得看</b>：這是一個很乾淨的資訊論工具，而且不只能篩資料：同一個分數可以拿來決定「應該加裝哪台相機」，作者也提到可延伸到觸覺與聲音（例如卡榫的「喀」一聲）。對做主動感知或相機擺位的人，它提供了離線評估視角價值的方法；對做 VLA 資料工程的人，它提醒資料品質要以特定 policy 的輸入來定義，同一段示範對不同 policy 可能好也可能壞。</p>
+
+<h3>3. MoM（Niantic Spatial × UCL × Oxford）：用 OpenStreetMap 做無漂移的單目城市建圖</h3>
+<p><a href="https://arxiv.org/abs/2612.28885">arXiv:2612.28885</a>｜cs.CV｜Hengyi Wang、Leonard Bruns、Axel Barroso-Laguna、Alan Savio Paul、Shuai Chen、Tommaso Cavallari、Victor Adrian Prisacariu、Eric Brachmann（Niantic Spatial、UCL、Oxford）</p>
+<p><b>問題</b>：單目 SLAM 沒有 loop closure 就會累積漂移，尺度也不確定；對預建的 3D 地圖做定位很準，但城市級的高精地圖太貴，大部分地方根本沒有。作者用倫敦計程車司機的 The Knowledge 考試開場：司機不需要 3D 城市模型，靠一張 2D 街道圖加上自己的運動感就能定位。OpenStreetMap 這種標準精度（SD）地圖剛好有全球覆蓋。</p>
+<p><b>方法</b>：一個多視角 transformer，凍結 VGGT-Ω 當幾何骨幹，加上可訓練的地圖分支：小型 DINOv3 把每張地圖 tile 編成 token，在選定的 decoder 層和幾何 token 互做 cross-attention（寫回幾何分支的那一路用 zero-init 線性層）。輸出包括重力對齊的 6-DoF 相機、深度、重力方向、log 尺度，以及每幀在地圖上的 3-DoF（位置加 K 個航向 bin）定位機率體積，另有一個輕量神經地圖匹配頭把機率峰銳化到次公尺。訓練資料用 Mapillary 加 CARLA，共 4 萬多個場景、70 萬幀；因為消費級 GPS 有多路徑誤差和系統偏移，作者用神經地圖匹配加 SfM 相對位姿做出 pseudo GT，在有 RTK 的 MPMP 上驗證，誤差可降到次公尺且無系統偏差。地圖 tile 的中心用 OU 過程加相關雜訊，避免把真實位置洩漏給模型。長序列則切成重疊的 submap，做 Sim(2) pose graph，地圖約束用帶 null hypothesis 的 max-mixture，模糊時可以拒絕或改選其他峰值。</p>
+<p><b>結果</b>：Oxford Day and Night 上，白天平均 ATE（Sim(3) 對齊）0.89 m，AMB3R-SLAM 1.90 m、離線 SfM 的 VidMap 1.44 m、LingBot-Map 7.47 m；夜間 1.14 m，三者分別是 2.88、3.59、12.28 m。KITTI 上不用 loop closure 就比用了 loop closure 的 AMB3R-SLAM 好 70%。KITTI 度量深度 AbsRel 8.21，δ_1.03 36.6%，AMB3R 是 14.34 與 13.8%。未對齊的地理定位 2D ATE 在 KITTI 是 10.75 m，模組化基線（AutoCompass 加 VGGT-Ω）是 184.80 m。消融中，用原始 GPS 標籤訓練會讓單幀 R@1m 從 38.4% 掉到 30.1%；拿掉 max-mixture 讓 LaMAria ATE 從 2.07 m 變成 19.51 m。單張 H100 跑 10 到 14 FPS，峰值記憶體 18 GB。</p>
+<p><b>限制與疑問</b>：長段無特徵道路上 2D 地圖約束很弱（作者認為那些地方 GPS 通常可靠）。只消除水平漂移，垂直方向仍要靠 IMU 或 loop closure。系統需要一個初始位置，而且依賴 OSM 的品質；地圖過期或在步行區、室內就不一定適用。</p>
+<p><b>為什麼值得看</b>：和 Skyfall-GS 這類從衛星或地圖先驗出發的城市重建是同一個方向的互補：一個用俯視先驗生成，一個用俯視先驗定位。值得想的延伸：把 MoM 的地理對齊重建當成 3DGS 城市重建的初始化，或把 SD 地圖換成衛星影像或 3D 建築輪廓，看能否同時約束垂直漂移；對無人機 VLN，2D 地圖加度量深度也是一個比 GPS 更穩的定位訊號。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>LatentSurflo（Antoine Guédon、Angjoo Kanazawa 等）：用兩層 flow 生成完整、銳利的 3D 表面</h3>
+<p>從一張或多張未定位影像重建整個場景，包括看不到的部分。先用一個 latent flow 生成整個場景的 latent，一次決定幾何不確定性，再用 point flow 在表面上取任意數量的點，避開確定性 decoder 的模糊和隱式 level set 的封閉假影，最後交給影像條件的生成式 mesher。在 1 到 16 視角的八個室內外 benchmark 上，準確度和銳利度都勝過全域與場景補全方法，完整度也遠勝逐視角 pointmap 模型。<a href="https://arxiv.org/abs/2612.29386">arXiv:2612.29386</a></p>
+
+<h3>Surround（AI at Meta）：從幾張照片生成可控相機的 360° 影片</h3>
+<p>輸入數量不定、無序的一般透視照片，微調預訓練影片擴散模型生成 360° 影片。和近期方法一樣用點雲渲染取代 Plücker ray 當相機條件；作者指出在 360° 下，重建的點會一直留在畫面中持續引導生成，而透視視角一離開輸入範圍就沒有引導了。另外蒸餾成少步自回歸生成器，可串流到每秒 6.8 幀，生成的影片拿去做 3DGS 重建也比透視方法好。<a href="https://arxiv.org/abs/2612.22924">arXiv:2612.22924</a></p>
+
+<h3>AMoMo（Anpei Chen 團隊）：把「未來」當 query，不必真的生成未來畫面</h3>
+<p>從單張 RGB 和語言指令預測接觸點與之後的度量 3D 運動。做法是只跑一次影片 DiT forward，把未來 token 對已觀測 token 的 attention 聚合到影像網格上，和指令條件特徵融合，再用 decoder 加觀測深度輸出每個 waypoint 的 heatmap 與深度，並以相機幾何抬到 3D。七個測試集平均位移誤差從最強基線的 24.7 cm 降到 13.8 cm，每次預測 0.35 秒。<a href="https://arxiv.org/abs/2612.29449">arXiv:2612.29449</a></p>
+
+<h3>PhyState（Stability AI 等）：預測 3D 位置、速度與碰撞，而不是像素</h3>
+<p>從 RGB 預測物理化的 4D 未來：在預訓練視覺編碼器上建一個精簡的 latent 空間並往前 roll，解碼成未來的 3D point track、速度和碰撞。比較五種編碼器後發現「感知好不等於預測好」，用 4D 監督比 RGB 重建更能得到好的 latent。單張 RGB 就能追上以 3D 點為輸入的 PointWorld-L，在真實繩子操作的 MPC 上也勝過影片生成基線。<a href="https://arxiv.org/abs/2612.28870">arXiv:2612.28870</a></p>
+
+<h3>PALM（Oumayma Bounou、Yann LeCun）：世界模型規劃改用 multiple shooting</h3>
+<p>一般用世界模型做梯度規劃是 single shooting，只優化動作，對 learned dynamics 展開時誤差會累積、局部極小很多，也只能順序計算。PALM 把 latent state 也當成優化變數，用 augmented Lagrangian 讓動態一致性在優化中逐步收緊，可以先穿過不可行區域。最長的 Wall 任務成功 82%，其他梯度規劃器最多 31%；CEM 最終成功率仍較高，但 PALM 花的 wall-clock 時間更少，PushT 上大家差不多。<a href="https://arxiv.org/abs/2612.27954">arXiv:2612.27954</a></p>
+
+<h3>Acoustic Video（Ken Goldberg、Justin Kerr 等）：用麥克風陣列「看見」被遮住的接觸</h3>
+<p>很多操作的關鍵接觸是看不到的，但摩擦會發出聲音。作者用低成本麥克風陣列做 beamforming，把聲源隨時間投影到 RGB 影像平面，得到對齊的「聲學影片」，並設計 AV-Attention 與 AV-History 兩種接到 ACT 的方式。五個接觸密集任務中，成功率平均比純視覺和單聲道音訊基線高 21.0%，進度高 16.1%。剛好和上面 FOCUS 提到的「用聲音補足可觀測性」呼應。<a href="https://arxiv.org/abs/2612.28126">arXiv:2612.28126</a></p>
+
+<h3>Flint（Apple）：具身「流體智力」半年內從 25.6% 跳到 98.1%</h3>
+<p>283 個第一人稱沉浸式 3D 物理謎題，agent 沒有任何特權資訊，必須自己從場景佈局推斷目標，再操作機關完成。前沿模型的成功率從 2026 年 5 月底 Claude Opus 4.8 的 25.6%，到 11 月 Gemini 4 Neon 的 98.1%，失敗率降低 39 倍；人類受測者平均 92.9%。這個 benchmark 看起來已經被打穿，論文的分析部分可能比分數本身更有價值。<a href="https://arxiv.org/abs/2612.29393">arXiv:2612.29393</a></p>
+
+<h3>影片生成器能模擬戰術嗎？（Gedas Bertasius 團隊）</h3>
+<p>給籃球或足球轉播的一個決策瞬間，讓 image-to-video 模型生成多種後續發展，由專家篩掉不合理的片段，再用真實比賽訓練的價值模型估算得分機會。九個生成器、200 個場景、6,000 多段影片、約 1.2 萬筆專家標註。多數模型做不出連貫的多人戰術；最強的 Seedance 2.0 仍有 34%（籃球）和 73%（足球）的片段至少有一個錯誤。不過每個場景生 16 段、取最佳無誤片段，期望得分 1.54 分和 0.28 球，高於真實比賽的 1.02 和 0.08。<a href="https://arxiv.org/abs/2612.27842">arXiv:2612.27842</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Google 發表 Gemini Helium：主打速度與成本的「元素週期表」新成員</h3>
+<p>Koray Kavukcuoglu 發文介紹 Gemini Helium，定位是高頻工作流程、平行 subagent 和日常任務。官方說預設 thinking 下就達到 Gemini Hydrogen 的最高智力分數，輸出 token 少 40% 以上；Artificial Analysis Intelligence Index v5.1 在 xhigh 拿到 55（Hydrogen 50），SWE-sweep 從 5.3% 進步到 9.1%（mini-SWE harness），內部測試中未被要求的動作減半以上。價格是每百萬 token 輸入 1.50 美元、輸出 7.50 美元，1M context。範例之一是在 Antigravity 裡設計 CAD、規劃樹莓派接線並訓練 MuJoCo 步行 policy，做出實體的 Chrome 恐龍機器人。HN 留言幾乎全在吐槽命名：大家不知道 Hydrogen、Helium、Neon 怎麼和其他家的模型對照。<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50953587">HN 討論</a></p>
+
+<h3>OpenAI 推出 GPT-Live-1.2：邊聽、邊說、邊看的全雙工影片</h3>
+<p>GPT-Live-1 開始的全雙工語音架構現在延伸到即時影片：模型持續處理語音和相機或螢幕分享的畫面，自己判斷何時開口、何時把複雜推理交給前沿模型。官方舉的例子是組裝家具時即時提示、瑜伽動作走樣時當下提醒、翻譯街牌。它是 Plus 以上付費方案的預設語音模型，API 也開放全雙工影片；官方說 5 個影片 benchmark 中有 4 個勝過或追平其他模型。前天的早報才介紹過 Google 的 Gemini Live Duplex 1，兩家在同一個月推出幾乎同樣的產品。HN 有人指出關鍵不在 harness，而在模型能多快吃進即時影片。<a href="https://openai.com/index/introducing-gpt-live-1-2/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50953208">HN 討論</a></p>
+
+<h3>Anthropic 公開 Rattle：一路驗證到 x86 機器碼的類 Rust 語言</h3>
+<p>Rattle 是 research preview、不維護也不收貢獻。它是相依型別的類 Rust 語言，函式用 requires/ensures 契約標註，契約寫在自家的型別論與證明器 AnTT 中；MIR 有完整形式語意，後端是經過驗證、自舉的 O3 編譯器，目標是除錯建置比 Rust 快 10 倍、增量建置在 100 ms 內。展示包括：已驗證的 zlib，解壓整個檔案比 libdeflate 快約 1.5 倍；從實數物理一路證到浮點與 SIMD 的光線追蹤器；把幾乎整個 Lean Mathlib（23 萬多個定理）翻成 AnTT；在形式化 x86 模型上開機跑 Linux、GCC、Python、Doom。官方的理由是：當 LLM 寫大部分程式碼時，形式驗證是確保正確與安全的關鍵技術。HN 上有人驚嘆「Lean 在模型上跑，檢查一個關於該模型的證明」，也有人好奇 Anthropic 為何有餘力做這種事。<a href="https://github.com/anthropics/rattle">原文</a>｜<a href="https://news.ycombinator.com/item?id=50953345">HN 討論</a></p>
+
+<h3>Neel Nanda 離開 Google DeepMind 可解釋性團隊</h3>
+<p>帶領 DeepMind 可解釋性團隊三年的 Neel Nanda 在 X 上宣布辭職。依 HN 頂樓轉貼的推文內容，他認為這個領域無法及時解決 AI 安全和可解釋性，AI 發展太快，需要放慢 AI 發展並加速安全研究，他接下來要專注於「爭取時間」。HN 有人整理了他的代表作（induction heads、transformer circuits 數學框架），也有人質疑他把模型說得像有意圖的人。原推文無法直接抓取，這裡的內容來自 HN 的轉述。<a href="https://twitter.com/NeelNanda5/status/2134011578966216936">原文</a>｜<a href="https://news.ycombinator.com/item?id=50956920">HN 討論</a></p>
+
+<h3>libjpeg-turbo 的未來：AI 讓 bug 回報暴增 10 倍，維護者撐不住了</h3>
+<p>維護 libjpeg-turbo 17 年的 dcommander 發文說專案前景「非常不確定」。AI 讓 bug 回報速度至少增加 10 倍，誤報變少，但多半是現實應用不會碰到的瑣碎問題；他已關閉公開的 PR 與安全通報管道。過去半年他投入約 300 小時無償工作，一般基金每月只補回約 25 小時。他不用 AI 的理由是授權來源無法查證、AI 程式碼的著作權混亂，以及沒有預算。專案凍結新功能到至少 2028 年，他提出三條路：接受一個有些瑣碎 bug 的凍結函式庫、由受益企業出資，或是他燃燒殆盡後專案被各種 AI 改過的 fork 取代。做相機和影像管線的人應該都間接依賴這個函式庫。<a href="https://github.com/libjpeg-turbo/libjpeg-turbo/discussions/959">原文</a>｜<a href="https://news.ycombinator.com/item?id=50951802">HN 討論</a></p>
+
+<h3>學術會議超載、同儕審查壞掉了，電腦科學家能做什麼？</h3>
+<p>Rohan Padhye 認為根源在於會議同時肩負四種功能：品質把關、回饋指導、資歷認證、分配演講名額。他引用的數字包括：ASE 投稿一年從 587 篇翻倍到 1,181 篇；NeurIPS 分組實驗中，一個委員會接受的論文有 57% 被另一個委員會拒絕；ICSE 2026 有人一期掛名 37 篇。他的提案是把這些功能拆開：每位作者每期限投兩到三篇；方法紮實的研究接近全收，用公開、具名的審查加 AI 預設審查；另設每季一篇的「研究亮點」，用來申請演講與升等評估。文章是 9 月寫的，今天在 HN 上被討論，對被 CVPR 投稿量淹沒的 CV 圈應該很有感。<a href="https://rohan.padhye.org/posts/peer-review-is-broken.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50953837">HN 討論</a></p>
+
+<h3>英國稅務局被駭，850 萬人的資料外洩卻從未被通知</h3>
+<p>英國資料保護機關 ICO 申誡 HMRC：2023 年 3 月就有人通報它的 Oracle WebLogic 伺服器有 2017 年公開的漏洞 CVE-2017-10271，但 HMRC 以「即將搬離機房」為由判定風險可接受，結果搬遷延期，駭客同年入侵並多次竊取 850 萬人的姓名和地址，一直活動到 2023 年 10 月底。HMRC 自己沒有發現，是 2024 年 1 月由國家網路安全中心通知的。它自己的政策要求高風險修補在 30 天內完成，至今仍未通知受害者，官方說法是「客戶不需要聯絡我們」。<a href="https://therecord.media/british-tax-agency-hacked-and-never-told-victims">原文</a>｜<a href="https://news.ycombinator.com/item?id=50955223">HN 討論</a></p>
+
+<h3>Anna's Archive 後續：社群做出 torrent 健康儀表板</h3>
+<p>前天的早報提到 Anna's Archive 宣布終結，今天 HN 首頁出現了社群的後續：ATor 儀表板抓取 Anna's Archive 的 torrent 目錄（以 12 月 10 日為基準），把每個 torrent 依做種數標成 dead、critical（1 到 2 個）、endangered（3 到 5 個）或 healthy，並依你能提供的硬碟空間挑出最危急的 torrent 讓人做種，排序沿用 Anna's Archive 自己的做種公式。另一個專案 Swarmholler 則讓人離線搜尋這些書目與論文目錄。HN 討論集中在保存與法律風險之間的拉扯。<a href="https://project-elyx.github.io/ATor/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50955002">HN 討論</a></p>
+</article>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-20（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-20（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 不發新論文，這期從週五 cs.CV / cs.RO 列表裡挖出前兩期沒談到的好文章。今天的主線是「重用」：把 300 小時遙操作資料拆成可組合的接觸片段、把車上多台相機當成一個剛體來重建 4D 場景、把駕駛模型自己的 feature 當成模擬器的輸出。新聞部分則是 Anthropic 研究限制政策的反彈持續發酵。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Dataset as Policy（Sharpa × NTU）：把遙操作資料集直接當成靈巧手的 policy</h3>
+<p><a href="https://arxiv.org/abs/2612.14378">arXiv 2612.14378</a>｜cs.RO｜Sharpa Robotics、Nanyang Technological University（Jianfei Yang 團隊）</p>
+<p><b>問題</b>：模仿學習讓多指手能做精細操作，但技能和示範時的場景、物體、任務順序綁在一起，換一個瓶子就要重新收資料、重新 fine-tune。另一條路是 code-as-policy agent，它能聽懂新指令，卻得在 22-DoF 手的冗餘接觸空間裡從零摸索，很難寫出精準的手指動作。作者的想法是：讓 agent 寫程式，但手指動作從現成資料集裡「借」。</p>
+<p><b>方法</b>：資料來自公開的 SharpaDex v1.0，共 28,993 段遙操作示範、59 種任務、約 300 小時，用的是同款手但不同的機器人、桌子、燈光與相機。他們以指尖力量越過 1 N 的時刻切段，左右手分開，切出 56,904 個 grasp、99,320 個 manipulation、55,423 個 release 的 contact snippet（接近物體的階段不保留，執行時重新規劃）。每個 snippet 有起始與結束的手部狀態（空手，或握著某類物體），狀態相容就連一條有向邊，形成一張 snippet graph，於是不同示範的片段可以接起來。遇到新指令，coding agent（論文寫明是 Claude Opus 5.5）看場景圖、在圖上為每隻手找路徑，再寫一支 Python 程式：片段之間用碰撞檢查過的 motion planning 接起來，資料裡沒有的動作（例如攪拌）就自己寫。落地時，用頭部雙目相機的點雲擬合簡單幾何形狀決定物體座標系，把手腕軌跡對過去；再用指尖視覺觸覺感測器，以二分搜尋加逐步縮緊每根手指，直到每個指尖都達到最低力量且彼此平衡。失敗時 agent 會拿到原因、力量紀錄與影像，改程式重試；成功的執行會以資料集格式存回 graph。硬體是 Sharpa North：雙 7-DoF 手臂、7-DoF 軀幹、兩隻 22-DoF SharpaWave 手。</p>
+<p><b>結果</b>：三個沒看過的瓶子轉開瓶蓋各 10 次，成功 9、4、9 次（窄瓶口的玻璃瓶最難）；閃爍彩色燈光下 pick-and-place 10/10，π0.5 為 0/10；一個資料集中沒有、由兩個來源任務組合成的八階段加鹽任務 8/10，基線都是 0/10。總計 50 次試驗中 DaP 成功 40 次（80%），不帶 contact snippet、同模型同介面的 coding agent RAX 只有 18%，在同一份資料集上 fine-tune 的 π0.5 是 0%。更有意思的是資料引擎：DaP 自己執行成功的 50 段軌跡（剪掉 agent 思考時的停頓）拿去 fine-tune π0.5，π0.5 成功 9/10，而且做得比 DaP 快。</p>
+<p><b>限制與疑問</b>：每個任務只有 10 次、一台機器人，樣本小；整套系統依賴前沿 coding agent 和資料集涵蓋到的接觸類型，資料裡沒有的手部狀態轉移就接不起來；π0.5 在 59 個任務上 fine-tune 卻全部 0%，部分反映的是換了機器人和環境後的 domain gap，比較並不完全對等。論文沒有獨立的 limitation 章節。</p>
+<p><b>為什麼值得看</b>：這篇把「大型遙操作資料集」從訓練原料變成可檢索、可組合的技能庫，和最近 robot-use agent 的路線（例如同團隊的 GrimoDex）互補。對做 VLA 的人來說，「agent 組合出新任務 → 驗證過的軌跡回饋成示範 → 蒸餾成快的 policy」是一個很實際的 data flywheel；snippet graph 的狀態定義很粗（只看物體類別），換成更細的接觸描述或學出來的相容性，應該還有空間。</p>
+
+<h3>2. RigiTree（ETH Zurich × Ulm，Marc Pollefeys）：車上的相機共用一條軌跡，4D 重建就不必靠 LiDAR</h3>
+<p><a href="https://arxiv.org/abs/2612.27727">arXiv 2612.27727</a>｜cs.CV｜ETH Zurich、University of Ulm、Microsoft Research、TUM / MCML</p>
+<p><b>問題</b>：用 Gaussian 重建動態街景，主流方法（Street Gaussians、OmniRe）多半要外部提供的相機 pose、LiDAR 或 3D bounding box。作者想只用一組已校正的移動相機陣列（rig）的影像就做完，核心觀察是：同一個 rig 上所有相機共用一條車體軌跡。</p>
+<p><b>方法</b>：以 WorldTree 重建器為基底，改了三件事。第一，rig-aware SfM：每個時刻只估一個車體 pose，相機到車體的外參固定；以 COLMAP/GLOMAP 匹配，候選影像對會擴展到所有相機組合（立方體 rig 最多 16 種），再用輸入深度與三角化深度的中位數比例取得公制尺度。第二，運動偵測從 epipolar 測試換成補償自身運動的 scene-flow 測試：先預測一個點若靜止會出現在哪，觀察到的光流偏離超過閾值（附錄用 5 px）就判為移動，因此能抓到沿行車方向移動、落在 epipolar 線上的車。第三，跨相機關聯：把片段升到公制 3D、用速度外插，再以 Hungarian 演算法一對一配對，讓一台車從左相機走到後相機仍是同一條 track。靜態背景用 3D Gaussian，動態物體掛在運動 scaffold 上；深度、point track 與光流分別來自 Metric3D v2、CoTracker、RAFT。另外提出 CARLA 基準 ReplayDrive：5 段各 200 幀、199 個車輛 actor，用重播交通、改走新路徑的方式取得「偏離訓練路徑」的真值。</p>
+<p><b>結果</b>：ReplayDrive 上整個 rig 一起估 pose 的誤差是 2.11 cm / 0.055°，最好的單相機方法 29.72 cm，DROID-SLAM 36.88 cm；Argoverse 2 上則是 5.19 cm 對各相機獨立估的 327.98 cm。相同深度輸入下，ReplayDrive PSNR 21.35，高於使用真值 pose 與 3D box 的 OmniRe（20.83）和 Street Gaussians（20.84），SSIM 0.831 對 0.781；橫移 1.2 m 的新路徑上 PSNR 20.59 對 OmniRe 20.43。Argoverse 2 留出的幀 Valid PSNR 26.77 對 OmniRe 25.62，但留出整台相機時反而略輸（18.51 對 18.77）。移動區域的 IoU 從 epipolar 測試的 25.2% 提升到 82.2%。</p>
+<p><b>限制與疑問</b>：360° 設定只在模擬裡驗證，真實全景相機的接縫與曝光差異沒測；方法是逐場景最佳化，n 台相機的 rig 大約會 n 倍快地撞到序列長度上限；單目深度估計把場景放近約 27%，仍靠每幀中位數縮放修正。新路徑上的領先幅度只有零點幾 dB。</p>
+<p><b>為什麼值得看</b>：這是一個「免費的幾何約束」的好例子，把 pose 誤差降了一個數量級，而且完全不需要標註。做自駕模擬、或想用車隊影像大量建 4D 場景的人，可以把這套 rig 約束接到 feed-forward 重建模型上；ReplayDrive 的「重播交通、換路徑」也是評估 novel-view 外插的實用做法。</p>
+
+<h3>3. JEPA-SIM：不渲染影像，直接預測駕駛模型會看到的 feature</h3>
+<p><a href="https://arxiv.org/abs/2612.27831">arXiv 2612.27831</a>｜cs.CV｜Linqi Yang、Shengyi Chen、Mantang Guo、Xiaozhi Chen（論文頁未列機構）</p>
+<p><b>問題</b>：閉環駕駛模擬需要觀測隨 policy 的動作改變。以 3DGS 等方法渲染相機影像、再丟回駕駛模型編碼，不但每一步都要重算，渲染瑕疵還會改變模型收到的 feature。既然模型真正吃的是 feature，何不直接預測 feature？</p>
+<p><b>方法</b>：沿用 JEPA 的精神，predictor 在凍結 encoder 的 feature 空間裡學習。nuScenes 上用凍結的 UniAD（BEVFormer 架構），OpenScene 上用 NAVSIM 的純相機 Latent TransFuser，自家資料則是輸出 384 通道的 DINOv3 ViT-S/16+，涵蓋七台相機。predictor 是 8 層 frame-causal transformer（寬 384、6 heads、RoPE），輸入 K 幀歷史 feature、實際執行的自車運動（Δx、Δy、Δψ），以及把其他車輛 box 和車道線投影到各相機的 layout（經 zero-init 的卷積 adapter 注入）。損失是標準化 feature 上的 L1，涵蓋 FPN 的 P3 到 P6。關鍵是兩階段訓練：先 teacher forcing，再讓 predictor 在自己預測的歷史上 rollout（horizon 從 2 拉到 4 再到 8），讓它看過累積誤差；目標永遠是真實影像的 feature。</p>
+<p><b>結果</b>：nuScenes 開環規劃一致性（與真實影像下 UniAD 的軌跡比），Δt=0.5 s 時 ADE/FDE 0.165/0.340，OmniRe 0.274/0.575、SplatAD 0.310/0.640、StreetGaussian 0.490/1.059；4 秒時比 OmniRe 低 29.2%/26.5%。每步觀測生成 0.028 秒，SplatAD 0.280、OmniRe 0.379、StreetGaussian 0.499。OpenScene 上 0.5 秒 ADE 0.293，同為 render-free 的 FlowSim AR 0.380、OmniRe 0.614。自家 60 個場景與實車執行軌跡比對的閉環測試，ADE/FDE 0.848/2.545，自家 3DGS 為 0.964/2.945，七項指標贏六項，速度快約 8 倍。消融顯示 rollout 訓練讓 4 秒誤差再降 14%，直接預測融合後的 BEV feature 則會崩到 ADE 2.059。</p>
+<p><b>限制與疑問</b>：作者自己承認，它綁定特定駕駛模型的 encoder 介面，且需要特權的場景 layout；其他車輛照錄好的軌跡走，不會反應；沒有 RGB 可以檢查；「和錄下的實車執行一致」並不等於反事實情境下物理正確。換句話說，它更像某個 policy 專用的高速評估器，而不是通用模擬器。</p>
+<p><b>為什麼值得看</b>：這和最近一系列 latent world model 的辯論（world model 能不能當 policy 評審）正好互補：它把問題縮窄到「在 policy 自己的表徵空間裡保持一致」，速度和一致性都換到了。值得追的方向是：feature 預測器能否搭配可反應的交通模型做 RL fine-tune，以及換一個 encoder 時要重訓多少。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>ContrastFlow（Svetlana Lazebnik、Unnat Jain 等）：VLA 其實知道該看哪裡，只是沒用上</h3>
+<p>作者發現 generalist policy 的 text-to-vision attention 已經對準了與動作相關的區域，但生成的動作仍跟著訓練分布走。ContrastFlow 在測試時把這些被注意的 visual token 遮掉當作負參考，在 flow 積分時放大有無這些 token 的速度差，不需訓練也不需額外模型。它提升了 π0.5 與 Cosmos3 在 LIBERO-PRO 與 RoboLab 120 個任務上的表現，真機上對五個模型都有效，動作計畫的變異約減半。<a href="https://arxiv.org/abs/2612.27445">arXiv 2612.27445</a></p>
+
+<h3>PACE-GRPO（Cordelia Schmid 等，INRIA）：diffusion policy 的 RL 該怎麼探索</h3>
+<p>對 diffusion 型 robot policy 做 RL post-training 時，探索空間橫跨去噪步、action chunk 和整個 episode。作者把探索集中成三件事：只在最終輸出加噪而去噪過程保持確定、同一個 offset 套用到整個 chunk 並延續到下一個、只在 episode 的一小段時間窗裡擾動。在 RoboCasa、LIBERO-Plus、DexSuite 與真機上，對 world action model 和 VLA 都勝過既有方法。<a href="https://arxiv.org/abs/2612.17766">arXiv 2612.17766</a></p>
+
+<h3>A²-JEPA：只看專家示範的世界模型，學到的是「接下來」而不是「後果」</h3>
+<p>作者指出專家的動作幾乎完全由狀態決定，所以用專家資料訓練的 JEPA 世界模型學不到動作的因果效果。解法是收資料時故意擾動專家指令（action excitation），訓練時再用 inverse dynamics 預測實際執行的動作。在七個 Meta-World 任務上，對專家軌跡以外的目標成功率從 23.9% 提升到 71.9%，擾動策略也能套到其他 planner 與世界模型。<a href="https://arxiv.org/abs/2612.28528">arXiv 2612.28528</a></p>
+
+<h3>PianoDream：一個不分曲目的可微世界模型彈鋼琴</h3>
+<p>雙手彈琴的 RL 以往每首曲子各訓練一個 model-free policy、動輒數百萬步。PianoDream 學一個與樂譜無關的手與琴鍵動力學模型，再把樂譜定義的 reward 穿過幾步預測直接微分。在 ETUDE-12 的 12 首曲子上平均 F1 0.785（DroQ 為 0.561），只用 64k 步就到 0.522；單一多曲目 policy 對 10 首沒見過的曲子 zero-shot F1 0.516，DroQ 為 0.270。<a href="https://arxiv.org/abs/2612.28310">arXiv 2612.28310</a></p>
+
+<h3>Pantin（Maks Ovsjanikov 團隊）：只看 3D 幾何能推出多少關節結構</h3>
+<p>不靠 VLM 看渲染圖，Pantin 是一個只在訓練時見過運動的 encoder：用同一物體的兩個姿態做對比學習，一起動的點 feature 相近，關節數越多 feature 離越遠。測試時從單一靜態形狀分群出部件、從預測的 twist field 讀出關節、用 barrier function 給出運動範圍。在三個基準上勝過純幾何方法、與 VLM 引導方法相當，巢狀部件更好，還能直接用在反投影的 Gaussian splat 上。<a href="https://arxiv.org/abs/2612.27679">arXiv 2612.27679</a></p>
+
+<h3>DangerWorld（NVIDIA，Marco Pavone 等）：會生成危險情境的駕駛世界模型</h3>
+<p>駕駛世界模型多用安全片段訓練，即使歷史已顯示危險，仍傾向生成平安的未來。DangerWorld 先用少量真實危險影片調適預訓練模型、從正常歷史生成危險延續，再與安全影片合訓，得到可依安全標籤控制的生成器。以此建立開環安全基準與含恢復軌跡的訓練集，fine-tune 後既有駕駛 policy 的不安全行為減少近 80%。<a href="https://arxiv.org/abs/2612.29367">arXiv 2612.29367</a></p>
+
+<h3>Compositional Inverse Rendering（Ko Nishino 團隊）：每個物體都是一顆有損的光照探針</h3>
+<p>物體的反射率決定它能傳遞哪些頻率的光照，形狀決定反射環境的哪一部分，所以多個物體要合起來看。CIR 讓每個物體在 reflectance map 空間跑自己的 diffusion 軌跡並提出光照估計，再用從輻射成像原理推出的、無參數的 inverse-variance fusion 跨頻率與方向合併。作者也釋出 16 個真實場景、1 到 5 個物體的 COD 資料集；物體越多估得越準，包括訓練時沒見過的數量。<a href="https://arxiv.org/abs/2612.27394">arXiv 2612.27394</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic 研究限制的反彈：從 bio 拒答到「禁止 Claude」授權條款</h3>
+<p>前一期提到 Anthropic 宣布擴大 AI 研究相關的安全措施，週末 HN 首頁同時掛著三則相關討論。一位做血球計算分析的博士後發文說，Opus 5.5 開始拒絕他們分析健康捐贈者的穩態資料，只回「Details: [bio]」，連申請算力做通用 bioinformatics 工具的計畫書也被擋，而他們的實驗室已通過 Life Sciences Verification Program。另一則是 MITNC-1.0 授權（1,266 分）：在 MIT 之上排除 Anthropic 及其爬蟲、訓練與評估管線的一切權利，並依 EU DSM 指令第 4(3) 條保留 text-and-data-mining 權；README 自己也承認這違反 OSI 開源定義，只能算 source-available。<a href="https://news.ycombinator.com/item?id=50968353">bio 拒答討論</a>｜<a href="https://github.com/the-shop/mitnc">MITNC-1.0</a>｜<a href="https://news.ycombinator.com/item?id=50966598">MITNC 討論</a>｜<a href="https://news.ycombinator.com/item?id=50965083">「科學自由」討論</a></p>
+<p>留言兩極：有人說自己做 bio、資安、嵌入式從沒被擋，懷疑是非確定性或措辭問題；也有人回報 TCR 資料庫、粒線體、逆向工程都被誤判，乾脆把執行交給 open-weight 模型。可見的討論中沒有 Anthropic 員工回應。</p>
+
+<h3>1Password 入侵：一場假面試，一路走到 production</h3>
+<p>The Register 報導，1Password 一名開發者在 LinkedIn 被假獵頭以歐洲金融科技公司後端職缺接觸，11 月 14 日在個人電腦上執行了惡意的 coding 測驗。攻擊者經由既有的 SSH 連線進入他未裝齊安全工具的公司 Linux 機器，偷走 GitHub token，17 日開始下載私有 repo，19 日讓自己的程式碼在 production 跑了 24 分鐘：release 流程允許不經 review 直接 tag 部署。外洩的是美國區客戶的姓名、email、帳號 metadata 與部分恢復/邀請信 token，公司表示沒有證據顯示加密 vault 被存取。對策包括淘汰公司 Linux 機器。<a href="https://www.theregister.com/security/2026/12/18/1password-to-ditch-corporate-linux-devices-after-bogus-job-interview-led-to-breach/5317662">原文</a>｜<a href="https://news.ycombinator.com/item?id=50965782">HN 討論</a></p>
+<p>HN 多數人認為「棄用 Linux」是錯的教訓：真正的漏洞是允許入站 SSH 與 tag 即部署的 CI/CD；也有人指出 1Password 旗下的 Kolide 只做 osquery 檢查、無法強制關掉 sshd。</p>
+
+<h3>WingDex：把 BioCLIP-2 蒸餾成能在瀏覽器裡認鳥的 39M 模型</h3>
+<p>一個「先拍再認」的批次鳥類辨識 app 的完整工程紀錄。作者把 307 MB 的 BioCLIP-2 分兩階段蒸餾：先到 LAION ViT-B/16，再到 TinyCLIP-39M，用 264 萬張 iNaturalist 照片（每種最多 500 張、7,555 種），在一張 RTX 3080 上約 30 GPU 小時。在 NABirds 上對全部 11,167 個 eBird 物種 zero-shot top-1 86.8%，略勝參數多約 7.9 倍的 BioCLIP-2（86.3%）；加上依網格與月份統計的位置季節先驗到約 90.3%。int8 量化不掉分，4-bit 就跌破、2/3-bit 直接歸零。<a href="https://johnlian.net/posts/wingdex/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50923654">HN 討論</a></p>
+<p>有趣的 bug：分類器的所有 label 都是鳥，所以狗被認成貓頭鷹，最後在物種矩陣多加一列 bird/not-bird，成本不到 1 KB；另一個 248 px 對 224 px 的前處理不一致藏了好幾週，因為 parity test 用的是同一個錯的 transform，修正後 4.8% 的照片答案改變。</p>
+
+<h3>Ken Shirriff 解讀一張織出晶片的納瓦荷掛毯</h3>
+<p>Diné 織者 Marilou Schultz 的新作把 1967 年第一顆單晶片穩壓器 LM100 的 die 放大約 1,000 倍織成掛毯。Shirriff 拆開同款的 LM300 比對圖案，順便講解電路：12 顆電晶體、6.3 V Zener 參考經分壓到 1.7 V、差動對比較回授、pass transistor 調整輸出；晶片上的顏色來自氧化層的薄膜干涉。文中也回顧 Fairchild 在 Shiprock 的工廠曾雇用 1,200 名納瓦荷員工組裝 IC。<a href="http://www.righto.com/2026/12/navajo-chip-weaving-lm100.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50967977">HN 討論</a></p>
+
+<h3>GitLab.com 支援後量子 SSH 金鑰</h3>
+<p>GitLab 19.7 開始接受 ML-DSA 與 Ed25519 混合的 <b>ssh-mldsa44-ed25519</b> 使用者金鑰；金鑰交換則是 OpenSSH 10.0 起預設的 ML-KEM 與 X25519 混合。要讓金鑰交換、主機金鑰、使用者金鑰三者都是後量子，需要 OpenSSH 10.6 以上；macOS 內建版本太舊，10.5 產生的實驗格式也會被拒。混合設計的好處是新演算法若有漏洞，仍有古典部分撐著。<a href="https://about.gitlab.com/blog/gitlabcom-now-supports-post-quantum-ssh/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50961089">HN 討論</a></p>
+
+<h3>M5 Max 上的 Linux 跑 Cyberpunk 2077 達 70 fps</h3>
+<p>Aurora Silicon 專案公布測試：16 吋 M5 Max（40 核 GPU）在 Linux 上以 Rust 重寫的 GPU driver、自家 Mesa 分支的 Vulkan driver、FEX 轉譯 x86 與 vkd3d-proton，在 2560×1600 High 下跑到 70.65 fps，macOS Metal 原生為 73.13 fps，約 96.6%；起點只有 17.22 fps。開光追的設定約為 macOS 的 93%。作者也提醒多數 Linux 數字只跑了一兩次，效能數字不代表畫面完全一致。<a href="https://weirdware.io/aurora/cyberpunk-performance.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50960211">HN 討論</a></p>
+</article>
+</body>
+</html>

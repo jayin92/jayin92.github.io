@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-26（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-26（週六）</h1>
+<p><b>今日導讀</b>：週末 arXiv 沒有新清單，今天從週五清單裡還沒讀過的論文挑。主題是「把世界寫成明確的 3D 狀態」：VoxWAM 把 world action model 搬到固定座標的 4D 語意 occupancy 上，HOI-World 讓影片擴散模型和 4D 點雲一起生成手物互動，From Parts to Sim 則把 3D 生成一路推到可以直接丟進模擬器的 URDF。新聞方面是聖誕節前後的資安事件：Coinbase、KFC Japan、NixOS 筆電上的後門。另外有 Freenet 1.0 的爭議。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. VoxWAM（澳門大學 × 美團 × Northwestern，Jianbing Shen 等）：在固定的 4D 語意 occupancy 格子上做 world action model</h3>
+<p><a href="https://arxiv.org/abs/2612.40194">arXiv:2612.40194</a>｜cs.RO｜University of Macau、Meituan、Northwestern University</p>
+<p><b>問題</b>：World-Action Model（WAM）先預測候選動作會讓工作空間怎麼變，再決定動作。作者認為現有做法有兩個毛病。一是以 view 為索引的 video / depth 預測器，把大 backbone 花在外觀上，幾何又綁在相機視錐裡。二是 Lagrangian 式的 3D 點軌跡模型，在固定的工作空間座標上沒有定義狀態，所以「物體移走後空出來的空間」和「新露出的被遮擋結構」都沒有監督訊號。</p>
+<p><b>方法</b>：工作空間是一個固定的公制格子，解析度 2 cm，19 個語意通道（背景、機器人、15 類物體）。監督是雙重的：Eulerian 的 occupancy 轉移，加上 Lagrangian 的 3D 位移。感知端把校正過的多視角 RGB 用凍結的 Depth Anything 3 metric depth 抬到 3D，用多尺度 sub-crop 增強小物體，再經 3D U-Net 得到稠密特徵，2D/3D 共享類別 prototype 提供額外監督。world model 部分（VoxWAM-WM）是因果式 3D Occupancy VAE（每軸壓 8 倍）接 4D 時空 DiT，以機器人自己的 occupancy volume 當條件，所以不需要 kinematic retargeting；用 rectified flow 學 latent 殘差，外加位移回歸 loss。Policy 共 0.8B，其中 4D DiT 核心 0.2B，用 pre-RoPE 的 key/value routing 接到依 embodiment 遮罩的 action expert，部署時一次 prefill 就用 flow matching 出動作，不必解碼未來。訓練資料只有約 6,090 條軌跡（RoboTwin 2.0、LIBERO、一組五種 embodiment 的資料），沒有用網路影片 backbone 或大型外部機器人資料。</p>
+<p><b>結果</b>：LIBERO 98.65%；LIBERO-Plus 整體 82.51%（8,276/10,030），其中 Camera Viewpoints 85.62%、Lighting 92.73%；換成作者的 boundary-complete recipe 是 87.34%。RoboTwin 2.0 clean 92.8%、randomized 92.3%。比較對象包含 OpenVLA-OFT、π0、π0.5、X-VLA、Cosmos Policy、LingBot-VA、Fast-WAM 等一長串。語意 IoU 約 93%（post-VAE 93.23%）。單張 RTX 5090 D 上 P50 延遲 184 ms，action expert 本身 29.8 ms。消融：拿掉 prototype specialization，LIBERO-Plus 掉到 79.01%；把感知換成零樣本的凍結 DA3 幾何，掉到 35.46%。</p>
+<p><b>限制與疑問</b>：沒有任何真機實驗，作者把單臂和雙臂真機部署列為 future work。感知只看到部分視角，也沒有遮擋不確定性通道，分不出「確定是空的」和「看不到」。位移 EPE 2.83–5.15 cm，只抓得到物體的大範圍搬運，抓不到手指與物體之間的滑動。離線 4D 評估用的是錄好的未來機器人 volume，不是閉迴路 rollout。五種 embodiment 的測試也只是預訓練看過的形態搭新的場景佈置；其中 Franka 的 ghost 比例高達 33.93%。</p>
+<p><b>為什麼值得看</b>：這是「WAM 不一定要預測像素」的一個乾淨例子：把 world model 的輸出空間換成 metric、帶語意的 occupancy，參數量和資料量都小很多，而且對相機視角擾動比較穩。做 3D 重建的人可以想的方向有兩個：把格子換成 3DGS 或 feed-forward 重建的表示，以及補上 free / unknown 的不確定性通道（這正是作者承認缺的那塊）。</p>
+
+<h3>2. HOI-World（港科大 × 港中文 × 上海交大 × 清華等，Li Yi、Dan Xu）：讓 Wan 2.2 同時生成手物互動影片和 4D 點雲</h3>
+<p><a href="https://arxiv.org/abs/2612.40471">arXiv:2612.40471</a>｜cs.CV｜HKUST、CUHK、SJTU、上海期智研究院、Tsinghua University</p>
+<p><b>問題</b>：預測手和物體的 4D 互動很難。遮擋嚴重，HOI 標註又少，只靠特定任務的資料學不到廣泛的互動先驗。大型影片擴散模型有很好的運動先驗，但它們活在 2D video latent 裡，沒有明確的 3D/4D 幾何。</p>
+<p><b>方法</b>：每一幀表示成 8,192 點、9 通道的標準化點雲：目前的 xyz、第一幀的 canonical xyz，以及標記左手／右手／物體的 RGB 編碼。兩組座標相減就是每點位移，所以每個點都能追回第一幀。點雲 VAE 改自 CraftsMan3D / 3DShape2VecSet 式的 latent-set autoencoder，每幀壓成 1,024 個 64 維 token，解碼時預測 occupancy field 加 canonical 座標和標記，先 64³ 粗格再對活躍格子細化。生成器以 Wan 2.2-5B 為底，影片 VAE、文字編碼器、點雲 VAE 都凍結，只 fine-tune DiT 和投影層。每四幀取一次幾何 latent，投影到 video latent 空間後沿 token 維度和影片 latent 串接，用 flow matching 一起去噪，條件是文字、第一幀 RGB 和第一幀幾何。最後再從點雲反推物體 pose（對應 + point-to-plane ICP + 時間平滑）和 MANO 參數（每點綁定 MANO 三角形的 barycentric 錨點，用 Adam 擬合）。資料是 HOT3D 和 TACO，Qwen2-VL 寫 caption，每段 41 幀。DiT 訓練用 32 張 A100 跑 14 天。</p>
+<p><b>結果</b>：TACO 四個測試集（Test1 見過，Test2–4 分別是沒見過的幾何、組合、類別）。CSIoU 75.10 / 67.85 / 49.30 / 24.15，SyncDiff 是 73.00 / 70.94 / 43.22 / 26.70；穿插體積 IV 4.92 / 3.73 / 4.56 / 4.88 cm³（ground truth 是 4.56 / 3.60 / 4.24 / 3.50）。8 欄中贏 5 欄，SyncDiff 在 Test2、Test4 的 CSIoU 還是比較好。消融很說明問題：拿掉影片分支，Test1 CSIoU 掉到 62.40；拿掉點雲掉到 59.15。100 個 prompt 的人評中，「沒有穿插」通過率 77.1%（DiffH2O 55.7%），影片與幾何一致性 76.4%。</p>
+<p><b>限制與疑問</b>：物體只能是剛體，關節與可變形物體不在範圍內。只有 41 幀，幾何每四幀才一張。沒有物理約束，仍有穿插。作者自己也說和 MACS、DiffH2O、SyncDiff 的比較不公平，因為 HOI-World 多看了第一幀和第一幀幾何，而且基線數字是直接抄 SyncDiff 論文的。</p>
+<p><b>為什麼值得看</b>：「把幾何 latent 當成額外 token 接進預訓練影片 DiT」是一個很便宜的 4D 生成配方，消融也顯示影片先驗確實有幫助。往機器人方向看，下一步自然是把手換成夾爪或機器人手的點雲，當作 WAM 的預測目標。往 3D 方向看，可以把剛體假設換成 per-part 的 canonical 座標，接上第三篇的關節資產生成。</p>
+
+<h3>3. From Parts to Sim（上海 AI Lab × 復旦 × 港大等，Chunhua Shen、Bo Dai、Zhaoyang Lyu）：用一條自回歸序列生成可直接模擬的關節 3D 資產</h3>
+<p><a href="https://arxiv.org/abs/2612.39800">arXiv:2612.39800</a>｜cs.CV｜Fudan、Shanghai AI Laboratory、Tongji、USTC、HKU、SJTU、Zhejiang University 等｜Hugging Face 9 upvotes</p>
+<p><b>問題</b>：大部分生成的 3D 資產是靜態的。可以直接模擬的關節資產還需要零件組織、運動學和物理屬性。現有方法要嘛先生成幾何再事後找關節，要嘛幾何零件和剛體 link 共用同一層結構，結果細節和精簡的物理結構只能二選一。</p>
+<p><b>方法</b>：把資產定義成「零件、剛體 link、零件到 link 的對應、有根的運動學樹、link 與 joint 的物理屬性」，幾何和運動學解耦（link 數 ≤ 零件數）。整個資產序列化成一條自回歸序列：先 layout，再按 link 分組寫幾何（含 CreateLink 記錄），最後寫 CreateJoint。link 依運動學深度優先排序，零件依連接關係排空間順序。架構建在 MegaParts 上：一個 codebook 65,536、前綴長度 2⁴ 到 2¹² 的因果幾何 VQ-VAE，把幾何 token 接進 Qwen3-VL-8B，其餘屬性都用文字寫。joint 的阻尼和剛度是直接預測的，不用模擬器預設值。資料方面，作者做了 Mobility-PhyX：在 Infinite Mobility 上做檢索式零件替換、雙向運動學樹增強，再用 VLM 協助標質量、剛度、阻尼。共訓練約 430K 個 part-aware 資產和 30K 個 sim-ready 資產。</p>
+<p><b>結果</b>：PartNet-Mobility 圖像條件生成：PSNR 12.17、CD 0.02、F-score 0.52、運動學分數 0.88，對比 PhysX-Anything（8.899 / 0.06 / 0.45 / 0.77）和 Articraft（8.565 / 0.08 / 0.33 / 0.86）。物理參數誤差：質量 0.07，PhysX-Anything 是 0.21。結構面：模擬器載入率 100.0、joint 類型準確率 0.92、軸誤差 3.4（Particulate 15.31）。消融：只用固定 joint 組裝，類型準確率掉到 0.22；直接生成 link mesh，PSNR 掉到 3.21；拿掉 part-aware 共訓練，PSNR 5.56。作者也用生成資產的模擬軌跡 fine-tune π0.5，在沒見過的模擬與真實物體上各做 20 次試驗；原版 π0.5 全部失敗，但我讀到的內文沒有列出 fine-tune 後的逐項成功率，只在圖 5。</p>
+<p><b>限制與疑問</b>：外觀相似的零件可能給錯 joint 類型（按鈕可以是按壓式的 prismatic，也可以是旋鈕式的 revolute）。分佈外輸入會整個失敗。預測的阻尼和剛度只是「行為先驗」，不是那個物體的真實量測，非線性摩擦和段落感也沒建模。推論速度主要卡在 HF Transformers 解碼，論文沒給時間數字。</p>
+<p><b>為什麼值得看</b>：「layout → link 分組幾何 → joint」這個序列文法很值得借，尤其是消融顯示 layout-first 對 PSNR 影響很大（8.08 vs. 12.17）。對 real-to-sim 有興趣的話，可以接 Skyfall-GS 或 feed-forward 重建，從真實場景切出物體再補關節，讓它變成機器人能練習的環境。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>World2Code（Wenguan Wang、Weiwei Xu、Chi Zhang 等）：影片模型負責「生」，程式負責「記」</h3>
+<p>影片 world model 難以保持持久、因果一致的狀態；code world model 狀態清楚，但細緻幾何讓複雜動態很貴。World2Code 讓影片模型負責創造世界和事件，從真實、粗略或生成的影片反推出可執行的 world（可編輯的物理屬性、互動規則、agent policy），再用回饋迴路把生成內容逐步變成可控的世界狀態。目前只有定性結果。<a href="https://arxiv.org/abs/2612.41084">arXiv:2612.41084</a></p>
+
+<h3>Spatial Coding First Exam（上海 AI Lab 等）：讓 VLM 把場景寫成公制 3D 程式</h3>
+<p>這個 benchmark 要 VLM 從真實的駕駛、室內、桌面場景，重建出可執行的 3D 程式，並同時評幾何、語意與視覺保真度。作者報告「GPT-6.3 Astra」只看一張未校正 RGB，在六個資料集的 AbsRel 和 δ₁ 宏平均上贏過五個專門的深度模型；Real2Sim2Real 實驗中，在重建場景裡規劃的軌跡能轉到真機。和第三篇是同一群作者。<a href="https://arxiv.org/abs/2612.39846">arXiv:2612.39846</a></p>
+
+<h3>C³Splat：feed-forward 3DGS 的跨視角因果壓縮</h3>
+<p>過去的方法對每個 view 的 latent 獨立做 entropy coding，浪費了視角之間的冗餘。C³Splat 讓每個 view 的 entropy model 以已解碼的 view 和解碼端已有的幾何為條件，用預測深度把參考特徵對齊到目前視角，再依空間可靠度加權。在 8-view DL3DV-Benchmark 上，PSNR BD-rate 相對 CodecSplat 是 -21.26%，而且省下的位元數跟視角重疊度一起增長。<a href="https://arxiv.org/abs/2612.41138">arXiv:2612.41138</a></p>
+
+<h3>MoDo：動態 3DGS 裡的車子其實開得太慢</h3>
+<p>作者發現動態 Gaussian splatting 能把駕駛場景渲染得很逼真，但重建出來的車速遠低於實際。他們用「看 3 秒、預測未來 1.9 秒」來檢驗運動，並用 LiDAR 追蹤加雷達 Doppler 速度初始化每台車，訓練時用 Doppler loss 保持速度。20 個測試場景上，1–2 秒預測誤差約減半；打亂 Doppler 值的對照實驗支持增益確實來自 Doppler。這個評估方式本身就值得拿去檢查自己的 4D 重建。<a href="https://arxiv.org/abs/2612.40339">arXiv:2612.40339</a></p>
+
+<h3>GRAM（Dan Xu 等）：預測視覺目標的 VLA 會走捷徑</h3>
+<p>作者發現靠預測未來視覺目標來引導動作的 VLA，會利用視覺目標條件走捷徑，限制空間泛化，而且加入幾何資訊也解不掉。GRAM 先分離任務相關物體的幾何，建立物體之間的關係，再把關係解碼成動作提案。作者另外做了 RoboCasa-Geom，分別改變橫向位置、深度與高度來測空間泛化，並在 IRON 人形機器人上做了真機測試。<a href="https://arxiv.org/abs/2612.40603">arXiv:2612.40603</a></p>
+
+<h3>SwiftRTC：不重訓就讓 WAM 的 real-time chunking 快 1.7–2.4 倍</h3>
+<p>結合三招：AutoAct 找出和動作無關的 context、frozen-context VJP 讓反向傳播只經過 action query、cross-step overlap 讓下一步影片和目前的動作更新同時跑。在 OpenWAM、Phoenix-MWA、Flex-π、EWAM 上比 CUDA-graph 優化的 RTC 快 1.71–2.40 倍，FP32 決定性測試輸出一致。雙臂 AgileX PiPER 以 30 Hz 從輸送帶抓物，成功率 86.7%，naive async 53.3%、推論時 RTC 只有 13.3%。<a href="https://arxiv.org/abs/2612.39884">arXiv:2612.39884</a></p>
+
+<h3>SteerWBC（Song-Chun Zhu、Siyuan Huang 等）：毫米級的人形全身控制</h3>
+<p>單一 masked Transformer、用 RL 在物理驗證過的 loco-manipulation 資料上訓練，可以追蹤六個關鍵點（骨盆、頭、雙腕、雙踝）中任意八種子集，精度集中在被指定的點，其餘身體負責協調與平衡。在 1,383 段沒見過的動作（9.8 小時）上，手腕誤差約 7 mm，約是 Anchor 1 的 1/3、ScaleBFM 的 1/7。Unitree G1 真機上能重播其他 embodiment 的示範，也能當 visuomotor policy 的執行層。<a href="https://arxiv.org/abs/2612.40660">arXiv:2612.40660</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Freenet 1.0 發佈，也重新點燃改名爭議</h3>
+<p>Ian Clarke 在聖誕節宣布 Freenet 1.0：一個沒有伺服器的去中心化網路，每個節點貢獻頻寬、儲存與運算，一起託管所有 app，越熱門的 app 就有越多 peer 服務它。網路已經跑了大約一年，Atlas 目錄上有超過 180 個 app（如群聊 River、FreeChess），1.0 承諾對已部署的 contract 保持向後相容，但作者也說它仍是實驗性的。<a href="https://freenet.org/about/news/freenet-1-0/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51052051">HN 討論</a></p>
+<p>HN 留言大多在談歷史：這個專案原本叫 Locutus，舊的 Freenet 在 2023 年改名 Hyphanet，有人覺得這是偷換招牌。另一個重點是 FAQ 明說「Freenet 不是匿名系統」，和舊 Freenet 的定位完全不同。</p>
+
+<h3>Coinbase 被利用平台漏洞提走約 8,000 萬美元公司資金</h3>
+<p>Coinbase 證實有人利用交易平台的漏洞，提走了「一小筆 Coinbase 公司現金」；外界報導是幾小時內約 8,000 萬美元，主要是 USDC 和一些 cbBTC，隨後換成約 38,000 ETH 和 1,870 萬 DAI。Coinbase 說沒有人存取系統或帳號，客戶資金不受影響，漏洞已修補，但沒說是哪個功能、存在多久。<a href="https://crypto.news/coinbase-confirms-corporate-funds-theft/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51049880">HN 討論</a></p>
+
+<h3>KFC Japan：外包商的雲端分析服務被入侵，最多 1,745 萬筆 app 會員資料</h3>
+<p>日本 KFC 公告，第三方在 12 月 18 日入侵外包商營運的雲端資料分析服務，取走顧客個資，19 日發現。可能外洩的包括姓名、電話、生日、部分 email，以及 KFC 儲值卡卡號和 PIN；信用卡號不在 KFC 手上，app 也用 email 驗證所以沒存密碼。1,745 萬是調查範圍的上限，不是確定外洩人數；儲值卡部分功能已暫停。<a href="https://japan.kfc.co.jp/news_release/8208">原文</a>｜<a href="https://news.ycombinator.com/item?id=51048325">HN 討論</a></p>
+
+<h3>NixOS 筆電上發現偽裝成 nix 更新服務的後門</h3>
+<p>一位 NixOS 使用者在 ~/.local/share/nix/nix-update 發現一個 12 MB 的 Go 執行檔，加上不屬於 home-manager 的使用者層 systemd service 與 timer。他的 AI 分析認為那是改過的 ligolo-ng 式反向通道，能遠端執行、傳檔和轉發 port；strace 看到它解析 C2 網域、完成 TLS 握手、送出一小段像註冊的資料。感染途徑至今不明，後來他判斷連 fwupd.service 都是偽裝的。原帖的更新寫在 10 月下旬，這兩天才上 HN；它和前一則 anacron 後門沒有已知關聯。<a href="https://discourse.nixos.org/t/found-a-backdoor-on-my-nixos-laptop-disguised-as-a-nix-update-service/80793">原文</a>｜<a href="https://news.ycombinator.com/item?id=51050196">HN 討論</a></p>
+<p>HN 上吵最兇的是 curl | sh，但幾位 NixOS 使用者指出，這類安裝腳本因為非 FHS 結構在 NixOS 上通常根本跑不起來，所以這條路徑不太可能。</p>
+
+<h3>騰訊 Hy4.1 flash：220B 的開放權重 MoE，每 token 啟用 12B</h3>
+<p>總參數 220B（含 64B 的 Engram n-gram embedding），每 token 啟用 12B；41 層 MoE、每層 512 個 routed expert 選 16 個，sparse attention 和 sliding-window attention 以 1:3 交錯，context 1M，支援文字加圖片輸入。官方自評的 base model 分數普遍落後 Hy4 Base（MMLU 88.7 vs. 91.6、SimpleQA 37.5 vs. 57.2），OSWorld 2.1 則是 74.9%，比 Hy4 flash 高 6.8 分。授權是 Tencent Hy License。<a href="https://github.com/Tencent-Hunyuan/Hy4.1-flash">原文</a>｜<a href="https://news.ycombinator.com/item?id=51053113">HN 討論</a></p>
+
+<h3>Inference Cooperative：會員共治的 AI 推論合作社</h3>
+<p>會員依能力付浮動會費，透過合作社共同治理的基礎設施取得 AI 聊天和 API。財務上由非營利組織 Metagov 代管，資金走 Open Collective，下設 Community、Design、Infrastructure &amp; Engineering、Compute 四個工作小組，提案在治理論壇上進行。首頁沒有列出價格、會員數或模型，要看另外的 Pricing 和 Models 頁面。<a href="https://docs.inference.coop/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51050669">HN 討論</a></p>
+
+<h3>Ask HN：Anthropic 會不會用 opt-out 使用者的對話來做 RL 環境？</h3>
+<p>發問者引用隱私政策中「用於改善服務和進行研究（不包括模型訓練）」這句話，懷疑 Anthropic 即使沒有拿 opt-out 使用者的對話來訓練，也可能拿來設計「類似問題」的 RL 環境。留言引了好幾段條款：被安全審查標記或使用者回報的對話，即使 opt-out 也可能用於模型改善；API 被標記的 session 最多保留 2 年。爭論最後落在「training」和「改善服務」到底怎麼定義，沒有結論；也有人提到 Anthropic 員工曾公開否認使用 opt-out 的軌跡。<a href="https://news.ycombinator.com/item?id=51050528">HN 討論</a></p>
+</article>
+</body>
+</html>

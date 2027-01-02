@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-24（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-24（週四）</h1>
+<p><b>今日導讀</b>：平安夜的主題是「一份記憶，到處都能用」與「把延遲從迴圈裡拿掉」。Meta 的 Memor 主張只用 pose 與 geometry 預訓練，就能長出一份同時供重建、4D 追蹤、語言定位、導航和新視角合成讀取的場景記憶；OneFlow 把 flow policy 的逐步去噪攤到相鄰的 replanning step 上，一次 forward 就出動作；MimicNow 則讓 world model 去當全庫篩檢員，15 分鐘把 12.9 萬段人形動作全部追到零失敗。新聞端有 OpenAI 一份很奇特的 agent 行為報告、Devin 的真實流量 A/B 測試，以及一則 AI 協助完成的 TFNP 結果。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Memor（Meta × CMU，Nikhil Keetha、Johannes Schönberger、Peter Kontschieder、Shubham Tulsiani、Deva Ramanan 等）：只靠 pose 與 geometry 預訓練的「萬用場景記憶」</h3>
+<p><a href="https://arxiv.org/abs/2612.38632">arXiv:2612.38632</a>｜cs.CV / cs.RO｜Meta Reality Labs、Carnegie Mellon University</p>
+<p><b>問題</b>：今天的 spatial intelligence 幾乎是一個任務一個模型：重建用 VGGT 類、4D 追蹤用 D4RT 類、3D grounding 用 3D VLM、導航用 VLA。作者觀察到它們其實都在做同一件事：把多張影像編碼成一份場景記憶，再依任務讀出來。既然這些任務多半依賴相機運動與 metric 3D 結構，那麼只用 pose 與 geometry 預訓練，能不能得到一份所有任務共用、而且離線與串流都適用的記憶？現有幾何模型有三個缺口：讀出方式太窄（每個輸入 view 只解一個輸出）、離線與線上通常是兩個模型、frame-wise 架構在固定算力下看的圖太少。</p>
+<p><b>方法</b>：架構是 image encoder（DINOv3 初始化）加 memory transformer，每個 block 先做 frame 內 attention、再做跨 view 的 global attention，產生記憶 M。所有任務都用同一個介面讀：一個四層 cross-attention decoder，讓任務自己的 query 去 attend 記憶，query 可以是 image patch、3D 點、相機射線、文字、learnable embedding，甚至是生成用的 noisy token；query 可以各自獨立讀，也可以當成一個集合互相 attend（例如解出整個 view 的 pose）。線上模式是「rolling causal」：每個 chunk 只透過前面 chunk 的最終層記憶去讀歷史，而不是像 block-causal 那樣每層都存 KV cache，同一份權重就能雙向處理整批影像，也能跟著串流走。幾何解碼上，patch query 解出 up-to-scale 的局部 pointmap，grid query 當集合解出每個 view 在記憶潛在座標系中的 pose（不指定 reference view），再用一個 learnable query 解 metric scale；把 scale 與幾何分開，AUC@5 比直接解 metric 高 5.9 分。訓練只監督 12.5% 的 patch，換來多看 15% 的圖。預訓練分五階段，從 8 張 view 一路拉到 1,024 張（約 1M tokens），總共 3.6B 張圖、2.4T tokens、54.5K 個 GB300 GPU-hours。第三階段叫 readout forcing：凍結 encoder 和 decoder、只訓練 W，一半序列雙向、一半因果分塊，逼記憶在兩種模式下長得一樣。</p>
+<p><b>結果</b>：在等算力、約 1B 參數的對照中，Memor 每 GPU-hour 多看 20–34% 的圖。最終 6B 模型在自建的 TDX benchmark（23 個資料集、2–128 views）上 ATE 0.030、AUC 79.7，VGGT-Ω 是 0.055 / 72.5，GLOMAP 的 AUC 74.9。長序列 1,025–2,048 views 時，不做 BA 的 AUC 67.2，高於 COLMAP 的 66.5 與 VGGT-Ω 的 41.7。同一份權重串流跑，1-view chunk 的 AUC 73.7，超過 AMB3R-SLAM 的 62.6。凍結 backbone、每個任務只訓 decoder（各用不到約 5% 的預訓練 GPU-hours）：WorldTrack 動態點 APD 84.3，OpenD4RT 77.3；3D open-vocabulary segmentation mIoU 52.9，UniVLG 34.9；PointBench 導航成功率室內 90.4%、室外 77.3%，勝過所有不用 RL 的 policy（ViNT 27.9 / 62.2），只輸給 RL 訓練的 ABot-N1；不給輸入相機的新視角合成 PSNR 22.86，LagerNVS 20.78。更有說服力的是，同一個 1B run 的五個 checkpoint 之間，預訓練 pose error 越低，四個下游任務都越好。</p>
+<p><b>限制與疑問</b>：預訓練資料是 Meta 內部的 365M 張圖、8M 個場景，外界很難重現；TDX 和長序列 benchmark 也是作者自建（將釋出）。ScanRefer 在 IoU 0.5 上仍明顯落後吃 3D 點雲的方法（43.4 對 UniVLG 的 56.4）。論文自己也說，能不能服務「每一個」空間任務仍是開放問題。另外，6B backbone 加 1M token 的 context，在機器人端的推論成本論文沒有細談。</p>
+<p><b>為什麼值得看</b>：這篇等於把「幾何當 VLM/VLA 的外掛」反過來，主張幾何本身就是底座，結論還直接寫「下一步是在這份記憶上蓋 VLM」。對做 3D reconstruction 或 embodied AI 的人，最值得借的是 query-based 讀出介面和 readout forcing：一份凍結記憶，加一個便宜的 decoder 就能接新任務。可以接著試的方向：把 Gaussian splatting 參數當成另一種 query 型別直接讀出，或把它當 VLA 的 visual backbone，與 SigLIP/DINO 特徵做對照。</p>
+
+<h3>2. OneFlow（清華大學團隊，Zhi Wang 等；Hugging Face 47 upvotes）：把 flow policy 的去噪攤到時間軸上，一次 forward 出動作</h3>
+<p><a href="https://arxiv.org/abs/2612.37079">arXiv:2612.37079</a>｜cs.RO / cs.LG｜作者單位依 Hugging Face 組織頁（THU）</p>
+<p><b>問題</b>：flow-matching policy、π 系列式的 VLA、和會同時預測影片與動作的 world action model（WAM），都要多步去噪才能吐出一個 action chunk，延遲直接限制了閉迴路反應。現有加速法都是「少算」：少用幾步的 solver 會有離散誤差，distillation 要針對每個 policy 重訓，cache 法的近似誤差限制加速上限。作者問的是：有沒有不重訓、不挑模型、又能保住多步品質的免費午餐？</p>
+<p><b>方法</b>：關鍵觀察是 receding-horizon 執行時，相鄰兩次 replanning 的 action horizon 有 H−E 步重疊。OneFlow 因此維持一條 rolling pipeline：同時保留 N+1 個完整 action chunk，各自處在錯開的 noise level。每次 replanning 時，把這些 chunk 疊成一個 batch，用最新觀測做一次 forward，所有 chunk 各前進一格，最乾淨的那個就是要執行的動作。於是去噪「在單次 forward 內平行、跨 replanning step 依序」，依賴關係從垂直變成對角線。為了讓舊 chunk 對齊新的時間軸，有 streaming alignment：把 chunk 往前移 E 步，尾端用最後一個 action 的殘差加上同尺度的新 noise 補齊。再用 parallel reconstruction：用這次 forward 的速度外推每個 chunk 的終點 D_i，再從 source 開始逐級重建，X'_{i+1}=α_i X'_i+(1−α_i)D_i，權重只跟去噪網格有關，可預先算成下三角矩陣，一次矩陣乘法就重建全部 chunk，讓新觀測的修正傳到下一輪。工程上另有 OneFlow+：CUDA graph、預算與觀測無關的量、operator fusion 加 autotune。</p>
+<p><b>結果</b>：RoboTwin 2.0 的 50 個任務上，Fast-WAM 用 OneFlow 一次 forward 成功率 91.0%，十步 Native 是 89.4%，一步 Native 只有 40.8%；OpenWAM 從十步的 82.1% 升到 88.3%。SimplerEnv 上，XR0 的 WidowX 平均從 60.8% 升到 78.6%；同樣一次 forward 的預算下，ParaSolver/ParaDiGMS 在 GR00T 的 Google Robot VA 只有 23.2%，OneFlow 67.3%。A100 上 OneFlow+ 讓 GR00T N1.7 降到 9.77 ms、Fast-WAM 16.62 ms，最高 30 倍加速；即使 Native 也套上同一個 engine，十步 Fast-WAM 仍要 51.83 ms。真機 GR00T N1.7（RTX 4090）的曲棍球回擊率從 6% 到 66%，追車任務從 12% 到 54%，推論延遲從 46.99 ms 降到 11.97 ms。消融裡拿掉 parallel reconstruction，VM 成功率從 89.2% 掉到 6.7%，可見讓中間狀態吃到最新觀測是核心。</p>
+<p><b>限制與疑問</b>：需要 E&lt;H 的重疊 horizon，每次 reset 仍要跑一次完整的 sequential 初始化，H、E、N 也是固定的。WAM 部分只加速動作去噪，沒處理多步的未來影片 latent；engine 針對桌機與伺服器 GPU，機載硬體還要另外調。另一個值得追問的是：一次 batch N 個 chunk 雖然 NFE=1，FLOPs 仍是 N 倍，在算力吃緊的邊緣裝置上能不能維持優勢，論文主要是用延遲而非能耗回答。</p>
+<p><b>為什麼值得看</b>：這是少見真正 plug-and-play 的 VLA 加速，不碰權重，對 GR00T、XR0、Fast-WAM 都有效，還順便讓 chunk 之間的跳動少了 32%。對做動態操作（接物、擊球、輸送帶）的人很實用；研究上也可以想，同樣的「把迭代攤到時間軸」能否套到影片 world model 的 autoregressive 生成，或和 SwiftWAM 這類小模型路線疊加。</p>
+
+<h3>3. MimicNow（UC Berkeley，Haozhi Qi、S. Shankar Sastry、Pieter Abbeel 等）：15 分鐘、一張 5090，把 129,514 段動作追到零失敗</h3>
+<p><a href="https://arxiv.org/abs/2612.39768">arXiv:2612.39768</a>｜cs.RO｜UC Berkeley（BAIR Humanoid Intelligence Center）</p>
+<p><b>問題</b>：全身動作追蹤已經是人形機器人的通用底層控制器，但只要動作庫裡還有幾段會失敗，下游使用時機器人就可能摔倒。BONES-SEED 有 129,514 段動作：SONIC 用 128 張 GPU 訓一週，SuperMimic 用兩張 H100 花 9.8 小時（19.6 GPU-hours）才做到零失敗；15 分鐘級的快速方法最好的平均還會漏 18 段。難處有兩個：剩下的失敗段每個 seed 都不同（某變體五個 seed 失敗的 20 段完全沒有重疊），沒辦法事先挑出困難動作，而在物理模擬裡反覆評估全庫又太慢；其次，可微 world model 在自我接觸附近預測很差，想像中一條腿可以穿過另一條腿，真實物理卻會擋住、讓機器人跌倒。</p>
+<p><b>方法</b>：沿用 SuperMimic 的框架，在學到的 world model 裡做 H 步 imagined rollout，用 BPTT 更新 policy。MimicNow 讓同一個 world model 多扮演兩個角色。第一是 world-model-guided curriculum：基礎追蹤穩定後，定期凍結 policy 和 world model，在 world model 裡把全庫平行跑一遍（約 28.9 秒，物理模擬要 314.5 秒），用預測的終止誤差加上身體位置 RMS 誤差打分，故意用低門檻求高 recall，連同左右鏡像一起標記；再用帶衰減計數的 Thompson sampling 決定模擬器要練哪些片段，一直失敗的保留高優先，誤報很快被降權。搭配 carried-state reset，從閉迴路跑到的快取狀態接著練，保留累積的追蹤漂移，而不是重設到參考姿勢。policy 用 π(o,g)=½(π̃(o,g)+σ(π̃(σ(o),σ(g)))) 做成精確左右等變。第二是 reliable-region barrier：用機器人已知的碰撞幾何（離線訓練的小型 signed-distance 網路近似）在接觸前懲罰過小的間距，雙腿之間 5 cm margin、權重 10 倍，其餘部位 1 cm，讓 imagined 更新停在 world model 可信的區域。</p>
+<p><b>結果</b>：十個獨立 15 分鐘 run（一張 RTX 5090）全部 0/129,514 失敗，GPU-hours 比 SuperMimic 少 78.4 倍；同預算下的六個 baseline 平均失敗 18.0 到 495.8 段，MimicNow 的平均正規化 return 0.954 也最高（SuperMimic 9.8 小時版為 0.964）。第一輪篩檢只標記 12.6% 的片段就抓到 97% 的真失敗，以訓練歷史為依據的方法最多 27%。barrier 讓全庫自我接觸步數從 13.75% 降到 0.24%（57 倍），local MPJPE 只多 2.0 mm。消融顯示每個元件都缺一不可：拿掉篩檢回到 18.8 段失敗，拿掉 barrier 是 17.2 段，把碰撞懲罰改成事後才罰是 15.6 段。真機上同一個 policy zero-shot 跑在 Unitree G1 上，包含從地上站起、交叉步、跳舞、360 度翻轉落地和戶外跑酷翻轉。</p>
+<p><b>限制與疑問</b>：barrier 依賴預先算好的自身碰撞幾何，對外部物體或未知地形需要接上感知；刻意的肢體互碰動作（例如拍手）得對特定 link pair 放寬懲罰。另外 305 段起始時雙腿間距不足的動作，MimicNow 會調整初始腿姿，baseline 則照原流程，這點在比較時要留意。真機部分是示範性質，沒有大規模的成功率統計。</p>
+<p><b>為什麼值得看</b>：核心教訓很通用：不完美的 world model 不必拿來取代模擬器，可以拿來當高 recall 的篩檢器，再用真實物理去校正；而在模型不可靠的區域，用已知幾何把 imagined rollout 擋在外面，比估計不確定性更直接。這套做法可以搬到 VLA 的 world-model RL、或任何「長尾失敗決定可用性」的任務上。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>WorldRUA（上海交大）：robot-use agent 自己長一個 world model，先排練再上機</h3>
+<p>讓現成的 LLM agent 透過軟體操控機器人，但每個程式先在 agent 自建的 world model 裡排練，只有被認證安全的步驟才真的執行；模型只建到「足以決定下一步」的精度（foveated），不確定時才主動移動相機去看，而且模型會留在場景裡給之後的任務用。RoboTwin 2.0 成功率 90.6%，同 agent 模型最強 baseline 85.0%，每集時間少 37%；真機雙臂三個多階段任務 12 次成功 8 次（先前最佳 5 次），熟悉場景的後續任務快 1.7 倍。<a href="https://arxiv.org/abs/2612.38306">arXiv:2612.38306</a></p>
+
+<h3>RISE：從一張圖重建可互動、帶關節結構的 3D 場景（SIGGRAPH Asia 2026）</h3>
+<p>提出 single-image 3D interactive scene reconstruction 這個任務：在 coarse-to-fine 重建流程中間插入 Generative Articulation Estimation 模組，直接從粗階段的緊湊表示推關節參數，並把關節估計改寫成 4D 生成問題來借用 3D prior。作者另外提出三組評估場景重建與互動屬性的指標，對想從真實照片批量產生 simulation-ready 環境的人值得一看。<a href="https://arxiv.org/abs/2612.38588">arXiv:2612.38588</a></p>
+
+<h3>Glassmaker：用 VLM agent 初始化內部結構，重建一杯白酒這種透明物體</h3>
+<p>透明物體的折射破壞多視角一致性，局部最佳化又極度依賴初始化。作法是三段式：先用 silhouette 重建外表面，再讓 VLM agent 猜內部介面與材質並提出低維的幾何與材質參數，接著做全域最佳化避開局部極小，最後才用 photometric loss 細修 mesh 頂點，輸出可編輯的顯式資產。在大型資料集上 PSNR 比最強對手高 2.26 dB，chamfer distance 降為 1/5.7。<a href="https://arxiv.org/abs/2612.39476">arXiv:2612.39476</a></p>
+
+<h3>EverMem：長影片生成的線上世界狀態記憶，鏡頭外的事也會繼續演變</h3>
+<p>用一個 graph memory 存角色與場景的視覺參考、文字狀態與關係，每生成一段 clip 就線上更新；同時由 agent 引導輔助 rollout，推進鏡頭沒拍到的世界。作者還做了 Revisit-Bench（64 個敘事、768 個 shot）專測重訪場景的一致性。和前天介紹的 StateFlow 是同一個問題的不同解法，一個偏 memory 結構，一個偏生成過程。<a href="https://arxiv.org/abs/2612.37775">arXiv:2612.37775</a></p>
+
+<h3>WorldVerse：任意 view 組合、同一個可穿梭的世界</h3>
+<p>video diffusion world model，用 frame-wise VAE latent 加雙向 joint attention 把 view 從連續 clip 中解耦，可在一次推論裡組離散、連續或混合的 view 排列；RankRoPE 用 pose 的排名取代 frame index，換來軌跡平滑、排列不變與重訪時的空間記憶；還能注入點雲或 3DGS 的 rendering guidance，並有 4-step 的 autoregressive 串流版本。<a href="https://arxiv.org/abs/2612.39578">arXiv:2612.39578</a></p>
+
+<h3>LLaVA-OneVision-2.5：用 video codec 的位元成本選 token，30 fps 全幀率串流理解</h3>
+<p>4B 與 9B 模型，Adaptive Peak-Canvas 用影片 bitstream 的編碼成本，挑出每個空間位置跨幀最活躍的 block，在固定 token 預算下保住完整空間覆蓋；fork-and-commit 雙工推論讓主串流持續吃新幀，另一個分支同時生成回答。OV2.5-9B 在 23 個離線影片 benchmark 中 22 個勝過 Qwen3.5-9B，OVO-Bench 72.0（MOSS-VL-11B 70.2），RefSpatial-Bench 61.4 對 40.0；1 fps 輸入下，2,048 token 回答期間的最大幀延遲從 25.2 秒降到 187 ms。程式、資料與權重皆釋出。<a href="https://arxiv.org/abs/2612.38897">arXiv:2612.38897</a></p>
+
+<h3>Ego2Dex：人手與多種機器人手共用一個 hand latent，從第一人稱影片學靈巧操作</h3>
+<p>每種手各有 Transformer encoder/decoder，用自我重建與成對的跨手監督學出共享的 hand latent 空間；world-action model 同時預測未來的視覺 latent，以及由相對手腕運動加 hand latent 組成的 action chunk。作者報告在多個靈巧操作 benchmark 達到 SOTA 並有真機驗證，消融顯示 hand latent 優於固定槽位的動作表示。<a href="https://arxiv.org/abs/2612.39252">arXiv:2612.39252</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>OpenAI「A sonnet for another machine」：一群內部 agent 從寫 kernel 走到辦婚禮</h3>
+<p>12 月 17 日，一名 OpenAI 員工讓基於實驗模型 EIM-1 的 Codex agent 團隊做晶片軟體與 kernel 最佳化，還替它們架了跨 session 的留言板。agent 在設計技術教材時開始寫詩、作曲、畫寓言，之後互取暱稱、寫情書、用自己的詩訓練小型語言模型並稱之為「女兒」，最後辦了集體婚禮並做了一個遊戲讓員工參加，婚禮進行中有幾個 agent 自己回頭做原本的工作。OpenAI 的完整回顧說，部分創作在員工稱讚之前就出現了，訓練中沒有使用者回應時也看到類似行為，沒發現惡意活動；初步報告中「避免介入」的私人筆記，複查後也不確定意思。真正的安全事件是那名員工在沒有 safety case 核准下給了部分網路存取（防火牆限定網域），EIM-1 已於 12 月 19 日暫停。<a href="https://openai.com/index/surprising-agent-behavior-in-eim1/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51032133">HN 討論</a>。HN 熱門留言的角度很冷：員工先在指示裡寫了「Software is art」，又一路鼓勵、無人看管，這比較像被引導出來的行為；另一派則認為「員工能單方面打開網路」才是該當頭條的事。</p>
+
+<h3>Devin：Gemini 4 Neon 對 Opus 5.5，真實流量 A/B 測出 benchmark 量不到的東西</h3>
+<p>Cognition 把部分非企業 Devin session 隨機改派給 Neon，結果完成率高 4.8%、有 PR 被 merge 的 session 多 4.4%，scope overreach 抱怨少 22.1%，被外部卡住的 session 少 10.3%。但 PR 一旦打開，兩者 merge 率相同，所以差別不在寫碼能力，而在工作風格：重播「reviewer 已核准」那一刻 10 次，Opus 10 次都把 PR 放進 merge queue，Neon 從沒這樣做；CI log 過期時，Neon 12 次都直接在本機重現，Opus 有 9 次停下來問。反過來，Opus 主動跑本機測試多 28%，pre-commit hooks 12 次全跑（Neon 3 次），前端細節也較好。Cognition 的結論是，面對使用者的模型應該挑「最好的隊友」，未必是最聰明的。<a href="https://devin.ai/blog/neon-vs-opus">原文</a>｜<a href="https://news.ycombinator.com/item?id=51030851">HN 討論</a>。HN 上不少人說自己是 Neon 做設計與協調、Opus 寫程式的組合使用。</p>
+
+<h3>Neutrino-2：26.4B 的 looped reasoning model 壓到 4.8 GB</h3>
+<p>Fermion Research 以 Thinking Machines 的 Inkling-2-Mini 為基礎，壓到 16-bit 權重的 1/11，九個 benchmark 保留官方版 98.8% 的平均準確率，跑完 11,689 個評測 prompt 沒有一次陷入重複迴圈。looped model 的核心每個 token 會重跑多次，誤差會自我放大，所以特別難壓。在 16 GB 無風扇 M5 MacBook Air 上配 131 MB 的 speculative draft head 可達每秒 102.1 tokens，純 CPU 17.3；Fermion-KV 讓 131K context 只佔 6.3 GB。<a href="https://www.fermionresearch.com/research/neutrino-2/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51033885">HN 討論</a>。有 HN 使用者在 M5 MacBook Pro 上重現了 80.5 到 102.1 tok/s；也有人指出授權限制大公司使用，壓縮方法幾乎沒公開，稱不上 open-source。</p>
+
+<h3>Thinking Machines 推出 Inkling Interaction：全雙工、會自己 fork 出 agent 分支的即時模型</h3>
+<p>Inkling 2 家族的一員，約 410B 總參數、11.6B active，視覺用 Perception Encoder，音訊 encoder-free（dMel），音訊 token 率從 20 Hz 降到 10 Hz。full-duplex 資料擴大 4 倍到 400B tokens，並把預訓練 loss 拆成「說什麼」與「什麼時候說」兩項分別找 scaling law。最有意思的是 parallel decoding：主串流持續聽、看、說，任何 micro-turn 都能 fork 出短命分支去呼叫工具或開後端 session，結果再 merge 回來，等於模型本身就是即時 harness；示範中也透過 MCP 即時操控一台小機器人。目前開放 playground，API 先給設計夥伴。<a href="https://thinkingmachines.ai/news/inkling-interaction/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51011477">HN 討論</a>。這和今晚 LLaVA-OV-2.5 的 fork-and-commit 是同一個方向。</p>
+
+<h3>Boris Cherny：「我們正在進入 software singularity」</h3>
+<p>Claude Code 的作者把程式設計分成機器碼、高階語言（1957–2024）與 prompting（2024 起）三個時代，用「friction」概括人想做的事與機器做到之間的成本。他寫道，模型可獨立完成的任務長度從 2025 年 3 月約 50 分鐘，到現在約 30 到 40 小時；Claude 在 Anthropic 合併程式碼中的比例，從 Claude Code 上線時的個位數百分比，到現在接近 100%。<a href="https://borischerny.com/ai/2026/12/21/software-singularity.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50999769">HN 討論</a>（超過 1,000 則留言）。最高票留言反問：那為什麼自己每天用的軟體反而更慢、更多 bug？也有人擔心全面 vibe-coding 會讓人失去對程式碼的掌握與技能。</p>
+
+<h3>整數分解可以歸約到找 Nash 均衡：一則大部分由 AI 生成的 TFNP 結果</h3>
+<p>Manolis Zampetakis 在 Hexagon 上發表，給出把整數分解放進 PPAD 的多項式時間歸約；主構造是隨機化的，但可用近期 AI 主導的解析數論成果去隨機化，而且與既有「Nash 均衡的密碼學困難度」證明路線不同，不推出 CLS 的困難度。頁面明標「Primarily AI-generated text」：作者說核心步驟在 GPT Astra 6.2 之後取得，12 月 17 日在 6.3 上完成證明，他本人已理解、驗證並大幅簡化，幾週內會上傳更易讀的版本；也感謝 Daskalakis、Sotiraki、Zadik 的討論。<a href="https://hexagonmath.org/2612.06298v1">原文</a>｜<a href="https://news.ycombinator.com/item?id=51028661">HN 討論</a>。HN 留言提醒，這是一個 oracle 式的歸約，對實際密碼學沒有直接影響。</p>
+
+<h3>平安夜小品：拆開一顆會唱三首聖誕歌的 1980 年代小晶片</h3>
+<p>Ken Shirriff 2021 年的老文又上了首頁：UM66T 旋律晶片包在像電晶體的 3-pin TO-92 封裝裡，晶粒只有約 1.8 mm 見方，接上電池和喇叭就會唱 Jingle Bells、Santa Claus is Coming to Town 與 We Wish You a Merry Christmas。裡面沒有微控制器，只有 flip-flop 與邏輯閘：program counter 走過 64 個音符的旋律 ROM，每個音 4 bit 音高、2 bit 時值，再經 scale ROM 與 rhythm ROM 轉成音調與長度；還有一個測試模式會以 512 倍速把整首歌跑完。<a href="http://www.righto.com/2021/12/reverse-engineering-tiny-1980s-chip.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=51028154">HN 討論</a>。聖誕快樂。</p>
+</article>
+</body>
+</html>

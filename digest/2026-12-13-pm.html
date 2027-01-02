@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-13（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-13（週日）</h1>
+<p><b>今日導讀</b>：週末 arXiv 不更新，今晚把週五清單裡還沒讀到的好東西挖出來。主軸是「把不同層級的東西接起來」：Grog3D 把 feed-forward 重建的點雲接進 3D 生成器，補完整個場景；STARFlow Policy 把 normalizing flow 接上 VLA，讓動作有確切的 likelihood，可以直接做 RL；PhysCoder 讓 coding agent 改的是「重建演算法」，而不是場景參數。新聞面則是 OpenAI 數學結果的後續：ERH 的 Lean 證明通過了 MIT 的獨立檢查。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Grog3D（Meta Reality Labs，Andrea Vedaldi）：讓 3D 生成器「踩在」重建點雲上，補完整個場景</h3>
+<p><a href="https://arxiv.org/abs/2612.16782">arXiv:2612.16782</a>｜cs.CV｜Chinmay Talegaonkar（UCSD，Meta 實習）、Roman Shapovalov、Andrea Vedaldi、Tom Monnier</p>
+<p><b>問題</b>：feed-forward 重建器（VGGT 一類）只還原看得到的表面，多視角融合後還會有破洞和重複的表面；image-to-3D 生成器能腦補看不到的幾何，但大多只處理單一物件、單張影像。作者想要的是：給一張或多張沒有 pose 的照片，輸出一個完整、有材質的整個場景 mesh。</p>
+<p><b>方法</b>：重建端用凍結的 VGGT-Ω（1B 參數）產生帶 confidence 的點；生成端建在 TRELLIS.2 上，三段 voxel DiT（sparse structure、geometry、material），都用 flow matching 訓練。關鍵是 point-to-voxel encoder：每個 voxel 只對「落在自己裡面」的點做 cross-attention（最多 1024 點，用 farthest-point sampling 取），點特徵是 positional encoding、RGB 和 log 壓縮過的 confidence，經 zero-init 層加到 noise tokens 上。這種局部 attention 的成本隨 voxel 數線性成長。多視角時把每張圖的 DINOv3 tokens 串起來，加上 camera embedding。另一個重點是對齊：ground truth 放在參考相機座標系，先用 anisotropic ICP 對齊到重建點，再裁到輸入視錐內，讓模型學的是「補洞」而不是修正重建器的偏差。訓練資料約 12 萬組 image–mesh（SAGE、Infinigen 和內部美術資產），室內 60%、室外 40%。大場景用 512³ 分塊生成，單張 A100 每個場景約 30–60 秒。</p>
+<p><b>結果</b>：Chamfer F1 在 SCRREAM 16 視角 0.896（GenRecon 0.774、VGGT-Ω 0.863）、ScanNet++ 16 視角 0.880（GenRecon 0.849）、Tanks &amp; Temples 16 視角 0.862（Surflo 0.819、GenRecon 0.671）。消融很清楚：原版 TRELLIS.2 在單視角 SCRREAM 只有 0.142，場景微調後 0.639，加多視角 0.683，加點雲條件 0.815。拿掉 GT 對齊會從 0.781 掉到 0.572；global cross-attention 分數一樣但 FLOPs 約 5 倍。他們也拿一個 LLM 寫 Blender 程式當 baseline，分數低得多，每個場景還要 30 分鐘。</p>
+<p><b>限制與疑問</b>：單視角 SCRREAM 上 VolFill 的 F1 比較高（0.725 對 0.697），作者也承認。輸出是一整塊 mesh，不分物件；室外仍有破洞。點雲條件既然這麼強，重建器出錯（反光、透明）時生成器會不會照單全收？</p>
+<p><b>為什麼值得看</b>：「重建給幾何錨點、生成負責補完」是很實用的分工，per-voxel 局部條件的寫法也可以直接搬到 3DGS 或 world model 的 3D memory 上。想做可模擬的場景，下一步自然是拆成物件，也就是作者自己列的限制。</p>
+
+<h3>2. STARFlow Policy（UPenn，Lingjie Liu、Jiatao Gu）：用 normalizing flow 生成機器人動作</h3>
+<p><a href="https://arxiv.org/abs/2612.16334">arXiv:2612.16334</a>｜cs.RO｜UPenn、Australian National University</p>
+<p><b>問題</b>：diffusion / flow matching policy 很強，但動作序列的 likelihood 不好算，做 RL 和「先說計畫再動手」都得繞路。作者主張直接用 autoregressive normalizing flow 建模整段 action chunk 的聯合分佈，同一個模型既能從示範學，也能從 reward 學，還能吃一段可選的語言計畫。</p>
+<p><b>方法</b>：每個時間步的控制量是一個連續 token。幾層淺的、可逆的 TARFlow 式區塊交替時間方向；最深的一層是 autoregressive 模型（專用 encoder 或直接用預訓練 VLM），對每一步的 latent 預測對角 Gaussian。log-likelihood 等於深層 latent 的 log-density 加上淺層的 log-determinant，一次 forward 就能算出。訓練時對動作加一點 Gaussian noise 再最大化 likelihood；取樣後用 Tweedie 修正把雜訊去掉。語言計畫版本讓同一個 VLM 先輸出子任務文字，再輸出動作 latent，loss 是 cross-entropy 加 flow loss。RL 用 GRPO（每個 seed 8 條 rollout）配成功與否的二元 reward，全成功或全失敗的 group 跳過。</p>
+<p><b>結果</b>：LIBERO 98.35%（OpenVLA-OFT 97.1、π0 94.2）；LIBERO-Plus 72.6%（OpenVLA-OFT 69.6、π0 53.6）。RoboTwin 2.0 只用 clean 示範時 Easy 67.2（Diffusion Policy 28.04、DP3 55.24、π0 46.42），但 Hard 只有 8.8，低於 π0 的 16.34。GR-1 桌面 24 個任務平均 54.2，和 VLAct 的 54.0 相當。RL 在 block handover 從 64% 拉到 92%。真機 xArm 以 π0.5 為 backbone 對 π0.5：側躺的杯子 15/20 對 8/20、掛杯子 12/20 對 6/20，藍色方塊則 17/20 對 18/20。在模擬 Unitree G1 的三點追蹤中，512 段動作只摔 2 次，MLP baseline 摔 195 次。延遲：LIBERO 一個 10 步 chunk 74 ms（RTX 4080 SUPER）；G1 蒸餾後約 7 ms。消融裡拿掉 Tweedie 去噪掉到 96.45%。</p>
+<p><b>限制與疑問</b>：語言計畫的提升（Easy +4.8、Hard +2.0）作者自己做了 sign test，結論是不顯著。各表的 baseline 照原論文的協定，設定不完全一致，而且沒有同設定下的 flow matching 對照組，這是最想看的比較。真機每個條件只有 20 次。</p>
+<p><b>為什麼值得看</b>：精確的 likelihood 讓 policy 的 RL 微調變得很直接（ratio 就是 likelihood 比），也能拿來做 OOD 偵測或 failure detection。如果你在做 VLA + RL，這是 diffusion head 之外一個值得認真比較的選項。</p>
+
+<h3>3. PhysCoder（Bristol × Oxford，Philip Torr）：agent 改的是演算法，不是參數</h3>
+<p><a href="https://arxiv.org/abs/2612.16566">arXiv:2612.16566</a>｜cs.CV｜University of Bristol、University of Oxford</p>
+<p><b>問題</b>：從單眼影片建出可以模擬的場景很難：幾何、運動、相機和物理參數彼此牽動，質量和摩擦看不到，場景又多樣。手刻的 pipeline 數值準但不泛化；讓 agent 直接猜場景參數，彈性夠但數字不準。</p>
+<p><b>方法</b>：前端用 SAM 3 分割追蹤、SAM 3D 生成候選 mesh、VGGT-Omega 估深度和相機。重建演算法寫成一張 DAG，每個節點從可編輯的函式庫挑方法：靜態表面、物件尺度與 pose（pixel loss 上的 CMA-ES）、可微分渲染聯合微調、碰撞幾何、重力方向與公制尺度、以及用 CMA-ES 做 single shooting 估初始狀態和材質，模擬器是 MuJoCo。coding agent 只多兩個動作：Edit 和 Run（只重算改過的節點）。回饋是逐物件、逐幀把模擬渲染和前端特徵比對（mask IoU、深度誤差、互相穿透、離地高度），而不是叫 VLM 去看圖找錯。每次 session 從手刻的 A0 開始，跑 30 分鐘，取分數最高的版本。</p>
+<p><b>結果</b>：100 段合成剛體影片（CLEVRER 33、Physion++ 33、PhysInOne 34），中位數：位置誤差 0.99（A0 1.72，只看影片的 agent 2.60）、Chamfer 0.56（1.13 / 1.94）、mask IoU 0.62（0.44 / 0.22）、碰撞 F1 0.67（兩者都是 0.50）。位置誤差在 74/100 段影片上贏 A0，但也有 22 段比 A0 差。消融：拿掉方法庫，位置誤差變 3.11、碰撞 F1 掉到 0；拿掉回饋或記憶，準度差不多，但達標時間從 8.9 分鐘變成約 19 分鐘。</p>
+<p><b>限制與疑問</b>：只有合成剛體場景，沒有真實影片、關節或可變形物體。分數衡量的是「看起來對」，作者算出分數提升和 3D 改善的 Spearman ρ 約 −0.56 到 −0.62，只是中度相關。精度上限也被前端模型卡住。</p>
+<p><b>為什麼值得看</b>：real-to-sim 是機器人資料擴增的關鍵瓶頸。「搜尋演算法而非參數」加上數值回饋，比讓 VLM 當評審可靠得多，這套思路也能用在 3DGS 場景整理或標定流程上。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>PersistentMem：給長時間 video world model 的持續 3D 記憶</b>（<a href="https://arxiv.org/abs/2612.16990">2612.16990</a>）。維護一份用幾何對齊的 RGB-D 記憶，建出 3D 幾何來條件化之後的生成，並提出把記憶整合進長時間生成的訓練策略。作者說在長 rollout、回到舊場景時，空間一致性比現有方法穩定。摘要沒給數字，可以和上週的 Dwell3R、Object Anchor 對照著看。</li>
+<li><b>Unlocking 3D in Video DiTs：用 SfM 監督 camera adapter</b>（Mete Ozay 等，CVPR 2026 OpenSUN3D workshop，<a href="https://arxiv.org/abs/2612.16999">2612.16999</a>）。在凍結的 1.3B video DiT 上加平行的 camera attention adapter（只多 2.7% 參數），並用通過 epipolar 檢查的 SIFT 對應點，以 InfoNCE 監督 query-key。一次生成最多 20 個一致的新視角，SeVA 三個 split 中兩個第一，最高 28.1 dB，生成結果可以直接拿去訓練 3DGS。</li>
+<li><b>CoAct（TUM，Angela Dai）：agent 規劃接觸點，再合成人與場景互動</b>（<a href="https://arxiv.org/abs/2612.17010">2612.17010</a>）。agent 依動作語意和場景提出「哪個身體部位何時接觸哪裡」的 3D 接觸計畫，用 video model prior 修正，再據此優化人體動作。使用者研究中，pairwise 偏好超過 94%。</li>
+<li><b>FreeMotion：motion representation 真的抓到運動嗎？</b>（<a href="https://arxiv.org/abs/2612.16199">2612.16199</a>）。不用學出來的 motion encoder，改用無參數的 Spatial Semantic Pointers：扣掉相機造成的 flow、在身體區域內正規化座標，再用 circular convolution 綁定位置和位移，經 LoRA 餵給凍結的 Wan2.2-5B。DAVIS-30 軌跡誤差比 DisMo 少 45.1%。</li>
+<li><b>人類示範和 RL 資料，action chunking 效果不同</b>（<a href="https://arxiv.org/abs/2612.15903">2612.15903</a>）。用人類示範訓練的 policy 適合中等 chunk，用 RL 產生的資料訓練則 chunk 越大越差，Diffusion Policy、ACT 都一樣。作者認為關鍵是 activity sparsity：人類資料裡很多動作維度長時間是 0，open-loop 誤差累積得少。用 RL 資料蒸餾 VLA 的人值得一讀。</li>
+<li><b>OnCue：不重訓就把 humanoid 全身 policy 拿來做精細操作</b>（<a href="https://arxiv.org/abs/2612.16075">2612.16075</a>）。直接覆寫手臂關節會破壞 base policy 依賴的編碼器回饋。OnCue 用因果的 joint-response 模型預測指令造成的關節運動，從量測值中扣掉，IMU 不動。真機打撞球長距離切球 24 次進 18 次。</li>
+<li><b>RayCal（CMU，Sebastian Scherer）：從野外影片標定任何相機</b>（<a href="https://arxiv.org/abs/2612.16551">2612.16551</a>）。不用參數化鏡頭模型，而是連續的 pixel-to-ray 映射，和 pose、3D landmark 聯合優化；Progressive Retracking 把影片重新取樣成較不扭曲的針孔視圖來改善追蹤。在 fisheye、全景、反射折射相機上，平均角度誤差最低 0.02°。</li>
+<li><b>StruC（HF 40 票）：用 contour latent flow 生成結構化 SVG</b>（<a href="https://arxiv.org/abs/2612.15910">2612.15910</a>）。把 SVG 表示成有順序的圖層 contour occupancy 加局部 contour 片段，用 structured latent flow 生成，再解碼成可編輯的開放筆劃、封閉形狀和複合填色。在 SVG-Stack 上結構還原和可編輯性勝過 baseline，摘要沒給數字。</li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>後續：OpenAI 的「擴展黎曼猜想」Lean 證明通過 MIT 的獨立檢查</b>。早報提過 OpenAI 公開 abc 猜想等數學結果；今天 MIT 的 Andrew Sutherland 公開了一份驗證報告：ERH（Dedekind zeta）與 Hecke/Artin L-function 兩個挑戰的解答共 1,081 個模組、約 20 萬行 Lean，kernel replay、axiom 檢查、comparator 全部通過，檢查是用 Claude Code 跑的。報告也特別說明，Lean 敘述是否忠於論文的數學主張「不在這些檢查範圍內」。<a href="https://math.mit.edu/~drew/erh/">驗證頁</a>｜<a href="https://news.ycombinator.com/item?id=50870672">HN 討論</a>。留言的焦點也在這裡：有人說只要審短短的定理敘述就好，也有人擔心幾十萬行的機器證明會侵蝕數學上的「理解」。</li>
+<li><b>Casey Handmer：花不到 100 美元，在阿茲海默研究找到重複使用的圖</b>。他挑出引用數最高的 200 個阿茲海默研究團隊，下載約 2.8 萬篇 PMC 論文、8.6 萬張圖，用一張 GPU 做抗裁切、旋轉、鏡像、反相的區域比對，得到 1,306 組候選，再逐一人工核對。結果 17 個團隊有重複用圖，其中 6 個會影響論文主張。他強調不推論動機，已有作者回應並要求撤稿兩篇。<a href="https://science.caseyhandmer.com/alzheimers/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50870018">HN 討論</a>。留言主張期刊應對每篇投稿都跑這種檢查，而且撤稿不該刪掉圖檔，否則日後就抓不到重複使用。</li>
+<li><b>Safe C / Safe C++：編譯期檢查的記憶體安全子集</b>。建在 Clang 上，只接受能證明安全的 C/C++ 子集：禁止裸 new/delete、指標運算、不檢查的轉型，檢查 lifetime 和 move；C 版本用 _Owned、__counted_by 等巨集標註，所以仍能用任何編譯器建置。目前是 alpha，自稱擋下 21/21 個真實 CVE、規則在 Lean 證明過。<a href="https://safe-c-project.github.io/">專案頁</a>｜<a href="https://news.ycombinator.com/item?id=50873078">HN 討論</a>。留言有不少懷疑：網站和 commit 看起來大量由 AI 寫成，Lean 證明的是規則的抽象敘述而不是編譯器本身，而且 unsafe 區塊和沒標註的第三方 header 都在保證之外。</li>
+<li><b>Home Assistant 2026.12.2 緊急更新：orjson 的重大漏洞</b>。Trail of Bits 揭露 Python JSON 函式庫 orjson 的漏洞：序列化不受信任的資料可能導致任意程式碼執行，解析不受信任的 JSON 時則可能被竄改讀到的內容。Nabu Casa 已預防性關閉 2026.12.1 以前版本的遠端存取；修正版改用 Trail of Bits 的分支 meteorjson，目前沒有被利用的證據。家裡有 HA、ESPHome 或 Music Assistant 的人記得更新。<a href="https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/">公告</a>｜<a href="https://news.ycombinator.com/item?id=50867211">HN 討論</a></li>
+<li><b>用電磁故障注入讀出 Bosch 智慧家庭控制器的韌體</b>。目標是 Bosch 電動捲簾控制器裡的 EFM32 Gecko，debug 介面被 flash lock bits 鎖住，正常解鎖會清掉韌體。作者改裝一台 EMC 測試用脈衝產生器讓它能外部觸發，在開機讀 lock bits 的那一刻打一發電磁脈衝，成功讓 SWD 保持開啟並完整讀出 flash。這個弱點 2021 年就有人揭露過。<a href="https://github.com/vegantransistor/BoschSmartHome/blob/main/P2/README.md">原文</a>｜<a href="https://news.ycombinator.com/item?id=50872883">HN 討論</a></li>
+<li><b>石墨烯超導電晶體的 150 mm 晶圓良率 99.86%</b>。S-Transistors 的石墨烯 Josephson FET 用 CMOS 相容製程，2,178 顆裡 2,175 顆通過測試，目標是放進稀釋冷凍機做低功耗切換與多工，減少限制量子位元規模的同軸線。注意這是室溫探針測試，不是 mK 溫度下的超導特性。<a href="https://quantumcomputingreport.com/s-transistors-reports-99-86-pilot-line-wafer-yield-for-graphene-based-superconducting-transistors/">報導</a>｜<a href="https://news.ycombinator.com/item?id=50871717">HN 討論</a></li>
+<li><b>週日長文：外交官怎麼看世界</b>。做了約十年美國外交官的 Abi Olvera 說，國安體系最好的時候是一台「分散式事實查核機器」：目標是建立一個正確、即使無聊的世界模型。例如在官方統計稀少的埃及，她用電熱水壺和足球的進口量當貧窮的代理指標；電報假設讀者只看第一段和最後一段。她也談到 2002 年伊拉克 WMD 評估的群體迷思。對做研究的人來說，「為只讀摘要的人寫作」和「找代理指標」都很受用。<a href="https://asteriskmag.com/issues/15/how-diplomats-see-the-world">原文</a>｜<a href="https://news.ycombinator.com/item?id=50861500">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

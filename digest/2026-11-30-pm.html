@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-11-30（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-11-30（週一）</h1>
+<p><b>今日導讀</b>：感恩節後第一份完整的 arXiv 列表，cs.CV 342 篇、cs.RO 143 篇，world-action model 幾乎占滿了 robotics 版面。今晚的共同主題是「benchmark 分數看不出來的東西」：EponaX 兩個設定的 NAVSIM 分數差不到 0.5，上車卻差了 60 多次接管；LongWM-Bench 發現畫面穩定的 world model，轉回頭時可能整個場景都換了；Jojo4D 則提醒大家，feed-forward 重建看起來對，不代表幾何上一致，bundle adjustment 還沒過時。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. EponaX：world-action model 上車的配方，以及「NAVSIM 看不出來的差距」</h3>
+<p><a href="https://arxiv.org/abs/2611.35081">arXiv:2611.35081</a>｜cs.CV｜Horizon Robotics World Model Team（HF Daily Papers 今日最高票，93 票）</p>
+<p><b>問題</b>：world-action model 用「預測未來」來學表徵，再拿去規劃軌跡，但要放上真車，必須在車載算力內同時處理多相機、長時間的動態，以及路線導航；而且 planner 應該隨著軌跡假設的變化，去讀取不同的證據，而不是只看一次最後一層特徵。</p>
+<p><b>方法</b>：輸入是三個歷史時刻的六路相機加結構化導航。前視用凍結的 DINO-Tok 編碼並保留細節（2048 個 token，2×2 shuffle 成 512 個）；五路環視由 MVTok 壓縮 16 倍到 640 個 token，語意和外觀細節分兩個分支，加上相機內外參與 ray embedding 做 cross-view attention。導航（waypoint、路段的轉向與車道屬性、速限）編成 9 個 token，事先用凍結的 Qwen3-VL 2B 讓它「說出」導航文字並重建各欄位來對齊。骨幹是 Qwen3-VL 2B 的 language transformer（28 層），訓練時接 RGB、depth（Depth Anything 3 當老師）、semantics（SAM3 當老師）三個預測頭，隨機抽 1 到 20 秒後的未來做監督；部署時這些頭全部拿掉。軌跡端用凍結的 WALT trajectory autoencoder 把 waypoint 壓成 latent，TrajDiT 以 flow matching 生成，每個 block 對應骨幹的一層；新提出的 TrajLoop 讓每個 block 的條件在 5 個 Euler step 之間隨軌跡一起更新，訓練時整個展開反傳。約 35K 小時駕駛資料、1,024 張 H20 預訓練，總參數 3.1B、部署 2.4B。</p>
+<p><b>結果</b>：NAVSIM v1 navtest 監督式 91.9 PDMS，Flow-GRPO 後 92.5（EponaV2 RL 版 90.4、PhysWAM 91.4）；v2 navtest 91.8 EPDMS；最難的 navhard 兩階段 48.3，比 PhysWAM 的 38.1 高 10.2。zero-shot 到 nuScenes 平均 L2 0.85 m、碰撞率 0.05%，到 Bench2Drive 1.18 m / 1.33%。上海四條約 20 km 的環線各跑三圈、共約 240 km，雙 RTX 5090 維持 10 Hz，總共 64 次接管，約八成是紅綠燈與導航車道選擇，安全相關的 12 次，約每百公里 5 次。</p>
+<p><b>限制與疑問</b>：這篇最有價值的反而是 ablation。把骨幹 28 層全部接給 planner，對比只接最後一層，NAVSIM PDMS 只是 90.3 對 90.2，但在 R1 一圈裡，接管次數是 9 對 76，煞車避讓成功率 76.3% 對 0%。把當下自車速度當輸入，PDMS 反而高 0.5，上車卻是 63 對 8 次接管，因為模型學會「繼續做剛剛在做的事」。預測視窗從固定 1 秒拉到 1 到 20 秒，紅綠燈遵守率從 76.2% 到 95.2%。這些都只是單圈、交通狀況不固定的比較，作者自己也說樣本有限；R1 那條路線每百公里 10.3 次接管，比其他三條高很多，原因沒有細談。</p>
+<p><b>為什麼值得看</b>：對做 VLA 或 robot world model 的人，「offline 指標幾乎一樣、閉迴路差一個數量級」是很有用的提醒，尤其是 ego-state 捷徑這件事，在操作任務裡一樣常見（把 proprioception 餵進去，policy 就偷懶）。TrajLoop「每層一個 planner block、條件隨去噪更新」的設計，也可以直接搬到 VLA 的 action expert，跟 π 系列只讀最後幾層的做法比一比。</p>
+
+<h3>2. Jojo4D：兩台沒校正的相機拍動態場景，bundle adjustment 還是最準的</h3>
+<p><a href="https://arxiv.org/abs/2611.37946">arXiv:2611.37946</a>｜cs.CV｜ETH Zürich（Siyu Tang 組，Sergey Prokudin、Frano Rajič 等）</p>
+<p><b>問題</b>：一台固定相機加一台裝在手臂上的相機拍機器人操作，或兩台手持相機拍人，要從同步但沒校正的影片還原相機內參、位姿，以及每一刻的 dense 幾何。feed-forward 模型（VGGT 家族、π4、ARROW）給的結果「看起來對」，但跨視角、跨時間不一致；既有的優化法（Sun et al.）又被 monocular depth prior 拉偏。</p>
+<p><b>方法</b>：先用 ARROW 對每支影片分段（30 幀、重疊 15 幀）預測相機軌跡，再對每個時刻把所有相機一起跑一次，用兩組預測估出每支影片一個 similarity transform，把軌跡對齊到同一座標系。接著用 RoMa v2 建 correspondence graph：同一時刻所有相機兩兩配對、相鄰幀配對、每五幀一個 keyframe 再用倍增間距做長距離配對，使邊數隨時間線性成長。軌跡分兩種：同時刻的 track 同時約束靜態與移動的點（因為是同一瞬間）；跨時間的 track 把同一支影片串起來，至少橫跨 4 幀。Bundle adjustment 同時優化內參、位姿和每條 track 一個自由的 3D 點，Cauchy loss 尺度只有 0.05 pixel，不需要動態物體 mask；內參用一個 robust prior 軟性綁在共享錨點上。相機固定後，對每個像素沿著視線做 depth voting 三角化出 anchor，最後把 ARROW 的 dense 預測依附近 anchor 的深度比例做局部修正，填補沒有可靠匹配的區域。</p>
+<p><b>結果</b>：作者整合 Hi4D、Perpetua、Syn4D、CHARGE、MultiCamRobolab、MV-Kubric、DexYCB 七個資料集，共 373 個 2 到 10 台相機的片段。相機估計平均旋轉誤差從最佳 baseline 的 0.66° 降到 0.36°、平移方向 1.2° 降到 0.54°；在 Hi4D、Syn4D 這類合成資料上，誤差常常只有 0.01° 到 0.1° 量級。Dense 重建平均 F1@2cm 從 π4 的 65.9% 升到 80.9%，F1@5cm 從 84.7% 到 91.5%。Ablation 顯示兩種 track 缺一不可：只用其中一種，誤差至少變成 4.7 倍；把 RoMa v2 換成 v1，旋轉誤差從 0.12° 變 0.54°。</p>
+<p><b>限制與疑問</b>：假設影片已同步，不估時間偏移；完全離線，8 台相機、150 幀要 77 分鐘（單張 GH200），其中跨相機匹配就占 21 分鐘。局部深度修正是逐幀做的，補出來的區域可能閃爍。在真實的 MultiCamRobolab 和 DexYCB 上優勢縮小，DexYCB 的旋轉甚至輸 π4，作者認為是 GT 本身精度有限。另外 ARROW 在 Syn4D 上訓練過，那部分比較不算公平。</p>
+<p><b>為什麼值得看</b>：這是「feed-forward 初始化 + 古典 BA 精修」路線在動態多相機場景的完整版本，而且整套流程模組化，matcher 或 backbone 進步就能直接受益。對機器人資料收集特別實用：腕部相機加第三人稱相機正是這個設定，可以拿來產生高品質的 4D 監督訊號，或當作 world model 的幾何 GT。這個 benchmark 也值得留意，之後的 4D 重建論文大概會用它來比。</p>
+
+<h3>3. LongWM-Bench：互動式 world model 跑三分鐘之後，世界還是同一個嗎？</h3>
+<p><a href="https://arxiv.org/abs/2611.36088">arXiv:2611.36088</a>｜cs.CV｜南京大學（NJU-LINK Lab，通訊作者 Jiaheng Liu）（HF 54 票）</p>
+<p><b>問題</b>：互動式 world model 已經能讓使用者即時走動、轉頭，但既有 benchmark（WorldScore、WBench、WorldRoamBench 等）大多只測到 60 秒以內。真正的問題是：在長時間、複合操作之下，模型還聽不聽話？離開視野很久的地方，回頭時還是原來的樣子嗎？正在發生的過程（水流、融化）會不會停住？</p>
+<p><b>方法</b>：300 個任務，目標長度 60 到 180 秒，一半測複雜控制（38.2% 的動作片段是同時按多個鍵、方向反轉、頻繁切換），一半測 revisit（六種軌跡：原地轉、短程往返、放射狀出遊、閉環、交錯造訪多個點），60% 第一人稱、40% 第三人稱，平均每例 40.8 個互動回合。評估分五個維度、12 個指標：MUSIQ 畫質、光流動態程度、TransNetV2 偵測跳切、DINOv2/CLIP 的主體與背景一致性；revisit 用 DINOv2 比對「和第一次看到」（GMS）與「和上一次回訪」（LMS）；物理因果、內容因果、演化一致性由 Gemini 3.1 Pro 依每個場景的 checklist 打分（1,405 個人工審過的檢查項）；控制則用 ViPE 還原相機軌跡，檢查平移和旋轉方向是否正確。</p>
+<p><b>結果</b>：12 個模型（HappyOyster、Genie 3、Cosmos 3、Lyra 2.0、Matrix-Game 2.0/3.0、LingBot-World-v2 等）畫質都擠在 60 到 70 分，差異在別處。Lyra 2.0 和 Matrix-Game 2.0 的主體一致性都約 79.4，但 GMS 分別是 79.81 和 24.78。Cosmos 3 回訪記憶 79.27，旋轉控制卻只有 23.64；Matrix-Game 3.0 正好相反（39.41 對 95.55），且三項物理因果檢查都低於 10。演化一致性是普遍弱點：8 個模型低於 20，最高的 DreamX-World 也只有 35.70。自動評分和三位標註者的模型排名 Spearman 都至少 0.900、平均 0.945。</p>
+<p><b>限制與疑問</b>：Genie 3 只能透過官方介面跑 60 秒，很多長時程指標是 N/A。GMS/LMS 是 DINOv2 特徵相似度，畫面變糊、變靜止也可能拿高分，作者也觀察到動態程度和回訪分數負相關。人類一致性實驗只有 40 個任務、10 個開源模型；而且題目、改寫和 checklist 都用了 GPT、Qwen、Gemini、Claude 生成，再由同家族模型當裁判，有沒有偏誤值得追問。</p>
+<p><b>為什麼值得看</b>：「每一幀都好看」和「世界保持一致」是兩件事，這個 benchmark 把它拆開量了。對做 world model 當機器人模擬器或 policy evaluator 的人，回訪記憶和演化一致性比畫質重要得多。下面快速瀏覽的 CamCanvas 和 NVIDIA 的 M2R，剛好是兩種用外部 3D 記憶補這個洞的做法，可以拿來在這個 benchmark 上對照。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>CamCanvas：要回到去過的地方，該做的是檢索，不是執行一段動作</h3>
+<p>作者指出現有 video world model 用相對位姿編碼加有限的 attention window，大跳躍只執行一部分，轉回很久以前的位置也看不到原本的畫面，而且理論上救不回已經離開 window 的內容。CamCanvas 把模型自己生成的世界存在 window 外（旋轉用全景、平移用點雲，保留每個位置第一次的觀測），每個 chunk 依指令位姿渲染出來當作無噪聲條件。在 90° 跳轉再返回的測試中，return AUC 從 0 升到 94.7，並可移植到 SANA-WM。<a href="https://arxiv.org/abs/2611.36476">arXiv:2611.36476</a></p>
+
+<h3>M2R（NVIDIA）：把影片 renderer 的特徵存在 mesh 表面上</h3>
+<p>Laura Leal-Taixé、Haithem Turki 等人：coding agent 或 text-to-3D 產生的 mesh 世界幾何會持續存在，但外觀不夠真實；用 video model 去渲染又會「忘記」看過的表面。M2R 是 few-step causal video renderer，把自己的特徵存在它描繪的表面上（在各物體自己的座標系），表面再次出現時用光柵化取回，記憶量隨看過的表面而不是幀數成長。只用合成資料訓練，可 zero-shot 用在真實室內掃描；object permanence 提升一倍以上，720p 即時 40 FPS。<a href="https://arxiv.org/abs/2611.32445">arXiv:2611.32445</a></p>
+
+<h3>具身 AI 到底進步多快？用 Elo 把四個 benchmark 放在同一把尺上</h3>
+<p>把教育測驗的 test linking 搬到機器人：透過共同評測過的 policy，把 LIBERO、SimplerEnv、RoboTwin 2.0、RoboDojo 上 44 個 policy（2022 年 12 月到 2026 年 10 月、395,092 次試驗）放到同一個 Elo 尺度。預測未見 benchmark 的平均分數誤差 6.8 分（逐任務平均法 11.9）。結論：今天最好的 policy 約是 RT-1 的 18 倍；平均能力每 8.5 個月翻倍，2026 年 6 月以來最佳 policy 的進步速度快了約十倍；RoboDojo 中位數任務的難度約是 LIBERO 的 1,200 倍，照目前速度約 2027 年 9 月飽和。<a href="https://arxiv.org/abs/2611.37509">arXiv:2611.37509</a></p>
+
+<h3>VLA 的線上 RL 只需要更新一層</h3>
+<p>Chelsea Finn、Dorsa Sadigh 等人在 VLA + edit policy + critic 的線上 RL 框架裡做逐層實驗：在五個 LIBERO 任務上，只更新 π0.5 action expert 中較深的一層，就和整個 transformer block 微調表現相當；MolmoAct2 和 GR00T-N1.6 也有類似趨勢。局部更新會讓下游凍結層的 attention 重新分配。三個真實精密操作任務各 30/30 成功，與全量微調一樣。對 RL 訓練的記憶體與穩定性都是好消息。<a href="https://arxiv.org/abs/2611.37735">arXiv:2611.37735</a></p>
+
+<h3>Peeled Depth：用「剝開的深度」同時以手或物體驅動 dexterous world model</h3>
+<p>HOIWorld（Stefanos Zafeiriou 等人）可以用雙手軌跡、物體 6-DoF 軌跡或兩者驅動，沒指定的部分由模型想像。關鍵是把場景、相機和動作渲染成混合控制影片，受控的手或物體以 peeled depth 呈現，保留被遮住的手指和被握住的物體表面。只在 HOT3D 上訓練，zero-shot 到 EgoDex 和 OakInk2；手控制下相機旋轉誤差比最強的 dexterous world model 少 67%，物體控制下物體位姿誤差少 89%。<a href="https://arxiv.org/abs/2611.36535">arXiv:2611.36535</a></p>
+
+<h3>Feed-forward Gaussian splatting，終於也在乎幾何準不準</h3>
+<p>Andreas Geiger 組（Zehao Yu、Haofei Xu）：sparse-view feed-forward 3DGS 畫面好看，但在無界戶外場景的幾何沒人認真量過。作者加入 edge-aware normal consistency loss，讓 encoder 預測貼齊表面的 Gaussian，並用 3D smoothing filter 把原本為光度訓練的 encoder 接上專為幾何設計的新 decoder，只用彩色影像的光度監督加幾何自監督，在多個戶外資料集的點雲上達到最佳幾何精度。ECCV 2026 workshop。<a href="https://arxiv.org/abs/2611.35287">arXiv:2611.35287</a></p>
+
+<h3>TrackCast：預測物體整個表面（包含看不到的部分）的 3D 軌跡</h3>
+<p>Jacob Lin、Ronald Clark 等人提出 full-surface 3D point-track forecasting：從幾幀歷史預測物體表面每一點未來的 3D 軌跡，連看不到的面也包含在內。flow-matching DiT 同時在 canonical 空間（變形）和世界空間（整體運動）預測，可用位移量和變形量作條件。另外從野外影片自動抽取並釋出 AiM-Track（7k 多段動物序列）；在三個動物資料集和可變形物體操作上，變形預測優於同資料訓練的 3D 預測器。<a href="https://arxiv.org/abs/2611.37954">arXiv:2611.37954</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>用 Claude 在公開巡天資料裡找到一顆矮行星候選</h3>
+<p>Joshua Wolk 和 Claude 在 Rubin 天文台 2025 年銀河盤面的資料裡發現一個疑似天體，但舊巡天找不到，卡了一週；後來 Fable 5.2 抓到軌道程式的 bug，修好後測試約 500 億條軌道，終於在 DECam 和 CFHT 2013 到 2019 年的 13 張存檔影像裡找到它，12 年的軌跡用一條軌道擬合到 0.08 角秒以內。估計直徑約 590 km（依反照率 462 到 707 km），軌道 32 到 79 au、週期 410 年，已提交 Minor Planet Center，並經 Rubin 太陽系團隊的 Mario Juric 驗證。<a href="https://www.joshuawolk.com/writing/claude-and-i-found-a-dwarf-planet-candidate">原文</a>｜<a href="https://news.ycombinator.com/item?id=50693649">HN 討論</a>。HN 上最多人同意的觀點是：真正的主角是 Rubin 和公開資料的文化，作者本人也在留言區附和。</p>
+
+<h3>TrojanMaxxing：叫 agent 直接改權重，就能在 VLM 裡種後門</h3>
+<p>作者延續「weight-space programming」的概念：給 LLM agent 一個自然語言目標，讓它直接讀、改另一個模型的權重，不做任何梯度最佳化。他們讓 Claude Opus 5.5 和 Mythos 5.2 的 agent 檢查 VLM 權重、做定點修改，並共同設計一個肉眼難辨的視覺觸發器；內容審核任務攻擊成功率 93% 到 100%，OCR 78% 到 100%，乾淨準確率維持不變。和早上的 FlipVLA 放在一起看，開源權重的供應鏈風險越來越具體。<a href="https://arxiv.org/abs/2611.27425">論文</a>｜<a href="https://news.ycombinator.com/item?id=50689903">HN 討論</a>。HN 上有人質疑這不算傳統意義的後門，因為 VLM 對攻擊者可控的輸入本來就不該被信任；也有人認為最驚人的其實是 LLM 已經能不靠梯度、直接編輯另一個模型。</p>
+
+<h3>近 20 億筆帳密在一個沒設密碼的資料庫裡公開</h3>
+<p>資安研究員 Jeremiah Fowler 發現一個未加密、未設密碼的資料庫，約 20 億筆憑證，分成 8,471 個資料夾，看起來來自多個 infostealer 惡意程式來源，可能是地下市場的彙整庫（也可能是研究用資料集）。除了帳號密碼，還有 cookie、session token、裝置資訊，約 40 萬份文件按受害者分資料夾；也是他第一次在外洩資料裡看到大量 Tor .onion 帳號。通報主機商後，數天才關閉公開存取。<a href="https://www.expressvpn.com/research/2billion-credentials-exposed">原文</a>｜<a href="https://news.ycombinator.com/item?id=50690043">HN 討論</a>。留言指出 stealer 來源的資料不一定會進 Have I Been Pwned，查不到不代表沒事。</p>
+
+<h3>想讓 failover 管用，就要常常用它</h3>
+<p>Benjamin Cane 的短文：warm standby 的健康檢查全綠，不代表它能接流量，閒置幾個月後，資料庫長連線可能早已失效、防火牆規則和憑證也可能變了。active-active 也不是萬靈丹，平常分散的流量在 failover 時全壓到剩下的環境，容量計畫未必撐得住。建議把 failover 當作每次部署的一部分：先把流量切走、部署驗證、再切回來，做久了自然會自動化。但他也提醒，計畫內的切換不等於測到自動偵測故障的流程。<a href="https://bencane.com/posts/2026-11-25-failover-often/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50689816">HN 討論</a></p>
+
+<h3>Counter-Strike 衝浪背後的數學</h3>
+<p>Andrew Healey 用即時渲染的真實地圖解釋 surf：Source 引擎的 AirAccelerate 只限制「朝按鍵方向的速度分量」最多 30 u/s，空中沒有摩擦，所以邊轉滑鼠邊側移就能不斷加速；斜面法向 n.z 小於 0.7（約 45.57°）就不算地面，站在上面等於一直在「空中」，重力被斜面轉成前進速度。sv_maxvelocity 的 3500 上限是逐軸套用，所以斜 45° 的坡道水平速度上限其實是約 4950。最後他用 beam search 控制 120 個「傀儡」探索地圖，跑出只比世界紀錄慢約 1.3 秒的成績。<a href="https://healeycodes.com/the-math-behind-counter-strike-surfing">原文</a>｜<a href="https://news.ycombinator.com/item?id=50665337">HN 討論</a></p>
+
+<h3>家裡灰塵中的微塑膠，PET 幾乎無所不在</h3>
+<p>Oldenburg 大學與 UMC Utrecht 分析荷蘭烏特勒支地區 105 個家庭的 208 份灰塵樣本（多數三個月後再採一次），用 pyrolysis-GC-MS 定量。平均每平方公尺每天沉積 35 微克塑膠微粒，有些超過 500 微克，換算每年每平方公尺約 13 克、最高可到 200 克。PET 出現在 99.5% 的樣本、占塑膠總質量 80%，主要來自織物纖維；和輪胎、煞車微粒等戶外指標沒有關聯，表示來源主要在室內，城鄉也沒有差別。<a href="https://idw-online.de/en/news881452">原文</a>｜<a href="https://news.ycombinator.com/item?id=50690267">HN 討論</a></p>
+
+<h3>輕鬆一下：數獨的「隱藏規則」</h3>
+<p>一份合格的數獨只有唯一解，這個沒寫出來的前提本身就能拿來推理：如果四個格子只剩 2 和 3 兩種可能、排成長方形，就會有兩組解（deadly pattern），所以只要其中一格多了一個候選數，那個數就是答案（Unique Rectangle）；全盤每格都只剩兩個候選時則是 BUG（Bivalue Universal Grave），唯一多一個候選的那格必須填那個數。有人覺得這樣解違背精神，作者則覺得這正是有趣的地方。<a href="https://cyrusjavan.com/posts/solving-with-uniqueness/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50695539">HN 討論</a></p>
+</article>
+</body>
+</html>

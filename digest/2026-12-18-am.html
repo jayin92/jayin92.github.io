@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-18（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-18（週五）</h1>
+<p><b>今日導讀</b>：今天的共同主題是「該用多少」。Cardea 讓機器人 policy 自己決定要多相信 world model 想像出來的未來；MoMo 讓 4D Gaussian 的運動基底按需要長出來，不再固定 10 個；StreamDuo 則把串流影片的過去壓成文字，讓模型不被歷史稀釋當下。新聞面有 Mistral 5 開放權重、Anthropic 的 Claude Conjectures，以及一個接近 0°C 的超導結果。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Cardea（UMass Amherst，Chuang Gan 團隊）：機器人 policy 該多相信自己的想像？</h3>
+<p><a href="https://arxiv.org/abs/2612.27229">arXiv:2612.27229</a>｜cs.RO｜Xiuyu Yang、Haoyu Zhen、Yuncong Yang、Junyi Cao、Xueyang Yu、Chuang Gan</p>
+<p><b>問題</b>：joint video-action（world action model）在產生每個 action chunk 時，會一併生成一段想像的未來影片。joint-modeling policy 永遠看著這段想像出動作，Fast-WAM 那種 video-free policy 則完全不看。作者發現兩者沒有誰全面勝出：在 RoboTwin 2.0 上，Fast-WAM 的兩種 policy 50 個任務平均是 91.9（video-free）與 90.8（joint），幾乎打平；但 Hanging Mug 上 joint 多 13 分（71 vs. 58），Press Stapler 上 video-free 反而多 38 分（90 vs. 52）。論文的核心主張是：「想像的價值取決於狀態」。</p>
+<p><b>方法</b>：加一個 imagination gate γ∈[0,1]，所有層、所有 head 共用，在 action token 對 future token 的 attention logits 上加 log γ，不新增任何參數。γ=1 就是 joint-modeling，γ=0 就是 video-free，想像出來的未來本身不變。訓練時只在兩個端點 γ∈{0,1} 上訓練（γ=1 機率 0.5），作者說這樣中間值也能產生合理動作，類比 classifier-free guidance。底座從 Wan2.2-TI2V-5B 初始化，對 future latent 與 action 用 flow-matching loss，每個 action chunk 32 個動作、取樣 10 步 Euler，在 4×B200 上訓練 5 個 epoch，資料是 RoboTwin 2.0 全部 50 個任務的 clean demonstrations。接著在凍結的模型上加一個不到 100M 參數的 gate policy（3D conv、寬 256 的 3 層 transformer、MLP），每個 chunk 設一次 gate：γk = sigmoid(ξ)·min(1, e^{uk})，ξ 是每個任務的全域項，uk 是 chunk 層級的調整。gate policy 以二元成功與否為 reward，用 GRPO 訓練（32 個場景、每場景 G=8、最多 250 步，2×B200）。</p>
+<p><b>結果</b>：在七個困難任務上，Cardea 63.8±0.6，高於三個固定 gate 中挑最好的 oracle 61.3、γ=1 的 59.7、γ=0 的 48.7、Fast-WAM 50.0、π0.5 56.7、π0 30.4。50 個任務平均 81.5，對比 γ=1 78.3、oracle 80.1、Fast-WAM 77.8、π0.5 70.7、X-WAM 70.0（作者自己的評測設定）。和需要兩次前向的 guidance 比，最佳固定 CFG 是 60.0、Temporal Ratio 61.9，Cardea 只需一次。在相同訓練成本下，fine-tuning 58.6、flow-based RL（LoRA）62.1。真機（RealMan，Adapter Packing，20 次）：Fast-WAM 5/20、γ=0 5/20、γ=1 6/20、Cardea 9/20。消融中，只在 γ=0 訓練的模型在 γ=1 只剩 9.3%，反之 4.9%，在 [0,1] 均勻取樣則 γ=0 只有 2.0%，兩端點方案平均 57.4；依狀態調整的 gate 比每任務固定 gate 高（64.5% vs. 61.1%）。學到的 gate 會跟著操作階段起伏，各任務平均從 0.29（Place Can Basket）到 0.74（Turn Switch）。</p>
+<p><b>限制與疑問</b>：gate 要靠線上 rollout 學，在真機上很貴；作者也承認 real-to-sim-to-real 仍有落差。推論成本和 joint-modeling 幾乎相同，因為影片仍然要生成。真機只有一個任務、20 次，45% 與 30% 的差距統計上還很薄。</p>
+<p><b>為什麼值得看</b>：world action model 這兩個月很熱，但「影片預測到底對動作有沒有幫助」一直是爭論點。Cardea 的答案是「看情況」，而且給了一個零參數、可解釋的旋鈕。值得延伸的方向：gate 能否從 world model 自身的不確定性推估出來、不用 RL；或在 gate 低時直接跳過影片去噪，真正省下算力（作者也把它列為未來工作）。</p>
+
+<h3>2. MoMo（University of Toronto，Alec Jacobson）：4D Gaussian 的運動基底，按需要長出來</h3>
+<p><a href="https://arxiv.org/abs/2612.25425">arXiv:2612.25425</a>｜cs.CV｜Yunze Wei、Lily Goli、Alec Jacobson</p>
+<p><b>問題</b>：單目 4D 重建極度欠約束。Shape of Motion（SoM）用一組固定 B=10 個共享的剛體運動基底（SE(3)）來驅動所有 Gaussian。作者發現 SoM 的測試視角品質大約在 3 到 5 個基底就飽和，再多只是在訓練視角上 overfit。所以問題變成：每個場景到底需要幾個基底，能不能自動決定？</p>
+<p><b>方法</b>：表示法沿用 SoM，Gaussian 的中心與旋轉由 B 個 SE(3) 基底以 softmax 係數混合，靜態背景分開處理。關鍵是在光度訓練之前，先用 3D 軌跡把運動基底逐步「長」出來：從一個基底擬合所有 track 開始，每次從現有基底中挑誤差 S(b) 最大的三個當候選，把該基底下的點依殘差模式做 PCA（D=8）再 2-means 分成兩群，「會動的那群」交給一個以 Procrustes 初始化的複製基底；最後保留誤差下降 Δb 最大的候選，父子基底間用 logistic 步函數共享係數。當 1 − E_K/E_{K−1} &lt; τ（τ=0.05）就停止，再以十分之一學習率聯合擬合 1000 次迭代。track 來自 TAPIR 的 2D 追蹤，用單目深度與相機姿態升到 3D，以可靠度 ρ=v·c 加權，計算基底誤差時丟掉誤差最大的 10%。之後的光度訓練完全照 SoM（500 epoch、每批 8 幀、40,000 個前景與 100,000 個背景 Gaussian，不優化相機）。</p>
+<p><b>結果</b>：在 DyCheck（5 個有測試相機的場景）上，MoMo PSNR 16.79、SSIM 0.639、LPIPS 0.387，平均 8.1 個基底、1.43M 運動參數、36.5 MB、399 FPS；SoM-10 是 16.81 / 0.638 / 0.389，1.81M 參數。MoSca PSNR 較高（17.16）但 LPIPS 差很多（0.502）。在 NVIDIA Dynamic Scenes 上，MoMo 23.38 / 0.748 / 0.102，平均只要 6.0 個基底、0.43M 參數、13.1 MB、466 FPS，SoM-10 是 23.40 / 0.749 / 0.100。基底擬合每個場景 5.7 分鐘（DyCheck）與 1.6 分鐘（NVIDIA），作者說是光度訓練的十到二十分之一。基底也更集中：最強基底的權重占 0.35 / 0.37，SoM-10 只有 0.18 / 0.19。消融：τ=0.001 會長到 20 / 16 個基底卻沒有品質提升；τ=0.5 只剩約 2 個基底、品質下降；用 Gauss–Newton 取代 Adam 讓 NVIDIA PSNR 降到 22.45。</p>
+<p><b>限制與疑問</b>：品質和 SoM-10 基本持平，賣點是更精簡、更好解釋，而不是更準；拿掉 PCA、Procrustes 或 logistic 共享，DyCheck PSNR 只在 16.77–16.82 間變動，代表各元件貢獻不大。作者自承很小的運動部件可能和周圍共用一個基底，而且早期的貪婪分裂之後無法反悔。</p>
+<p><b>為什麼值得看</b>：這是一篇乾淨的「模型選擇」論文：證明固定 10 個基底是浪費，並給出一個只看 track 誤差就能決定複雜度的流程。更緊湊、權重更集中的基底，對下游很有用，例如把基底當成 part-level 的運動分解，餵給 articulated object 或機器人操作的 affordance 推理。可以試試把分裂準則改成相對部件大小的誤差，或加上合併與重新分裂。</p>
+
+<h3>3. StreamDuo（香港理工 × OPPO 研究院，Lei Zhang，HF 41 票）：把過去寫成字幕，把注意力留給現在</h3>
+<p><a href="https://arxiv.org/abs/2612.26075">arXiv:2612.26075</a>｜cs.CV｜Junwei Chen、Jinrui Zhang、Zhiyuan Qi、Lei Zhang</p>
+<p><b>問題</b>：串流影片理解要在固定記憶體預算下，回答針對無限長影片流的問題。作者注意到一個尷尬的事實：只看最近幾幀的 SimpleStream 就能和複雜記憶系統打平。他們的分析是：加入視覺歷史雖然提升長期回憶，卻會稀釋模型對當下畫面的注意力，傷到即時感知；而把過去片段寫成精簡文字字幕，可以保留歷史語意又不搶注意力。</p>
+<p><b>方法</b>：把歷史幀切成短片段，由凍結的基底模型逐段獨立寫字幕（獨立寫可避免錯誤在片段間傳遞）。推論時模型拿到的是「歷史字幕 + 最近的原始幀」。訓練採 Duo Supervision：同一個凍結模型扮演兩個老師，History 老師看字幕加問題，Realtime 老師看最近幾幀加問題；學生則看沒有拆開的完整視覺上下文（原始歷史幀加最近幀）。每個訓練問題先由離線驗證器 Qwen3-VL-235B 分別用「只有字幕」「只有幀」「兩者都有」作答，依證據來源把問題分派給對應老師。loss 是 on-policy self-distillation，在第一個答案 token 上對 stop-gradient 老師分布做 reverse KL。資料 StreamDuo 56K（56,081 題，取自公開影片 QA 資料集並經驗證），基底 Qwen3-VL-4B / 8B，LoRA（rank 16、scaling 32）只訓 language model，一個 epoch，學習率 2×10⁻⁵，有效 batch 64。</p>
+<p><b>結果</b>：OVO-Bench 平均，StreamDuo-4B 72.65%、8B 74.51%；沒有 OPSD 訓練時是 69.73% 與 71.77%；SimpleStream 是 67.22% 與 67.53%。StreamingBench（Real-Time Visual Understanding）4B 82.67%、8B 83.31%，SimpleStream 80.34% 與 80.46%。效率上（8B、360 秒樣本），上下文 1,974 個 token、問答延遲 0.68 秒，SimpleStream（4 幀）是 1,864 token、0.65 秒；若改用 16 個原始歷史幀當記憶，要 9,096 token、2.83 秒。消融（OVO-Bench，4B / 8B）：只用 History 老師 70.17 / 72.82、只用 Realtime 老師 69.73 / 71.60、合成單一老師 71.37 / 72.26、Duo Supervision 72.65 / 74.51；把老師分派對調會掉 2.73 與 2.78 分。在 11 個骨幹（2B 到 32B，Qwen2.5-VL、Qwen3-VL、Qwen3.5、InternVL）上都有提升，最大 +4.79（Qwen2.5-VL-7B）與 +4.39（InternVL3.5-8B）。</p>
+<p><b>限制與疑問</b>：字幕要在不知道未來會問什麼的情況下決定記下什麼，沒寫進去的細節就再也找不回來；作者建議保留一小組可回頭查看的歷史幀。另外，訓練時學生看原始歷史幀、推論時改看字幕，這個不對稱為什麼還能運作，值得細讀。</p>
+<p><b>為什麼值得看</b>：對做 embodied agent 或長時程機器人任務的人，這是很實用的記憶設計：文字記憶便宜、可讀、可檢索，延遲幾乎等於只看最近幀。「依證據來源分派老師」的蒸餾方式也可以搬到 VLA：例如把「需要歷史」與「需要當下」的子任務分開監督。</p>
+
+<h2>快速瀏覽</h2>
+<h3>LaDrive（Spyros Gidaris、Matthieu Cord、Andrei Bursuc 等）：端到端駕駛可以比你想的簡單</h3>
+<p>在凍結的通用視覺基礎模型特徵上，訓一個 tokenizer 加單一 transformer，同時預測未來場景 latent 與自車動作，並以重建 loss 保留特徵資訊，只用單前鏡頭與駕駛示範。作者稱這個由「預測加規劃」共同塑造的 latent 空間，勝過原始特徵與只為重建或預測學到的表示；在 NAVSIM 表現強，可零樣本泛化到 HUGSIM，也在 Odyssey、AlpaSim 閉環測試中表現良好。（<a href="https://arxiv.org/abs/2612.25437">arXiv:2612.25437</a>）</p>
+<h3>Comet（Davis Rempe、Umar Iqbal 等，NVIDIA 研究頁）：從頭戴裝置「長」出全身動作</h3>
+<p>把頭戴感測的全身重建當成生成式 motion inpainting：相機軌跡給 root motion，3D 手腕觀測給射線與深度，2D 關鍵點只約束射線。noise-aware conditioning 為每個觀測配上符合其預期誤差的噪聲等級，乾淨的照著走、有噪的再修。作者用它為 egocentric 影片標註人與 humanoid 骨架的全身動作，對想用人類第一人稱影片訓 humanoid 的人很有用。（<a href="https://arxiv.org/abs/2612.25656">arXiv:2612.25656</a>）</p>
+<h3>AutoCOLMAP（Raymond A. Yeh 等）：讓 LLM agent 幫 3DGS 調 COLMAP</h3>
+<p>COLMAP 有大約 100 個參數，大多數 3DGS 流程只用預設值。這個 agent 先量測影像統計、讀 metadata 診斷拍攝，再在搜尋空間中以「短跑一次 3DGS、看 held-out 視角」為分數挑設定。在 ARKitScenes、ScanNet++、MuSHRoom 的手持拍攝上，作者報告超過 91% 的幀成功註冊，五個 3DGS 骨幹上渲染品質都是 COLMAP 基線中最好。（<a href="https://arxiv.org/abs/2612.25372">arXiv:2612.25372</a>）</p>
+<h3>EgoTrack（上海交大 Weinan Zhang 等）：用人類第一人稱示範學 humanoid loco-manipulation</h3>
+<p>把公開影片中示範者的手臂換成機器人手臂，渲染出 308K 個 episode，預訓一個 6B 參數、同時預測未來影片與動作的 world action model；任務適應時以模擬中的 iterative learning control 修正手腕與骨盆指令。在 Unitree G1 三個真實任務上，同樣遙操作預算下平均過程成功率 63.2%，純遙操作是 32.9%。（<a href="https://arxiv.org/abs/2612.25410">arXiv:2612.25410</a>）</p>
+<h3>Narcissus（Yuke Zhu、Jim Fan、Song Han 等）：任意影片、任意機器人的 real-to-sim</h3>
+<p>從一般機器人影片加已知機器人幾何（可選關節或深度紀錄）建 digital twin，把快速物理和離線路徑追蹤的相機光學分開，並以單一摩擦求解器處理剛體、絨毛玩具、線纜與薄片。盲測的 VLM 評審分辨真實與渲染幀接近隨機；未修改的 π0.5 能零樣本在 twin 中執行；在雙臂 YAM 工作站上只校準一次就遷移到五個未見過的拼磚版面，「零安全停機、零人工重置」。（<a href="https://arxiv.org/abs/2612.26114">arXiv:2612.26114</a>）</p>
+<h3>Pull-Push VQ（NAVER 等，HF 38 票）：不用輔助 loss 也能用到每個 code</h3>
+<p>傳統 VQ tokenizer 靠 codebook 與 commitment loss，最小化的是編碼空間距離而不是重建誤差。PPVQ 透過以距離為參數的 Gaussian kernel，把重建梯度送到每一個 code：選它能降 loss 就拉近，否則推開，於是只用重建 loss 就能讓所有 code 都被使用。ImageNet 256×256 上替換 FVQ、IBQ 的量化器在每種 codebook 大小都降低 rFID；與 GEAR 聯合訓練時 gFID 比 IBQ 低 18–30%。（<a href="https://arxiv.org/abs/2612.21769">arXiv:2612.21769</a>）</p>
+<h3>AuraWorld（Qifeng Chen、Hongyu Liu 等，HF 32 票）：agent 會自己修的「程式碼世界」</h3>
+<p>code-driven world model 是讓 coding agent 把世界寫成可執行程式，再以粗糙的 proxy 影片引導影片擴散模型產生真實畫面。AuraWorld 讓 agent 持續觀察、修正世界程式，並從單張參考圖開始，為每個世界逐輪訓練一個輕量 adapter，每輪由 agent 審查、修復 proxy 與影片配對當訓練資料。作者稱在控制精度、世界一致性與整體品質上勝過現有方法，但摘要沒有給數字。（<a href="https://arxiv.org/abs/2612.26709">arXiv:2612.26709</a>）</p>
+
+<h2>新聞與討論</h2>
+<h3>Mistral 5 Nano 與 Flash：開放權重的 MoE 預覽版</h3>
+<p>Nano 總參數 95B、啟用 7B，一張 Hopper GPU 就能跑，每百萬 token 輸入 0.105 美元、輸出 0.30 美元；Flash 總參數 422B、啟用 24B，Artificial Analysis Intelligence Index 40.4，輸入 0.21、輸出 0.60 美元。兩者都是與 NVIDIA 在 Nemotron Coalition 下共同開發，權重放在 Hugging Face，授權是「修改版 MIT」的 Mistral Ecosystem Open-Weight 5：一般使用免費，但模型託管商和大公司要另談。HN 上爭論最多的是授權，有人認為不准託管商部署等於「名義上開放」；也有不少人在算 Nano 能不能塞進 64GB 以上的 Mac 或 DGX Spark，有人回報 GGUF 約 59GB。（<a href="https://mistral.ai/news/mistral-5/">Mistral</a>｜<a href="https://news.ycombinator.com/item?id=50940325">HN 討論</a>）</p>
+<h3>Anthropic 推出 Claude Conjectures：AI 找到、尚待實驗驗證的生物學猜想</h3>
+<p>由數千個 Claude agent 在公開基因體資料上跑了約兩個月，產生數萬個候選發現，經其他 agent 批評、查新穎性、重現分析並評分，再由 Anthropic 科學家整理成幾百個「證據強但未經實驗確認」的猜想，例如可能以八個鹼基為一組讀取的基因、鯊魚可能的嗅覺受體家族。其中四個已有初步實驗證據，包括一個新的 RNA 引導 DNA 切割酶家族（FRIDGE）。同時開放最多 1 億美元的補助，每個獲選計畫 12 萬美元現金加 10 萬美元 Claude 額度，一個猜想一筆。HN 留言的主要質疑是瓶頸在濕實驗室而不是算力，12 萬美元未必夠做完驗證。（<a href="https://www.anthropic.com/conjectures">Anthropic</a>｜<a href="https://news.ycombinator.com/item?id=50938868">HN 討論</a>）</p>
+<h3>1Password 自動填入選單洩漏姓名、email 與部分卡號</h3>
+<p>選單畫在 closed shadow root 裡，網頁讀不到內容，卻量得到選單高度。網頁在自己的隱藏輸入框逐字輸入猜測，看選單是否還在，就能一個字元一個字元猜出保險庫裡的資料（結合 DEF CON 33 的 DOM 式擴充套件 clickjacking 技巧），三張卡的頭尾四碼約 15 秒，一個完整 email 不到 30 秒。8.12.48.25 修了卡號、8.12.50.20 修了姓名，但 email 在預設設定下仍會洩漏，要手動關掉「Show emails and usernames in autofill suggestions」。HN 上有人認為根本問題是瀏覽器擴充套件注入不受信任頁面的安全模型，也有人覺得只洩漏頭尾四碼不算嚴重。（<a href="https://www.terra.security/blog/1leak-1password-autofill-leak">Terra Security</a>｜<a href="https://news.ycombinator.com/item?id=50939439">HN 討論</a>）</p>
+<h3>OpenCode v2.6.0 告別 Electron，改用 Rune</h3>
+<p>桌面版與內嵌 Web UI 改跑在 Rune 上，取代 Electron 與 SolidJS，啟動時「零 Chromium」。官方宣稱最多快 100 倍、Windows 工作管理員中記憶體最低 CPU 40 MB、GPU 90 MB、安裝檔最多小 40%；Web UI 需要 WebAssembly JSPI（Chrome/Edge 137+、Firefox 153+、Safari 27+）。另外 1M context 的 Claude 模型改在約 367k token 時自動壓縮，subagent 預設巢狀深度從 1 提到 2。（<a href="https://opencode.ai/changelog/v2.6.0">OpenCode</a>｜<a href="https://news.ycombinator.com/item?id=50936753">HN 討論</a>）</p>
+<h3>接近冰點的超導：La–Sc–H 在約 270 K 出現超導起始</h3>
+<p>12 月 16 日刊於 Nature。團隊用電腦控制的聚焦離子束微操作器，從 LaSc2 前驅物切下約 20 µm² 的小片放到鑽石砧上，加氫並雷射加熱。四個樣品在 258 到 267 K 之間進入超導（零電阻、磁場會壓低轉變溫度），不含鈧的對照組要低於 250 K。但 X 光顯示有多種晶相，還不確定是哪一相造成超導，只有四個樣品成功，其他團隊也有矛盾結果；而且這仍是極高壓下的實驗。（<a href="https://www.mpic.de/6132695/superconductivity-in-high-pressure-hydrides">Max Planck 化學研究所</a>｜<a href="https://news.ycombinator.com/item?id=50927911">HN 討論</a>）</p>
+<h3>USB LiDAR：一塊 34×30 mm 的 dToF 深度相機板</h3>
+<p>用 ST VL53L9CX dToF 模組，最多 54×42 個測距區、5 cm 到 8.8 m、視野 55°×42°、約 35 fps，加一顆 120 Hz 輸出的 6 軸 IMU，透過 USB-C 以序列埠傳二進位封包。深度處理在瀏覽器裡用 WebAssembly 跑，前端是 Three.js。對做小型機器人或桌面操作實驗的人，這是很便宜的低解析度深度加 IMU 來源（有人搭 iPhone 的 demo 硬體不到約 50 美元）。（<a href="https://github.com/RemiFM/USB-LiDAR-VL53L9">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50937027">HN 討論</a>）</p>
+<h3>Google 搜尋：未登入使用者翻到第 31 筆結果之後要求登入</h3>
+<p>從 12 月 16 日起，桌機版未登入使用者點到第四頁時會看到「登入以驗證你是真人並看到更多結果」，前三頁不受影響。Google 沒有正式說明，作者推測是針對 AI 爬蟲抓取搜尋結果。Accuranker、Semrush、SerpApi 等 SEO 工具的 31 名以後排名資料都受到影響。對做 web agent 或用搜尋結果建資料集的研究者，這是又一道牆。（<a href="https://www.seroundtable.com/google-search-login-30-results-42783.html">Search Engine Roundtable</a>｜<a href="https://news.ycombinator.com/item?id=50928360">HN 討論</a>）</p>
+</article>
+</body>
+</html>

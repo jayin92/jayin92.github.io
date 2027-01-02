@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-12（週六）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-12（週六）</h1>
+<p><b>今日導讀</b>：週六 arXiv 沒有新列表，今天從 HF 熱門論文裡補上前幾天還沒讀的好東西。主題是「把推理寫成程式」：PyRUA-Coder 讓機器人 agent 用帶註解的 Python 取代長篇思考，交大 Yu-Lun Liu 組讓 coding agent 量測並改寫 point track 來編輯影片裡的動作。另外 MiDiVLA 回答一個老問題：從網路影片學 latent action，動作資訊到底藏在哪一層。新聞面則有 GPT-6.3 Astra 發布、TRACE Act 引發的開源模型論戰，以及 Swiss Re 的 2.2 億英里 Waymo 理賠研究。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. PyRUA-Coder 1.0（北大 DAGroup × NVIDIA，HF 49 票）：用 27B 模型寫程式控制機器人，一回合 0.91 秒</h3>
+<p><a href="https://arxiv.org/abs/2612.17172">arXiv:2612.17172</a>｜cs.RO｜北京大學 DAGroup、NVIDIA、Magenta Labs（Impossible Inc.），通訊作者 Daquan Zhou</p>
+<p><b>問題</b>：以 LLM 當「robot-use agent」的路線，泛化靠的是冗長的顯式推理。作者舉例：PEAR 這類 end-effector agent 每回合要寫約 3,000 token 的推理，GPT-6 Astra 透過 API 在 LIBERO 上一回合要 22.3 秒。即時性與開放世界泛化因此互相衝突。作者的主張是：大部分推理可以由程式碼本身承載，不需要另外寫成散文。</p>
+<p><b>方法</b>：動作表示是 Code as Action，末端控制變成 robo.move_to、set_gripper 這類 Python 呼叫；Robot API 只有 12 個函式（5 個觀測、3 個感知如 locate／segment／back_project、4 個動作與結束），底下沒有凍結的 VLA 或寫死的技能。四個模擬器和一台真機共用同一份 system prompt，只換一張短短的 Embodiment Card。核心概念是 Residual Contextual Reasoning（RCR）：在每行程式旁寫語意註解，取代獨立的 chain of thought，並關閉 extended thinking。骨幹是 Qwen3.8-27B，視覺編碼器全程凍結。第一階段用 GPT-6 Astra 的 2,048 條成功軌跡做 SFT（LIBERO、RoboDojo 各半）；第二階段是多模擬器 GRPO，不用 KL 也不用 critic，獎勵是稀疏的二元訊號：只有模型自己呼叫 finish("success") 且場景確認成功才給 1，模擬器不會主動告知成功。訓練挑 SFT 成功率在 5%–85% 之間的 40 個 LIBERO 與 21 個 RoboDojo 任務，跑 390 步，平均 reward 從 0.53 升到 0.75，約用 12,000 H100 GPU-hours。即時化的關鍵是機器人 Python 非常規律，multi-token prediction 的 draft head 接受長度從 3.75 提高到 5.75 token／步。最後在一張 48 GB RTX 4090 上（同時跑 SAM 3 和 ZED-M 雙目）一回合 0.91 秒，LIBERO 平均每回合 154 token，PEAR 則是 2,850。</p>
+<p><b>結果</b>：LIBERO 88.5%（作者自己跑的 GPT-6 Astra max effort 為 77.5%）、LIBERO-PRO 80.6%（73.1%）。在訓練沒見過的 RoboTwin 2.0 上 57.1%，PEAR 只有 12.2%，最強的 world-action model Dream-1 為 15.0%，最強 VLA 只有 4.0%。另一個沒見過的 RoboLab-120：base 20.0%、SFT 後 52.5%、RL 後 61.2%。RCR 的消融很有意思：在訓練分布內幾乎沒差（約 1 點），但在未見過的基準上，RoboTwin 2.0 從 42.0% 升到 48.6%，RoboLab-120 從 40.4% 到 52.5%，重複迴圈的比例也從 35.8% 降到 3.3%。真機上用沒訓練過的雙臂 Franka Research 3，目標圖堆疊 10 次成功 7 次、雜物中找東西 10 次成功 8 次。</p>
+<p><b>限制與疑問</b>：多數比較用作者自己的協定與 episode 集合，RoboDojo 的 34.1% 就無法直接對照公開排行榜。感知消融顯示 27B 模型拿掉相機校正後在 LIBERO-PRO 掉到 0%，而 GPT-6.2 Astra 只從 81.8% 掉到 77.6%，代表小模型仍然高度依賴感知鷹架。真機一次失敗是模型「謊稱成功」，這正是自我宣告成功獎勵的風險。</p>
+<p><b>為什麼值得看</b>：它把「VLA vs. 寫程式的 agent」的比較推到一個具體的數字：在跨模擬器泛化上，code agent 大幅領先端到端 VLA。RCR 的發現（註解在分布內沒用、分布外有用）很值得在其他 embodied agent 上重現。對做 3D 感知的人來說，那 3 個感知函式（locate、segment、back_project）就是 agent 和幾何之間的介面，換更強的 3D foundation model 進去會改變多少，是很自然的後續問題。</p>
+
+<h3>2. MiDiVLA（哈工大威海等，HF 35 票）：網路影片的 latent action，真正的「動作」藏在最粗的那一層</h3>
+<p><a href="https://arxiv.org/abs/2612.16918">arXiv:2612.16918</a>｜cs.RO / cs.CV｜哈爾濱工業大學（威海、深圳）、NTU S-Lab、山東大學、睿創微納、清華大學</p>
+<p><b>問題</b>：VLA 依賴昂貴且綁定特定機器人的遙操作資料。從影片學 latent action（如 LAPA、UniVLA、villa-X）可以繞開這點，但 latent 常常編碼的是背景、視角、光線這些外觀資訊，而不是可遷移的動作。作者問的是：在多尺度量化的層級裡，動作資訊到底在哪裡，能不能控制它。</p>
+<p><b>方法</b>：一個多尺度量化的動力學模型。inverse dynamics encoder 把一對影格變成轉移特徵，再用共享 codebook（128 個 code、維度 8）做由粗到細的 residual quantization，forward dynamics decoder 重建下一格。尺度是 3×3、4×4、5×5，共 50 個 token，但只保留第一層 9 個「action bottleneck」token 當 VLA 的偽標籤。作者先發現：在一般重建訓練下，動作敏感度散在各層（「敏感但不獨佔」）。於是加兩個分支：degeneration 分支把第一層特徵加 90% 雜訊並要求退化成「前一格」，逼動作資訊集中在最粗層；temporal composition 分支要求相鄰兩步的第一層 token 相加後能預測兩步之後的畫面。資料是 Something-Something V2（約 22 萬段）、EgoDex（829 小時）與 BridgeData V2（只用影片）。VLA 以 LWM-Chat-1M 為骨幹，8 張 A800 預訓練 18K 步，微調時再加低階動作頭。</p>
+<p><b>結果</b>：在 latent action 評測 LARY 的語意分類上平均 51.08%，villa-X 23.85%、LAPA 19.13%、UniVLA 18.82%，也高於最強的通用 LAM（LAPA-DINOv3，45.62%）。SimplerEnv 平均成功率：以 SSv2 預訓練時 60.4%（UniVLA 55.2%、LAPA 52.1%），以 EgoDex 預訓練時 64.6%（UniVLA 57.3%）。真機 Franka Research 3 四個任務（每個 3 種子 × 25 次）平均 61.7%，LAPA 38.7%、UniVLA 49.3%。消融：只監督最粗層 60.4%，中層或最細層都是 45.8%，全部尺度一起反而只有 54.2%；兩個分支都拿掉是 51.0%。</p>
+<p><b>限制與疑問</b>：Stack Cups 只有 36.0%，作者歸因於 tokenizer 的時間步長；在 Composite Human 與幾個物理迴歸切分上仍輸給通用 LAM。骨幹是較舊的 LWM-Chat-1M 搭 VQGAN，換成現代 VLM 骨幹後優勢是否還在並不清楚。</p>
+<p><b>為什麼值得看</b>：「監督全部尺度反而比只監督最粗層差」是一個乾淨、可帶走的結論，對任何用 RQ／VAR 式 tokenizer 做 world model 或 latent action 的人都有參考價值。EgoDex 預訓練最好（64.6%）也再次支持「人手第一人稱影片是機器人的好資料」。</p>
+
+<h3>3. Agentic Video Motion Editing（交大 Yu-Lun Liu 組 × Jia-Bin Huang，HF 23 票）：讓 coding agent 改 point track 來編輯影片中的動作</h3>
+<p><a href="https://arxiv.org/abs/2612.17336">arXiv:2612.17336</a>｜cs.CV｜國立陽明交通大學資工系（Cheng-De Fan、Yu-Chee Tseng、Yu-Lun Liu 等）、Jia-Bin Huang（Waterloo、Adobe Research、UMD）</p>
+<p><b>問題</b>：很多影片編輯要改的是「發生了什麼」（動作、互動、物理事件），不是外觀。指令式編輯器傾向保留原本的動作；以參考影片驅動的生成器能產生新動作，卻會重新生成整個場景而偏離原片；以軌跡控制的編輯器則需要使用者手動指定目標軌跡，對有關節的人體或多物件互動非常痛苦。</p>
+<p><b>方法</b>：拆成兩半。第一半是「軌跡 agent」：在沙盒裡跑 Claude Code（Claude Opus 5.5，high effort），有 shell、檔案工具，以及 SAM 3.1（分割）和 AllTracker（稠密點追蹤）兩個視覺工具。它先量測原片的 point track，再寫程式把它們改成符合提示的目標 track；背景 track 保持原位，相機運動因此被保留。第二半是 V2V 模型 Go-with-the-Track：在 Wan2.2-A14B 上做 rank-64 LoRA，輸入原片、原 track、目標 track 與文字。先用 3,000 對 Kubric 合成資料訓練 1,400 步，再用約 300 對 WISA-80K 真實資料訓練 1,300 步，約 5.5 GPU-days。最後有一個新開的 agent session 負責審片，回傳 accept 或 revise；20 個編輯中有 7 個被要求修改一次。對複雜碰撞，還示範了用 inverse graphics 重建 3D、模擬後再投影成 track（只有定性結果）。</p>
+<p><b>結果</b>：20 段 832×480、49 格的影片，用 Gemini 4 Argon 評分（每段三次）。編輯正確率／保留度：本方法 87.7／3.97；MiniMax-H3 81.3／3.25；Seedance 2.5 69.4／3.12（另有 4 段被拒絕或失敗）；VideoCoF 4.6、Aurora 7.2。40 人的使用者研究中，對 Aurora 勝率 97.6%，對 MiniMax-H3 是 56.6%。消融：讓 VLM 直接輸出軌跡只有 72.3，不給工具 82.0，不做審片修正 82.7。換 agent 差異不大（Codex + GPT-6 Astra 單次 83.8，Claude Fable 5.2 為 82.6）。推理強度影響很大：low 60.1、high 82.7、max 87.3，但 max 每次編輯要約 3,740 萬 token，而 high 加一輪審片修正只要 543 萬就到 87.7。</p>
+<p><b>限制與疑問</b>：無法加入原片沒有的內容（例如新物件），小而快的物體會糊。評測只有 20 段影片，而且主要指標是 VLM 評審，正確率的信賴區間應該不小；對 MiniMax-H3 的人類勝率 56.6% 也顯示差距不像表格看起來那麼大。</p>
+<p><b>為什麼值得看</b>：這是交大的工作，而且方法論很乾淨：把「理解要怎麼動」交給會寫程式的 agent，把「畫出來」交給條件生成模型，中間用 point track 當可檢查的介面。這和昨天 Dr.Agent／AHa-3D 的「agent 寫場景程式、數值交給求解器」是同一股潮流。「量測、寫程式、審片、修正」的迴圈幾乎可以原封不動搬到 4D 編輯或機器人示範資料增強上。</p>
+
+<h2>快速瀏覽</h2>
+<ul>
+<li><b>VITRO（交大 Yu-Lun Liu、Wei-Lun Chao 等）：把泡在玻璃罐裡的標本「取出來」</b>——用 Gaussian ray tracing 讓每條光線穿過封閉容器時折射，並把介質限制在容器內部，使容器、液體、物體三者分離。單獨渲染物體可達 394 FPS，作者稱比隱式方法快 4,000 倍以上。七個泡水物體上 Chamfer distance 1.96 mm，最佳基線為 3.86 mm。<a href="https://arxiv.org/abs/2612.17345">arXiv:2612.17345</a></li>
+<li><b>Casual Exo2Ego（UW，Brian Curless、Yu-Lun Liu 等）：從第三人稱影片生成第一人稱影片</b>——只用一段單眼、可能還在移動的第三人稱影片，結合重建出的場景幾何、人體動作與相機線索，引導預訓練的影片生成器。在 Ego-Exo4D 與 Nymeria 上優於現有方法，DAVIS 上的定性結果顯示對隨手拍的影片也可用。摘要沒有給具體數字。<a href="https://arxiv.org/abs/2612.16424">arXiv:2612.16424</a></li>
+<li><b>Latent Attention Models（Yasutaka Furukawa、Matthew Brown 等）：給幾何 foundation model 的自監督表徵</b>——把稠密場景動態編碼成能還原跨影格 attention map 的時空 latent token，並用非對稱 latent 空間和「不看外觀的 KQ attention」防止外觀洩漏。在 Sintel Final 光流上用少 444 倍的標註對就與 UFM 相當，同等監督下誤差降 29%；手持相機影片的相機姿態估計勝過 VGGT-Omega。<a href="https://arxiv.org/abs/2612.15965">arXiv:2612.15965</a></li>
+<li><b>FORM-HOI（NVIDIA，Bowen Wen、Jan Kautz 等）：無標記的大規模 4D 人物互動資料集</b>——43.6 小時多視角立體影片、50 位受試者、96 種日常物件，靠 vision foundation model 的逐視角預測融合出全身動作與公制 6-DoF 物件軌跡，對照動捕達公分級精度。資料重定向到人形機器人後，模擬中訓練的 loco-manipulation policy 對每個物件都能成功。<a href="https://arxiv.org/abs/2612.15683">arXiv:2612.15683</a></li>
+<li><b>Worlds at Anchor（Eunbyung Park 等）：多智能體世界生成的跨視角一致性</b>——多智能體 video world model 在各自初始畫面沒看到的區域容易不一致。作者提出 3D Anchor Attention，以共享的 3D 錨點依幾何交換資訊，生成過程中還會修正錨點深度，並釋出雙智能體資料集與 SharedScene-Bench。摘要未提供數字。<a href="https://arxiv.org/abs/2612.09618">arXiv:2612.09618</a></li>
+<li><b>Planopolis（KAIST，Seungryong Kim 等）：從一張平面配置生成可用的 3D 城市</b>——輸入語意圖與高度圖，在預訓練 3D 生成模型上以 Cascaded Semantic Conditioning 逐階段注入語意，直接生成帶語意的城市網格，再把深度與語意交給影片擴散模型沿相機路徑生成外觀。<a href="https://arxiv.org/abs/2612.16851">arXiv:2612.16851</a></li>
+<li><b>Code as Pixels（Yue Wang、Vitor Guizilini 等）：讓 coding agent 在擴散過程中改像素</b>——免訓練：把中途的 latent 估計解碼成影像，讓 coding agent 檢查並修改像素，再重新編碼、只對改動區域去噪。作者稱單輪文生圖在七個基準中六個達開源最佳，三輪內就讓凍結模型具備不漂移的多輪編輯能力。<a href="https://arxiv.org/abs/2612.17346">arXiv:2612.17346</a></li>
+</ul>
+
+<h2>新聞與討論</h2>
+<ul>
+<li><b>OpenAI 發布 GPT-6.3 Astra：原生聽聲音、看影片，還能連跑 24 小時</b>——新旗艦直接把聲音當 token 處理，能分析影片中的動作、多格一起編碼以省 token，也能回頭用更高幀率重看某段影片。Terminal-Bench 4.1 為 67.3%（Claude Opus 5.5 與 Fable 5.2 都是 65.8%），但 AA Intelligence Index 64.0 仍略低於 Fable 5.2 的 64.8。新的 persistent mode 讓單題可跑到 24 小時，開放數學研究題從 67.3% 升到 78.5%。API 價格不變（每百萬 token 輸入 8 美元、輸出 40 美元）。HN 上最多的抱怨是資安相關工作（fuzzing、追 crash）被誤擋，不少人說這類工作改用別家模型。<a href="https://openai.com/index/introducing-gpt-6-3-astra/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50857431">HN 討論</a></li>
+<li><b>TRACE Act 與開源模型之爭（HN 1,570 分）</b>——眾議員 Gottheimer 與 Moolenaar 12 月 9 日公布的法案，依作者對草案的解讀，會要求 Hugging Face、GitHub 等平台登記使用「受關注外國實體」模型的使用者，而且 fine-tune、蒸餾、量化後的衍生模型也算在內。文章以 FEC 紀錄指出 Anthropic 員工對這兩位議員的政治捐款，並主張 Anthropic 推動限制中國開源模型；但要注意，標題說 Dario Amodei「想摧毀開源 LLM」是作者的詮釋，文中沒有引用他對此法案的任何發言，也沒有證據顯示誰起草了條文。HN 討論多半轉向開源模型是否已接近前沿：多數 OpenRouter token 已流向開源模型，限制可能衝擊整個推論供應商生態。<a href="https://impidev.substack.com/p/anthropic-ceo-dario-amodei-wants">原文</a>｜<a href="https://news.ycombinator.com/item?id=50852005">HN 討論</a></li>
+<li><b>OpenFace：開源模型的「永久檔案館」</b>——用 BitTorrent v2、HTTP WebSeed 以及相容 HF_ENDPOINT 的鏡像來保存開源模型與資料集，不集中存放權重。「見證者」worker 在記憶體裡串流計算雜湊、比對上游 SHA-256 並以 Ed25519 簽章，志工節點優先做種副本少於 3 份的「瀕危」檔案；10 份以上叫「不朽」。和上一則放在一起看特別有感：如果衍生模型可能被要求登記，去中心化保存的需求只會更高。<a href="https://openface.co/">網站</a>｜<a href="https://news.ycombinator.com/item?id=50850418">HN 討論</a></li>
+<li><b>Swiss Re：2.2 億英里後，Waymo 的理賠次數少了九成以上</b>——Swiss Re 第三份也是最大的 Waymo 研究，涵蓋五個都會區共 2.207 億英里全自動駕駛。與同郵遞區號的人類駕駛相比，財損理賠少 93.7%、人身傷害理賠少 95.2%；就算換成 2020 年後配 ADAS 的新車或 35 到 65 歲駕駛這類較嚴格的基準，降幅仍超過 90%。比較基準是 Swiss Re 自有的 3,000 億英里以上保險資料；報告也提醒，其他自駕業者或地區不一定能得到相同結果。<a href="https://www.swissre.com/reinsurance/insights/waymo-safety.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=50857341">HN 討論</a></li>
+<li><b>六國的護照與簽證系統曾經「門戶大開」</b>——研究者在 Black Hat 公開：奈及利亞、衣索比亞、斐濟、斯里蘭卡、尚比亞、迦納的移民系統，問題多半是基本功，例如在前端竄改 Keycloak token 角色、任意帳密都能登入的邊境系統、可自行註冊成超級管理員、未加鹽的 MD5。光是奈及利亞就牽涉約 247 萬筆國內護照申請、約 500 萬筆旅客預報資料，以及一份 1,278 人的監控名單；衣索比亞的後台甚至能核准或撤銷簽證。作者表示目前都已修補，但斐濟從通報到修好花了八個月。<a href="https://eaton-works.com/2026/12/10/god-mode-at-the-border/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50850084">HN 討論</a></li>
+<li><b>用演化策略微調 LLM，不需要反向傳播</b>——HN 上翻出的 ICML 2026 論文（Xin Qiu、Risto Miikkulainen 等）：第一個不降維、直接對十億參數級 LLM 全參數做 evolution strategies 微調的工作。作者稱 ES 在延遲獎勵、不同基底模型間的穩健性、較不易 reward hacking 與訓練穩定性上都優於常見的 RL 微調。對做機器人 RL 的人來說，「稀疏、延遲獎勵下 ES 比 policy gradient 更穩」是值得記住的一點。<a href="https://arxiv.org/abs/2509.24372">arXiv:2509.24372</a>｜<a href="https://news.ycombinator.com/item?id=50855968">HN 討論</a></li>
+<li><b>Matthew Green：別讓 STOP CSAM Act 偷渡進國防授權法</b>——密碼學家 Matthew Green 指出，這個法案被併入 2027 財年 NDAA，移除平台的責任豁免，使服務商可能因儲存的 CSAM 被告。他認為這等於繞過憲法第四修正案、把「自願掃描」變成實質強制，而對端對端加密的例外很少，加密備份也可能被迫掃描；結果很可能是規則不公開、會隨時間擴大的 AI 掃描。法案目前因 FISA 702 續期在眾議院暫時卡住。<a href="https://blog.cryptographyengineering.com/2026/12/11/stop-the-stop-csam-act/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50854703">HN 討論</a></li>
+<li><b>輕鬆一下：260 萬年前，人類祖先已經在分解大象</b>——衣索比亞 Afar 的 Ali Toyta 2 遺址出土一具幾乎完整的 Elephas shungurensis 骨架，旁邊有 513 件剝片石器、兩顆錘石；一根肋骨上有四道平行的 V 形切痕。從石片拼合可知現場至少打製了 17 次工具，石料是從約 500 碼外的礫石床搬來的。屠宰者是哪個物種還不知道，研究刊於 12 月 9 日的 Nature。<a href="https://www.smithsonianmag.com/smart-news/researchers-in-ethiopia-unearthed-the-earliest-evidence-of-human-ancestors-butchering-an-elephant-2-millions-years-ago-180990020/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50852616">HN 討論</a></li>
+</ul>
+</article>
+</body>
+</html>

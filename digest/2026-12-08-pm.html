@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-08（週二）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-08（週二）</h1>
+<p><b>今日導讀</b>：今晚的主線是「把世界先算好，再畫出來」。清華與生數的 Vidu S3 把即時互動影片做到 1080p 串流，遊戲模式乾脆讓 coding agent 寫遊戲邏輯、影片模型只負責上色；NAVER × KAIST 的 Seoul Drive Model 先用真實首爾地圖與 LLM 駕駛跑交通模擬，再把結果渲染成街景影片；NTU 的 UniGaussianGPT 則讓一個 autoregressive 模型同時生成與理解可拆解的 3DGS 室內場景。快速瀏覽裡，可靈團隊用 digital twin 糾正影片 world model 的接觸細節，Felix Heide 團隊在生成像素前先規劃物體運動，都是同一個方向。新聞方面，Linux 核心一天兩個值得更新的漏洞、Zoom 自製 codec 的未修補 overflow，還有一則需要冷靜看待的 ABC 猜想證明宣稱。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Vidu S3（清華大學 × 生數科技，朱軍、陳鍵飛、鮑凡）：即時 avatar、即時編輯，以及「程式碼驅動」的遊戲世界</h3>
+<p><a href="https://arxiv.org/abs/2612.05429">arXiv:2612.05429</a>｜cs.CV｜Tsinghua University、Shengshu Technology｜HF 本日 286 票（今天最高）</p>
+<p><b>問題</b>：Sora、Veo、Wan、Seedance 這類影片模型仍是離線、一次性的：使用者送出 prompt，等幾分鐘拿到一段成片。作者主張「即時互動」的需求遠大於「可重播的短片」，因此要讓影片能邊生成邊被打斷、被改寫，而且延遲低到可以對話。Vidu S3 是同一個 S3 backbone 衍生的三個系統：Avatar（說話的數位人）、Editing（即時影片編輯）、Game（可玩的遊戲世界）。</p>
+<p><b>方法</b>：S3 base model 是一個同時生成影片與音訊的雙向 diffusion model；DiT 裡影片、音訊、文字 token 各自投影，影片支流第一個 block 用 dense FFN，之後改成 sparse MoE，Avatar 的 MoE 總參數「超過 130B」。語音條件結合 Wav2Vec2 語意特徵與 DAC latent，文字用 T5 Gemma 編碼。生成以約 0.5 秒為一個 chunk，用 flow matching；KV cache 保留 attention sink 加 sliding window（沿用 LongLive）。把雙向模型改成 causal 的步驟是重點：先用 Hybrid Forcing（混合 Teacher Forcing 與 Diffusion Forcing），再用作者的 Self-Replay Forcing，損失是 L_DMD 加上解碼後畫面的 perceptual loss（LPIPS + DINOv2）。另有一步式串流超解析 FastVS2R，以前一個 chunk 重新編碼的高解析畫面當參考。Editing 版本拿掉音訊，把來源影片與參考圖放進 in-context，並限制每個目標 frame 只看同時間的來源 frame（frame-aligned attention）。最有意思的是 Game：narrative agent 寫劇情階段、role-play agent 扮演 NPC、coding agent 在執行期直接 patch 遊戲程式碼而不重置 session；遊戲引擎只輸出低保真 RGB，再由 Editing 架構的串流 renderer 依風格參考圖補上材質與光影。推論端用 SageAttention / SpargeAttention / Sparse-Linear Attention 逐層混合、MoE 層 W4A8 量化、CUDA Graphs 與 tensor parallel，還能左右眼一起渲染給 VR。</p>
+<p><b>結果</b>：自建 S3-Bench 共 500 題（Avatar 147、Editing 229、Game 124）。Avatar 語音驅動整體分數 4.601（1–5 分），高於自家前代 Vidu S2-Avatar 4.478、TaoMate-R1 4.255、LTX-2 3.501；「瞬間換背景」3.751 對 S2 的 2.749。公開 benchmark 上，MoChaBench Sync-C 6.667、GroundedInter full-step 56.93%（LongCat 22.06%）。Editing 在 RefVIE-Bench 3.675 對 JoyAI-Video-Edit 3.114，在 Sparkle 只以 3.1488 對 3.1469 小勝。Game 的人類偏好測試中，10 秒 world-model 片段對 Genie 4 的勝率為 0.900、對 LingBot World 2.0 為 0.943。結論宣稱三個系統都能在「消費級 GPU」上即時串流 1080p。</p>
+<p><b>限制與疑問</b>：論文沒有給出具體延遲、FPS 或 GPU 型號，「消費級 GPU 即時 1080p」與「130B MoE」放在一起需要更多細節才能相信。主要分數來自自建 benchmark 與 Gemini judge；作者自己也承認 Game 評測沒有測試執行期改程式碼、互動規則是否正確、跨場景的狀態是否保存，而這恰好是 code-driven 設計最該被驗證的部分。Avatar 最弱的是「走進新背景」與「漸進換衣」。</p>
+<p><b>為什麼值得看</b>：Game 的拆法很值得 world model 研究者參考：狀態與規則交給可執行程式，影片模型只當 neural renderer，這讓「記憶」與「一致性」從生成模型的負擔變成程式的責任。對做機器人模擬的人來說，「低保真引擎 + 串流風格化 renderer」也是 sim-to-real 外觀差距的一條實用路線；Self-Replay Forcing 則是把雙向 video DiT 改成 causal 的另一個可比較的配方。</p>
+
+<h3>2. Seoul Drive Model（KAIST × NAVER AI Lab × 首爾大學，Seungryong Kim、Sangdoo Yun）：把真實街道變成可程式化的駕駛世界</h3>
+<p><a href="https://arxiv.org/abs/2612.11222">arXiv:2612.11222</a>｜cs.CV｜KAIST AI、NAVER AI Lab、SNU AIIS</p>
+<p><b>問題</b>：現有方法各缺一角。街景 world model（Streetscapes、Seoul World Model）外觀是真實地點，但車流不會對號誌或其他駕駛起反應；駕駛 world model（MagicDrive、OmniDreams）可以由 HD map 和 3D box 控制，但交通是從 log 重播；SUMO 這類交通模擬器能跑真實路網，卻只輸出車輛狀態、沒有影像。作者想要的是：問「如果這條車道封閉」「如果派一台救護車」，系統就能在真實的首爾街頭模擬出交通反應，並從任何一台車、任何時間點渲染影片。</p>
+<p><b>方法</b>：核心是把「發生什麼」和「看起來如何」分開。世界狀態 s_t 由靜態地圖、號誌與所有車輛行人組成：車道圖來自韓國國土地理資訊院的車道級地圖，建築來自 V-World，號誌用首爾 C-ITS 資料，背景車流按 TOPIS 的實測流量放置，街景照片裡的車則用 WildDet3D 偵測後放到車道上。Server agent（LLM）把自然語言要求寫成可執行程式，呼叫 spawn 車輛、改號誌等 API，跑完讀文字報告，事件沒發生就改程式重跑；每台不受程式控制的車由 client agent（Gemma-4-31B）駕駛，只看局部觀測與喇叭、警笛這類訊號，也不知道原始要求。渲染端是從 Cosmos3-Nano 初始化的 DiT，條件包括投影到該車相機的 3D box 狀態影片、用 Depth Anything 3 把附近街景照片 warp 到相機視角的影片（先用 SAM3 去掉動態物體），以及原始街景參考圖。為了讓不同車輛視角看到的同一台車長得一樣，作者設計 Consensus Cache：車第一次出現時被切出來、抬成 3D 點雲存在 box 座標系，之後任何相機都把它 splat 回去。訓練用 29,222 段駕駛影片（首爾街景、nuScenes、Argoverse 2、Waymo），16 張 H100 跑 20K iteration。</p>
+<p><b>結果</b>：nuScenes-Ref-Bench（30 個場景、各 220 frame）上 FID 19.38、FVD 132.9、PSNR 20.90，明顯好於 HorizonDrive（30.36 / 205.9 / 17.04）、MagicDrive-V2 與 Seoul World Model（FID 43.12）；唯獨 box 對齊的 LET-APL 輸給 HorizonDrive（0.144 對 0.188）。沒有首幀時拿掉 cache，PSNR 掉 2.97 dB。整套系統在 Seoul-Request-Bench（240 個情境，分一般交通、碰撞互動、罕見事件三級）上，VLM 判定「要求的事件有發生」的比例為 0.781，Cosmos3-Nano 0.529、Wan2.2-I2V-A14B 0.506；把分散式 LLM 駕駛換成單一中央 LLM 降到 0.656，換成規則式駕駛只剩 0.425。</p>
+<p><b>限制與疑問</b>：作者承認系統需要同一城市的街景與交通資料，沒有街景照片的街道就畫不出真實樣貌，3D 偵測漏車或誤報會造成車輛突然出現或消失。Request-Bench 的題目由 LLM 出、答案由 VLM 判，而且 baseline 是沒有模擬器的 I2V 模型，比較本身就偏向 SDM；論文也沒報告每段影片的生成成本。</p>
+<p><b>為什麼值得看</b>：這是「simulator 決定狀態、生成模型負責外觀」的完整示範，而且狀態來源是真實公開資料，不是合成。對自駕或機器人研究者，Consensus Cache 的「物件以 box 座標系存點雲、跨視角 splat」是解決多視角生成一致性的便宜作法；用 LLM client agent 產生會互相反應的車流，也可以直接拿來做 closed-loop 規劃的 counterfactual 測試。</p>
+
+<h3>3. UniGaussianGPT（NTU × 浙大 × Monash，Jia-Wang Bian）：一個 autoregressive 模型同時生成與分割可拆解的 3D Gaussian 場景</h3>
+<p><a href="https://arxiv.org/abs/2612.07585">arXiv:2612.07585</a>｜cs.CV｜Nanyang Technological University、Zhejiang University、Monash University｜HF 26 票</p>
+<p><b>問題</b>：GaussianGPT 這類 autoregressive Gaussian 場景生成器能一步步「長出」房間，但輸出沒有語意標籤；而且訓練資料靠光度擬合得到，被遮住的表面（沙發背面、床底、桌下的地板）是空的，作者稱之為 surface soup。結果是你沒辦法把一張椅子拿走，拿走後也會留下一個洞。</p>
+<p><b>方法</b>：表示法沿用 GaussianGPT：sparse convolutional autoencoder 加 lookup-free quantization（4,096 個 code），把 2.5 cm 的 base voxel 壓成 20 cm 的 latent voxel，每個佔據格序列化成「位置 token + 特徵 token」。生成器是 24 層、寬 1024 的 causal transformer，3D RoPE，context 16,384 token，涵蓋 4 公尺見方的一塊，從 GaussianGPT 公開權重初始化。語意的作法很省：在每個特徵 token 的 hidden state 上接一個兩層 MLP（0.54M 參數）直接讀出 23 類標籤，不增加任何 token，損失是 L_LM + λ·L_sem（λ=1）。解決空心問題靠資料：從 3D-FRONT 的房間佈局出發，家具改用 11,034 個完整的 3D-FUTURE mesh 轉成 Gaussian，每件家具與空房間分開擬合，背面與底面因此都存在；並在 tokenizer 加一個 attribute loss，直接監督同一 base voxel 內的不透明度、尺度與顏色。</p>
+<p><b>結果</b>：3D-FRONT 上 480 個保留區塊的 3D 語意分割，mIoU 0.578，最強 baseline SceneSplat 為 0.385，IGGT 0.343。無條件生成的 appearance FID 70.67，對比 WorldGrow 84.78、GaussianGPT 89.64，以及在相同資料重訓的 GaussianGPT 79.35；layout FID 68.36 對 75.73（重訓版）。被遮表面的 hidden recall 從 GaussianGPT 的 83.32% 提升到 92.96%，PSNR 從 18.29 到 26.01。下游應用上，依預測標籤分群可分離 83.8% 的物件，從生成場景移除物件後 94.0% 不留洞。消融也很誠實：把骨幹凍結只訓 readout，mIoU 只有 0.342，代表理解能力需要和生成一起學；把語意權重 λ 提到 3，mIoU 升到 0.592，但 FID 變差到 75.51。</p>
+<p><b>限制與疑問</b>：所有數字都在合成的 3D-FRONT / 3D-FUTURE 上，Replica 只有定性結果；baseline 是作者在相同預算下微調的。標籤解析度是 20 cm 一格，實例分離靠 connected components 等 heuristic，兩個同類物件相距不到 10 cm 時只有 70.6% 能分開。類別是固定詞彙，不是 open-vocabulary。</p>
+<p><b>為什麼值得看</b>：它說明「生成模型的 hidden state 本身就是好的 3D 理解特徵」，而且只要一個極小的 head；這和最近把影片或影像生成器當通用視覺 backbone 的工作是同一條線，只是搬到 3DGS。對做場景編輯或機器人模擬資產的人，「物件與房間分開擬合以保留遮蔽面」是很實際的資料配方；接下來值得看的是換成 open-vocabulary readout，以及在真實掃描（ScanNet++）上能否成立。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>TwinWM（可靈 KlingAI Research × 國科大 × 上海科大）：digital twin 知道像素不知道的事</h3>
+<p>把 33B 的影片音訊生成器改成雙臂機器人的 action-conditioned world model：關節動作從立體聲音訊支流餵進去，多相機用 PRoPE 耦合。訓練時搭配校準過的 digital twin，提供反事實軌跡與真實接觸狀態，再用 Twin Preference Optimization（以接觸差異組成 preference pair 做 Flow-DPO）微調。AgileX Piper 上保留測試的放置 recall 從 48.1% 提升到 64.8%，抓取偏移的 lift-curve 誤差降 73%；Franka FR3 上與真機結果的一致率從 55% 到 85%。<a href="https://arxiv.org/abs/2612.08422">arXiv:2612.08422</a></p>
+
+<h3>MoPlan（Princeton，Felix Heide）：先決定誰動、往哪動，再生成像素</h3>
+<p>作者量到 Wan2.2-I2V-A14B 在 PisaBench 上，物體掉落一半高度的中位時間是 1.60 秒，真實影片只要 0.23 秒；還有忽略相反指令、憑空長出手、相機和物體運動綁在一起等問題。MoPlan 先為第一幀每個物體預測四秒的位移計畫，再微調生成器遵循計畫並用軌跡 reward 對齊，把落下時間拉到 0.28 秒，Physics-IQ Verified 從 31.8 提升到 41.4。<a href="https://arxiv.org/abs/2612.10531">arXiv:2612.10531</a></p>
+
+<h3>ReEmbody：不用目標機器人的新示範，把資料轉到另一種身體</h3>
+<p>用預先定義的任務 contract 保留互動順序，重播來源資料取出接觸與時序線索，再由 LLM agent 為目標機器人建構並修正 controller，成功的執行渲染成目標相機視角的觀測與動作配對。兩台不同配置的真實機器人、三個任務上，微調後 policy 平均成功率 78.3–85.0%；RoboTwin 2.0 的 16 組任務與機身配對中，learned policy 成功率 51.8%，RoboTwin 自己的 code-generation baseline 為 33.3%。<a href="https://arxiv.org/abs/2612.11007">arXiv:2612.11007</a></p>
+
+<h3>JAM（Weidi Xie 等）：0.09B 的 JEPA 式動作模型</h3>
+<p>每個觀測編成一個 state token，一個 causal predictor 同時當 world model 和 policy，只用 transition 與 action loss 端到端訓練，不需要本體感測輸入。0.09B 版本在 LIBERO 平均 98.4%，速度是 π0.5 的 10.1 倍、Fast-WAM 的 20.1 倍；0.37B 版本在 RoboTwin 2.0 平均 84.64%。如果成立，這是「VLA 不一定要大」的有力反例。<a href="https://arxiv.org/abs/2612.10944">arXiv:2612.10944</a></p>
+
+<h3>ManyUp（KAIST，Seungryong Kim）：任何 foundation model 的特徵都能多視角上採樣</h3>
+<p>把凍結 2D foundation model 的特徵抬到 3D 時，有解析度太粗與跨視角不一致兩個問題。ManyUp 不做 all-to-all cross-view attention，而是用幾何 foundation model 的 dense pointmap 當橋，每個高解析像素只看跨視角最近的 K 個 3D patch；訓練一次就能 zero-shot 套到沒見過的模型，在開放詞彙分割、part segmentation、part-aware grasping 上勝過既有上採樣方法（摘要未給數字）。<a href="https://arxiv.org/abs/2612.10935">arXiv:2612.10935</a></p>
+
+<h3>Who Moved the Robot?（Unnat Jain 等）：人形機器人資料集記得是誰在遙操作</h3>
+<p>Retargeting 會丟掉操作者的體型參數，但動作動態還在。在 BONES-SEED（522 位操作者、14.2 萬段序列）重定向到 Unitree G1 的軌跡上，性別分類 96.0%、操作者重新識別 Top-1 97.2%；對沒見過的操作者，年齡、身高、體重的中位誤差為 2.1 歲、3.9 cm、5.3 kg。分享人形資料集時要把這當成隱私問題，也意味著 policy 可能學到操作者的個人習慣。<a href="https://arxiv.org/abs/2612.08583">arXiv:2612.08583</a></p>
+
+<h3>Nanolize Code with Agents（NVIDIA 等，Song Han、Xiaojuan Qi）：讓 agent 把肥大的程式庫重寫成精簡版</h3>
+<p>從行為規格重寫整個 repo，並把原本的測試與輸出凍結成必須通過的檢查。九個 repo（包括 Detectron2）平均減少 45.3% 的 token，715 個凍結檢查全過；另外 14 個 C、C++、Rust、Go 等 repo 平均減少 58.8%。Agent 在精簡版 Detectron2 上做理解任務少用 36.5% token。HF 本日 256 票。<a href="https://arxiv.org/abs/2612.10354">arXiv:2612.10354</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Linux 核心：非特權使用者可以劫持別人的 TCP port（4.11 起）</h3>
+<p>CVE-2026-143532，CVSS 7.8。綁定 port 時核心會快取一個通過衝突檢查的 socket，之後相似的 SO_REUSEPORT socket 就跳過檢查，但這個捷徑忽略了 SO_BINDTODEVICE 與 IPV6_V6ONLY；攻擊者先綁一個不衝突的 IPv6-only socket，再綁一個衝突的 dual-stack socket，就能收走受害服務的新連線，而受害服務照常運作、不會察覺。4.11 到 7.4-rc3 都受影響，修正在 7.4-rc4 與 6.1.194、6.6.164、6.12.121 等 stable 版，沒有無副作用的設定層緩解。HN 討論指出實際條件較窄：需要本機執行權，且只影響綁在 0.0.0.0、port ≥ 1024 的服務，共用的實驗室伺服器與跳板機最該注意。<a href="https://www.openwall.com/lists/oss-security/2026/12/07/3">oss-security</a>｜<a href="https://news.ycombinator.com/item?id=50800677">HN 討論</a></p>
+
+<h3>另一個 21 年的 Linux 漏洞：構造的 IPv6 封包繞過防火牆</h3>
+<p>CVE-2026-139281，CVSS 9.1，不需認證。Netfilter 的 <b>nf_conntrack_reasm.c</b> 用 u8 存 Next Header 的 offset，一串 IPv6 extension header 讓 offset 超過 255 時會歸零，conntrack 記錄的傳輸層 tuple 就和實際送達的不同：防火牆以為是 UDP 53，實際送到 UDP 9999。2.6.15 到 7.3.x 開啟 IPv6 conntrack 都受影響，由法國 ANSSI 發現，目前沒有公開 PoC。兩則加起來，這週學校或實驗室的 Linux 機器值得排一次核心更新。<a href="https://orca.security/resources/blog/21-year-old-linux-kernel-flaw-enables-firewall-bypass-via-crafted-ipv6-packets/">Orca Security</a>｜<a href="https://news.ycombinator.com/item?id=50800830">HN 討論</a></p>
+
+<h3>在 Zoom 自製的 H.264 codec 裡找到 heap overflow，Zoom 說「沒有 overflow」</h3>
+<p>作者用 IDA Pro 手動逆向 Zoom 自己寫的 C++ H.264 解碼器（Windows 的 zlt.dll 等），發現 buffer 大小由 SPS/SEI 的畫面尺寸決定：超過 5120 bytes 的 SPS，或先送 1×1 SPS 再送較大的 SEI，就會溢位，並示範了覆寫虛擬函式指標的本機程式碼執行。遠端利用沒有做成，因為那條路徑需要伺服器對該 client 開啟 Scalable Video Coding。8 月回報，Zoom 10 月以「client 沒有 overflow 問題」結案、不給 bounty，作者發文時仍未修補。<a href="https://mrbruh.com/zoom/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50803168">HN 討論</a></p>
+
+<h3>NeDO（大連理工 × NVIDIA，Miles Macklin）：學出來的布料模擬迭代求解器</h3>
+<p>和今天的主題很合：一個約 11 萬參數的網路，學會迭代最小化 implicit Euler 的 incremental potential，可以和穿透截斷等數值技巧交錯使用；完全無監督訓練，不需要教師求解器或模擬資料，在一張 RTX 4090 上 98 分鐘訓完。作者自報在兩層服裝（45.4K 三角形）上，5 次迭代達 64.98 FPS 且零穿插，VBD 5 次迭代只有 12.12 FPS 且每幀 294 處與身體穿插。對做可變形物體操作或 digital human 的人，是 learned solver 從「近似」走向「求解器」的一個例子。<a href="https://zhoujingyu.com/nedo/">專案頁</a>｜<a href="https://news.ycombinator.com/item?id=50803387">HN 討論</a></p>
+
+<h3>Allstate 執行長：大停機是「必要的」，而且是「故意的」</h3>
+<p>美國保險公司 Allstate 從 11 月 23 日起系統停擺超過一週，代理商無法報價、出單、查紀錄，客戶租不到車、繳不了費，12 月 7 日部分內部系統仍未恢復。TechCrunch 取得的內部影片中，執行長 Tom Wilson 說這是依營運韌性計畫刻意關機，但拒絕說明觸發原因或是否遭到攻擊，只泛稱未授權存取與 AI 相關的威脅；Allstate 目前沒有向 SEC 申報資安事件。<a href="https://techcrunch.com/2026/12/07/allstate-ceo-says-widespread-tech-outage-was-necessary-and-done-intentionally/">TechCrunch</a>｜<a href="https://news.ycombinator.com/item?id=50803268">HN 討論</a></p>
+
+<h3>Alpöge 宣稱證明 ABC、Vojta 等數論猜想，但目前只有一則推文</h3>
+<p>數學家 Levent Alpöge 在 X 上宣稱證明了 ABC 猜想、Vojta 猜想等一系列數論難題，並表示關鍵的新定義「大量」借助 Claude 找到。HN 評論者查看他附上的 Lean 檔案後指出，裡面列出的命題比推文更多（Erdős–Szemerédi、Uniform Mordell 等），但沒有實際證明，論文也尚未公開；也有人提醒，這種「全部押在一個 lemma 上」的長篇論證最容易產生、也最難審查。在證明公開並被檢驗前，請當成待驗證的宣稱。<a href="https://twitter.com/__alpoge__/status/2130080183470411888">原推文</a>｜<a href="https://news.ycombinator.com/item?id=50802204">HN 討論</a></p>
+
+<h3>所以軟體現在都免費了？</h3>
+<p>Mat Duggan 曾在芝加哥替設計部門管 Mac 與 Adobe 授權。他認為軟體真正的護城河不是程式碼，而是信任與多年的肌肉記憶，Adobe 改成 Creative Cloud 訂閱、加上 dark pattern 與解約費，等於自己把信任送掉。他實際試用 AI 生成的 Lightroom 替代品，發現夠快也夠用；InDesign 替代品則還差很遠，因為排版錯誤很難察覺。他的結論是不確定未來會怎樣，但這場比賽像馬和汽車賽跑。<a href="https://matduggan.com/so-all-software-is-free-as-in-money-now/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50792816">HN 討論</a></p>
+
+<h3>輕鬆一下：Thank You HN，六年的數學</h3>
+<p>HN 使用者 susam 六年前被一則留言鼓勵，在離開學校 15 年、全職工作的情況下報名英國 Open University 的數學課，今年以 Distinction 完成數學碩士，修過解析數論、Galois theory、coding theory 與變分法，他說這和彈鋼琴一樣是興趣。留言區是今天 HN 最溫暖的地方，許多人分享自己 30、40 歲才開始讀碩博士的故事，也有人討論在 AI 時代親手做難事的樂趣還剩多少。<a href="https://news.ycombinator.com/item?id=50798828">HN 討論</a></p>
+</article>
+</body>
+</html>

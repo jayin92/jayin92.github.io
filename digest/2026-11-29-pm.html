@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-11-29（週日）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-11-29（週日）</h1>
+<p><b>今日導讀</b>：週日 arXiv 沒有新列表，HF 每日榜也停在週五，所以今晚從本週還沒讀過的論文裡挑。三篇深讀都在問同一件事：你拿來判斷「做得好不好」的那個訊號，真的可信嗎？Graph Anchors 發現 latent world model 的目標距離離目標稍遠就變成擲硬幣；SealedLoop 發現自我改進迴圈裡的 judge 會把失敗當成功；Kwang Moo Yi 團隊則放棄像素對應，改用物體之間的 3D 關係來對齊多台相機的時間。新聞方面有用 INT8 模擬 FP64 的新結果、手機鏡頭的光學拆解，以及一篇被大量轉貼的「請先搞懂到底發生了什麼」。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Graph Anchors：latent world model 規劃遠目標會失敗，因為距離訊號只在附近有用</h3>
+<p><a href="https://arxiv.org/abs/2611.34509">arXiv:2611.34509</a>｜cs.RO / cs.LG｜有專案頁與程式碼</p>
+<p><b>問題</b>：LeWM、DINO-WM 這類 latent world model 的規劃方式是：用 CEM 取樣動作序列，在 latent space rollout，挑最後狀態離目標影像 embedding 最近的那組。近目標沒問題，但在 PointMaze-Medium 上，LeWM 對 50 步外的目標能解 50%，200 步就剩 13%；Push-T 在 150 步只剩 5%，常常把推桿停好、T 字塊留在原地。</p>
+<p><b>方法</b>：作者先不跑 planner，直接在錄好的資料上測「latent 距離較小的鄰居是否真的比較接近目標」，定義 directional ranking accuracy ρ(h)。結果分出兩種失敗。一是 range：ρ 在目標旁接近 1，六跳以內就掉到 0.50–0.59，也就是擲硬幣；raw pixels、DINOv2、CLIP、SigLIP、V-JEPA 2、LeWM 六種表示都一樣，所以不是 encoder 沒訓練好。二是 focus：整張圖的距離被機械手臂主導，在 Meta-World 上只移動手 5 cm 的代價，是物體沒到位的 2.6 到 14 倍，原版 cost 解了 72 個物體 episode 中的 0 個。解法完全不用訓練：用 world model 自己的訓練幀建一張稀疏圖（同 episode 的時間邊，加上 latent 距離小於一個 action block 中位數的 10-NN 邊），從目標跑一次反向 Dijkstra，每次重規劃時把目標換成最短路徑上 K 步之後的 anchor。接觸任務再把跨 episode 的邊加權 λ=3，讓路線盡量沿著真實錄到的推動；CEM 的評分也從「最後一步的距離」改成「整段 rollout 最接近 anchor 的距離」，避免在 anchor 前煞車。encoder、predictor 和 CEM 超參數都不動。</p>
+<p><b>結果</b>：PointMaze-Medium 200 步從 13% 到 85%，PointMaze-Large 400 步從 8% 到 87%，Two-Room 75 步從 31% 到 93%；用接觸設定（K=2, λ=3）時 Push-T 150 步從 5% 到 71%，高於 AP 的 65%。把 CEM horizon 加倍，對遠目標仍是 12%，證明問題不在搜尋強度。GCIVL、HILP 在 Two-Room 上還有 81%、87%，但在 PointMaze-Large 400 步都不到 10%。</p>
+<p><b>限制與疑問</b>：前提是訓練資料覆蓋了要走的路線；導航和接觸要用兩組不同設定。OGBench-Cube 只從 26% 升到 39%，仍低於 AP 的 53%，因為 40 次失敗裡有 15 次根本沒碰到方塊：錄好的軌跡無法合成精細的抓取。</p>
+<p><b>為什麼值得看</b>：這是一個很好的「先量測、再修」範例。ρ(h) 這種診斷非常便宜，任何用 latent 距離當 reward 或 goal cost 的工作都該先跑一次。對影片 world model 做長程規劃的人，也可以思考 anchor 的來源能不能從錄下的幀換成生成的子目標。</p>
+
+<h3>2. SealedLoop：機器人自我改進時，決定「留不留」的 judge 不能在迴圈裡</h3>
+<p><a href="https://arxiv.org/abs/2611.33794">arXiv:2611.33794</a>｜cs.RO｜實驗含 LIBERO、NAVSIM 與一台實車</p>
+<p><b>問題</b>：VLA 和自駕 planner 越來越常用自我改進：rollout、judge 標好壞、只用好的資料微調、重複。但決定新 policy 是否比較好的，往往就是迴圈裡訓練用的同一個 judge，證據並不獨立。作者把「迴圈說有進步，其實沒有」拆成兩種來源：judge error（judge 在自己的資料上就判錯）和 transfer gap（在迴圈資料上的真實進步，到沒看過的情境就不見了）。</p>
+<p><b>方法</b>：加一個 sealed judge，它的資料、參數與排程對 improver 完全隱藏，條件在 improver 開跑前就固定。新 policy 和舊 policy 在 sealed pool 上成對執行，用 betting confidence sequence 做 anytime-valid 的序貫檢定：下界大於 0 才接受，上界小於 0 就拒絕，預算用完仍未決就回滾。這樣「留下更差 policy」的機率不超過 α=0.05。同一個迴圈分別由兩個 judge 決定各跑一次，兩邊每一代都打分，就能逐代量出 judge gap 並分解。測試平台：LIBERO-Object（OpenVLA-OFT 少樣本起點，rejection-sampling 微調，success classifier 會用自己的標籤更新）、NAVSIM（DiffusionDrive 只用拉斯維加斯、匹茲堡、新加坡的 20,000 幀訓練，sealed judge 是波士頓 16,685 幀的 PDMS），以及一台線控電動廂型車。</p>
+<p><b>結果</b>：操作任務上，有一代的 classifier 把 196 個失敗中的 65 個判成成功（物體卡在籃子邊緣，看起來像放好了）；classifier 留下 1 個 sealed 判定更差的候選，並回滾了 3 個真實的進步。駕駛上，用自己的 critic 決定時三個 seed 都留下了更差的 policy，sealed 檢定則 15 個全部回滾。更關鍵的是 transfer gap：從官方 checkpoint 出發的版本在迴圈自己的幀上 +0.047 到 +0.058，在波士頓卻是 −0.107 到 −0.075，所以就算 judge 完全準，也會留下 8/15 的退步 policy。在已知真實增益的配對上，sealed 檢定接受 12 個真進步中的 11 個，59 個退步一個都沒接受；一個設計成會進步的駕駛迴圈最後 PDMS 0.674，對照用自己 critic 的 0.649（起點 0.638）。四個現成 VLM 和一個 robot reward model 當 judge 也都不能取代 sealed judge。實車上，ReCogDrive 的 RL 版本在 6 組盲測中都比 IL 版開得更深入左彎，但兩者都沒有完成。</p>
+<p><b>限制與疑問</b>：迴圈都在模擬中，操作只有三個短任務；NAVSIM 是重播日誌，其他車不會反應；實車只有一台車、一個改進步驟、沒有障礙物。</p>
+<p><b>為什麼值得看</b>：做 VLA RL 或 reward model 的人可以直接把「sealed pool + 序貫檢定」當成迴圈的驗收規則。65/196 這個數字也提醒我們：learned success detector 最容易被 policy 生成的「看起來像成功」的失敗騙過。</p>
+
+<h3>3. 用物體之間的 3D 關係同步多台相機：不再匹配像素</h3>
+<p><a href="https://arxiv.org/abs/2611.33387">arXiv:2611.33387</a>｜cs.CV｜Sujong Shin、Sang-Il Choi、Kwang Moo Yi（UBC 等）</p>
+<p><b>問題</b>：動態 3D 重建、free-viewpoint rendering 需要時間對齊的多視角影片，但各自錄的影片常沒有硬體觸發或時間碼。近期方法（Sync-NeRF、動態 Gaussian 聯合估 offset、VisualSync 匹配點軌跡）都依賴像素或點的跨視角對應，偏偏帶有最多時間資訊的移動區域最難匹配。</p>
+<p><b>方法</b>：回到「用物體」的老想法，但用 foundation model 現代化。把每台相機的首、中、末幀一次丟給 GPT-5.4，請它列出跨相機共通、運動有資訊量的物體，每個給一句描述（如「穿粉紅格子襯衫的男人」）；用 SAM 3 以文字 prompt 分割追蹤，Video Depth Anything 給 metric depth，mask 質心反投影得到 3D 位置。在每台相機自己的座標系裡算物體的速度、位移和兩兩距離；只要深度在時間上是常數倍率，這些量在對齊後就會成比例，所以用 Pearson 相關比較，不需要相機姿態。外觀分不出的實例（一群鴿子）用「到其他物體的排序距離」配對，配合匈牙利演算法。另外用 CoTracker3 的 2D 運動量當備援。每對相機在 ±50 幀內找相關最高的 offset（Fisher 轉換、trimmed mean、z-score 加權），再用 IRLS 整合成全域 offset。第一人稱相機看不到穿戴者，就把穿戴者當成位於相機中心的物體。</p>
+<p><b>結果</b>：全域 offset 平均誤差（ms）：EgoHumans 44.5（VisualSync 122.1）、CMU Panoptic 11.1（112.6）、3D-POP 1.7（114.7）；後兩者中位數為 0。合成的 UDBD 上 8.7，輸給用 GT pose 的 Sync-NeRF（0.4），但 Sync-NeRF 在真實資料上誤差超過 900 ms。在 EgoHumans 上，VisualSync 給 GT pose 也還有 72.4 ms。和以人體姿態為基礎的 SeSyn-Net 比，成對誤差 246.2 對 511.1 ms。消融顯示任何單一 cue 都會在至少一個資料集失敗。</p>
+<p><b>限制與疑問</b>：需要已知內參；只估整數幀、單一 frame rate，沒有 sub-frame 精度；每個場景都要呼叫一次商用 VLM。基線數字取自 VisualSync 論文，crop 不完全相同，作者有報告五個隨機 crop 的標準差。</p>
+<p><b>為什麼值得看</b>：做多視角動態資料採集或 4D GS 的人，這是一個不需訓練、可直接接上的前處理。「在各相機內獨立算不變量，再跨相機比較」這個思路，也能延伸到相機校正或 rolling shutter 的對齊。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>SprintGS：把 FastGS 再加速 2.15 倍</h3>
+<p><a href="https://arxiv.org/abs/2611.33796">arXiv:2611.33796</a>｜作者 profile FastGS 後發現，模型已經很精簡，但 rasterization 仍是最大開銷，而 loss 計算不隨 Gaussian 數量縮小。SprintGS 用排程式的 tile culling（粗 footprint 逐漸退火到精確）、剔除已收斂且近乎透明的 Gaussian、減少 GPU thread 間交換的 backward，以及在 forward 就算完 loss 和梯度的 fused loss。品質相當下比 FastGS 快 2.15 倍，高品質設定 1.81 倍，也能加速動態、稀疏視角和表面重建。</p>
+
+<h3>3DGS 的二階最佳化：選對視角、重用 transmittance</h3>
+<p><a href="https://arxiv.org/abs/2611.33698">arXiv:2611.33698</a>｜ACCV 2026｜多視角 batch 的二階更新次數少、步伐大，所以每次更新的場景覆蓋更重要。作者提出考慮重疊的視角選擇以減少冗餘，並把多個視角的取樣像素合併處理，重用渲染時快取的 transmittance 與累積顏色。在三個資料集上，用不到一半的時間就比取樣二階 baseline 的 PSNR 更高。</p>
+
+<h3>EiT：pixel-space diffusion 的設計因素</h3>
+<p><a href="https://arxiv.org/abs/2611.34093">arXiv:2611.34093</a>｜受 denoising autoencoder 啟發，做了在 channel 維度壓縮的 U 形 pixel diffusion transformer。作者發現 pixel 和 latent DiT 的表示都有三階段動態（去噪/局部特徵擴張、basis lift-up、posterior projection），早去噪、長 lift-up 與較好生成相關。ImageNet 256 FID 1.61（JiT 1.85），512 為 1.73（1.99）；把 patch 延伸到時間維度後，在 Kinetics-600 上 FVD 勝過參數量相當的 video latent diffusion。</p>
+
+<h3>LuxAvatar：單張肖像、即時可重打光的頭部 avatar</h3>
+<p><a href="https://arxiv.org/abs/2611.34940">arXiv:2611.34940</a>｜拆成可動的 3D intrinsic Gaussian proxy（光柵化出 PBR buffer）和一個 causal autoregressive neural shader，後者把 forward rendering 當成條件式影片擴散，不做顯式 PBR 計算。從多步雙向的重打光 teacher 蒸餾成兩步 causal shader 來達到即時串流，再用混合資料集針對人頭微調。</p>
+
+<h3>FineDex：指定「用哪根手指」的人物互動生成，接到真機靈巧手</h3>
+<p><a href="https://arxiv.org/abs/2611.34884">arXiv:2611.34884</a>｜生成身體、手、物體的協調動作，能依照「用哪隻手、哪根手指、接觸可動物體的哪裡」這類細粒度指令。生成結果當成先驗，交給在物理 digital twin 中練習的 agent 找出可行的接觸策略，測試時適應、不需逐例重訓，並部署到真實的靈巧手 humanoid 上。</p>
+
+<h3>RePace：微調前先把示範加速，VLA 就會變快</h3>
+<p><a href="https://arxiv.org/abs/2611.34864">arXiv:2611.34864</a>｜VLA 會繼承人類示範的慢節奏。RePace 對每段視窗試多個加速倍率，比較產生的觀測-動作對，再讓預訓練語言模型依任務指令和視覺 context 選出整段 episode 的加速曲線，精細對準時放慢、穩定移動時加快。在 LIBERO 和 RoboCasa-Kitchen 上整體執行效率勝過 baseline，Franka 真機三個任務的成功率持平或更好、完成更快。</p>
+
+<h3>CoTacWAM：讓 world-action model 同時看手腕相機與觸覺</h3>
+<p><a href="https://arxiv.org/abs/2611.34117">arXiv:2611.34117</a>｜手腕影像看到附近的幾何，觸覺記錄實際接觸，兩者描述的是同一個局部互動。CoTacWAM 學兩者共享的「接觸語意」，同時保留各自獨有的資訊，所以缺一個模態時也能運作；失敗被獨立偵測器確認後還能自主重試。在四個真實任務上優於所比較的 baseline。</p>
+
+<h3>StateWeaver：長影片生成裡「狀態改變」的一致性</h3>
+<p><a href="https://arxiv.org/abs/2611.34290">arXiv:2611.34290</a>｜HF 29 票｜多 agent 的長影片生成流程。review 發現的狀態差異會轉成具體的視覺資產需求，用來重建參考圖、驗證和重生成，並把確認過的結果連到資產狀態、故事時間和參考版本，供後續鏡頭沿用；執行 context 依任務、片段、修復輪次隔離。在多個 benchmark 上跨鏡頭一致性優於現有方法。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>用 INT8／FP8／FP4 GEMM 模擬 FP64，在 B300 上最快 83 倍</h3>
+<p><a href="https://arxiv.org/abs/2609.37693">論文</a>（Mazumder、Calotoiu、Hoefler）｜HN 59 分｜<a href="https://news.ycombinator.com/item?id=50685643">HN 討論</a>。Ozaki scheme II 用對兩兩互質模數取餘數的方式，以 INT8 矩陣乘法拼出 FP64 結果。這篇把整個家族寫成一個組合最佳化問題：在給定格式、accumulator 和內積維度下，選模數和計算方式使低精度 GEMM 數最少，並推出下界。結果得到第一個 FP6 方案、比過去更省的 FP8 方案，以及在特定模數範圍內可證明最省的 FP4 方案；在三種 Blackwell GPU 上都比原生 FP64 快。同一天 HN 也在討論 Lemieux 與 Overton 的綜述 <a href="https://arxiv.org/abs/2611.00301">The Rise of Low Precision Floating Point</a>（<a href="https://news.ycombinator.com/item?id=50636799">討論</a>），整理 16、8、4 位元浮點格式的來由和標準化，留言補了 Gustafson 的 posit。對做科學計算或可微分模擬的人來說，「硬體只剩低精度單元」這件事正在被演算法補回來。</p>
+
+<h3>手機鏡頭比單眼變焦鏡更難設計？一篇從專利拆 iPhone 鏡頭的長文</h3>
+<p><a href="https://www.pencilofrays.com/smartphone-lens/">原文</a>｜HN 45 分｜<a href="https://news.ycombinator.com/item?id=50644839">HN 討論</a>。作者是曾在塑膠鏡片廠做設計到量產的光學工程師。核心論點：單眼鏡頭可以靠加空間、加鏡片、用特殊玻璃解像差，手機鏡頭的感測器離第一面常不到 10 mm，還得滿足感測器微透鏡的 chief ray angle 規格、成本和千萬級良率。可用的塑膠材料很少，所以修正只能靠極端的非球面，後面幾片其實是在「管理光線路徑」。九片式專利裡，第 8、9 片的折射率 1.566、Abbe 37.4，落在兩群常見塑膠之間的空白地帶。射出成型非球面的形狀誤差大約 0.1 µm RMS。HN 上有攝影師認為 24-70mm 並不簡單，也有人希望補上對焦馬達等機構。做 computational photography 或相機模型的人，可以從這篇理解鏡頭為什麼帶來那樣的像差和 shading。</p>
+
+<h3>「搞懂到底發生了什麼」的重要性</h3>
+<p><a href="https://blog.jsbarretto.com/post/understanding">原文</a>｜HN 383 分｜<a href="https://news.ycombinator.com/item?id=50682381">HN 討論</a>。Joshua Barretto 剛當上一個大型、缺文件專案的技術負責人。他認為 programmer 和 engineer 的分界在於面對意外的反應：改了不相干的東西 bug 卻消失了，前者當作天意繼續走，後者把它當線索。他勸新人抵抗「丟給 Claude 就好」的誘惑，因為解答周圍的「負空間」才是學習所在，你的職涯利益和老闆的利益在這裡分歧了。文末是一位資深同事只憑一行 kernel log，就認出是動態 linker 處理未對齊 ELF segment、把 ARM 函式當成 Thumb 執行的舊 bug。HN 上有人延伸到「系統複雜到沒人能修」的社會風險，也有人說這只是「誰才算真正開發者」的老爭論重演。</p>
+
+<h3>PocketBase 搬離 GitHub</h3>
+<p><a href="https://github.com/pocketbase/pocketbase/issues/7872">公告</a>｜HN 315 分｜<a href="https://news.ycombinator.com/item?id=50682659">HN 討論</a>。這個單人維護的 Go 後端專案改放在作者自己寫的 git forge BugStage 上（我沒能直接讀到公告，以下依 HN 留言的引述）。公告中提到，明顯由 LLM 寫的「表演式」安全回報，不論是否有效都不再審閱，這點在 HN 引起反彈。另一個值得想的觀點是：在 GitHub 上棄坑只要按 archive，自架 forge 則需要有人一直付主機和網域的錢，維護者失去興趣後程式碼可能就消失了。</p>
+
+<h3>導電染髮劑讓頭髮變成 EEG 電極</h3>
+<p><a href="https://spectrum.ieee.org/hair-dye-eeg-electroencephalography">IEEE Spectrum</a>｜HN 55 分｜<a href="https://news.ycombinator.com/item?id=50659844">HN 討論</a>。根特大學與林雪坪大學的團隊做了兩種導電高分子染劑 eHAIR：一種好塗好洗，適合臨時記錄；一種直接在髮絲上長出導電高分子，洗頭後仍能維持數天到一週。在大鼠上能當作免凝膠的 EEG 介面，相容現有硬體，還能做出電晶體和放大器；外層的絕緣塗層防止不同位置的頭髮互相串訊。目前只在動物上測試，作者說移動、流汗、洗頭和頭髮生長的影響都還要研究。HN 上有人點出睡眠監測是殺手級應用，但枕頭整夜摩擦也是最嚴苛的考驗。</p>
+
+<h3>輕鬆一下：Tiny SFO，即時的舊金山機場迷你模型</h3>
+<p><a href="https://tinysfo.com/">網站</a>｜HN 467 分｜<a href="https://news.ycombinator.com/item?id=50681616">HN 討論</a>。飛機位置來自 adsb.fi，還有航班、ATIS、塔台與地面管制的文字紀錄、跑道燈光，以及 BART 和 Caltrain（Caltrain 依時刻表估算位置）。看到的塗裝會收進你的收藏，網站還藏了不少彩蛋。HN 上有人建議同時開 LiveATC 的 KSFO 頻道當背景音，也有人討論它是用 AI 做的，認為沒有 AI 這種沒法賺錢的作品大概不會存在。</p>
+</article>
+</body>
+</html>

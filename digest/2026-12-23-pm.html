@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-23（週三）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-23（週三）</h1>
+<p><b>今日導讀</b>：今晚的關鍵字是「先建結構，再補外觀」。SIMON 讓 coding agent 用程式寫出人形機器人的全身動作，S2S3D 先把 3DGS 場景去色、只留幾何，再讓影片模型補顏色；WorldFlow 則先在 V-JEPA 表徵空間生成「世界狀態」，最後才渲染成像素。新聞部分有 METR 進駐 Anthropic 兩個月的監控評估報告，以及 Google DeepMind 談 Gemini 怎麼追回前沿。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. SIMON（UIUC × Stanford × Amazon FAR，Saurabh Gupta、C. Karen Liu）：讓 coding agent 從零寫出人形機器人的全身動作程式</h3>
+<p><a href="https://arxiv.org/abs/2612.35514">arXiv:2612.35514</a>｜cs.RO｜UIUC、Stanford、Amazon FAR</p>
+<p><b>問題</b>：人形機器人的 tracker 越來越強，但每個新任務的參考動作還是要靠遙操作、動捕或特定影片。作者問的是：coding agent 能不能直接合成 29 個關節加 6-DoF 浮動基座、50 Hz 的全身動作，從物理執行的回饋裡修正，還能把學到的東西帶到新場景？</p>
+<p><b>方法</b>：兩層架構。上層是 coding agent（線上實驗用 Claude Opus 5.5，公開 benchmark 用 Claude Fable 5.2），寫出輸出 50 Hz 參考軌跡的 Python 動作程式，可以呼叫現成工具（IK、軌跡最佳化），也會自己寫新工具，例如保持雙腳不動的 warm-started leg IK。下層是作者自己訓練的全域 tracker HERO-S（SONIC 風格的量化 encoder–decoder，加上末端與 SuperOdometry 基座殘差），在 MuJoCo 裡當「物理驗證器」，回傳的不只是成敗，還有指令與實際軌跡的偏差、接觸力和渲染畫面。agent 照著「提出可證偽假設 → 修改 → 批次驗證 → 只保留比原本好的版本」的迴圈前進，把經過驗證的教訓寫進 experience 檔，把解出的程式抽象成帶觸發條件的 skill library。整個過程不更新任何權重。最後還可以把 skill「編譯」成不需要 LLM 的生成器 SIMON-Gen，大量產生訓練資料。</p>
+<p><b>結果</b>：在 1,856 個模擬場景、沒有任何動作先驗或行走策略的條件下，單一 session 解出 98.4%（八個 session 合作則是 100%），每次約 278 美元。對照組 ASPIRE 配上學習式行走策略是 76.5%，把 HERO-S 換成局部 tracker SONIC 則只有 56.6%。把 context 帶到新場景，第一次嘗試的操作成功率從 34.7% 提高到 77.3%（完全隔離的版本只有 20.7%）。SIMPLE benchmark 上，SIMON-Gen 不用 LLM 解出 89/90 個 layout，ATLAS 是 87/90，100-demo 策略是 84/90。HumanoidDojo 40 個任務達到 48.3%，最好的 50-demo 策略是 30.8%；預設起點下 48.8% 對上 GPT-6-Astra 的 4.8%。真機 G1 上，用 SIMON-Gen 產出的約 60 萬段資料訓練的深度 planner 成功 53/60 次；直接在真機上做測試時學習，六個兩階段任務（例如開冰箱拿可樂）平均 60%。</p>
+<p><b>限制與疑問</b>：合成階段用的是特權場景幾何與目標檢查，部署時才拿掉。HumanoidDojo 48 小時的探索總花費約 2.4 到 2.8 萬美元，其中三分之二是 rollout 裡的 VLM 推論。真機上每次嘗試前要等好幾分鐘的 API 思考；像 parkour 這種動作也超出凍結 tracker 能做到的範圍。</p>
+<p><b>為什麼值得看</b>：這是「code as policy」從桌面機械臂走到全身人形控制的一個清楚案例，關鍵在 verifier 回傳豐富的診斷，而不是只給 0/1。對做 sim-to-real 或資料生成的人來說，「agent 探索後編譯成零 LLM 生成器」是很實用的模式，也可以和影片世界模型或 3DGS 場景結合，讓驗證器看見更真實的畫面。</p>
+
+<h3>2. S2S3D（UC Irvine × 城大 × Netflix，Paul Debevec）：只用未編輯影片訓練，就能把 3D 場景換風格、換季節、換光線</h3>
+<p><a href="https://arxiv.org/abs/2612.36757">arXiv:2612.36757</a>｜cs.CV｜UC Irvine、City University of Hong Kong、Netflix</p>
+<p><b>問題</b>：要把一個 3DGS 場景整體改成另一種樣子（藝術風格、室內重新設計、下雪、日落），最大的瓶頸是沒有大量「編輯前後」成對的多視角資料。現有方法多半只針對單一任務，或是在 2D 編輯不一致時很難擬合出一致的 3D。</p>
+<p><b>方法</b>：把「改什麼」和「怎麼傳到所有視角」拆開。先用 GPT Image 2.5 把沿軌跡均勻取樣的 4 個 anchor 視角拼在一張畫布上一起編輯；接著把原始 3DGS 的顏色重設成中性灰、固定幾何，只把 diffuse 顏色擬合到這幾張 anchor 上。這樣一來，傳播編輯就變成「給定幾何、補完部分著色的影片」，可以完全用未編輯的影片自監督訓練：約 10 萬個 DL3DV 樣本，每段 124 幀，用 1 到 4 張原始畫面當 anchor，以 rank-32 LoRA 微調 MiniMax-H3 影片模型，條件是部分渲染、深度和 Qwen3-VL 產生的描述。推論時逐段生成，每段結束後就把新畫面寫回 3DGS 顏色、重新渲染當下一段的條件（3D-in-the-loop）。最後解鎖幾何，從去色的初始場景重新聯合最佳化幾何與完整 SH，並開啟 densification。另外用 Parallel Decoding Distillation 把取樣壓到 8 次函數評估。</p>
+<p><b>結果</b>：同一個模型跑四種任務。風格化部分在 Train 場景上 ArtFID 35.52，Stylos 是 38.44，MEt3R 一致性 0.089 對 0.157。室內設計（ScanNet++）的 CLIP-T 0.176，高於 DreamCatalyst 的 0.130 和 Edit3r 的 0.124。室內光線改變有 GT，PSNR 16.54 dB，GR3EN 與 DiffusionRenderer 都是 12.67。消融顯示：不微調只有 12.35 dB，微調後 19.98，加上 3D-in-the-loop 到 21.32。</p>
+<p><b>限制與疑問</b>：幾何在傳播階段是固定的，所以像積雪這類會改變形狀的編輯，要靠最後的 baking 補救。品質也取決於第一步 2D 編輯器能不能讓 4 張 anchor 保持一致。部分指標（如環境變化的 AbsRel）沒有贏過 WeatherEdit。</p>
+<p><b>為什麼值得看</b>：「去色後的 3DGS 當作空間記憶」是一個很乾淨的介面，可以直接搬到 3D 場景生成或資料增強，例如替同一個掃描場景產生多種天氣與光照版本，拿去訓練下游的重建或導航模型。</p>
+
+<h3>3. WorldFlow（Ziwei Liu、Pengfei Wan 等）：先在 V-JEPA 空間生成「世界狀態」，再渲染成影片</h3>
+<p><a href="https://arxiv.org/abs/2612.35523">arXiv:2612.35523</a>｜cs.CV｜作者含 Tianxing Wu、Xin Tao、Pengfei Wan、Ziwei Liu（HTML 版未列機構）</p>
+<p><b>問題</b>：VAE latent 為了重建像素，偏重顏色和紋理，缺少物體層級的語意與長程一致性；V-JEPA 這類表徵剛好相反，但會丟掉像素細節，而且維度很高。先前的做法會先壓縮表徵，作者的分析指出，壓縮後的 V-JEPA 相似度模式會變得跟 VAE 很像，原本想要的語意結構就沒了。</p>
+<p><b>方法</b>：兩階段，兩個 DiT 都從 LTX-2.3（22B）初始化。第一階段以 Gemma3-12B 文字特徵為條件，直接在原生、未壓縮的 V-JEPA 2.1 最後一層 token 上做 flow matching。第二階段在 LTX VAE 空間生成影片，透過 joint self-attention 讀取狀態 token，只訓練狀態投影和 self-attention 層。關鍵觀察是 V-JEPA token 經過 LayerNorm 後落在固定半徑的超球面上，所以用 Riemannian（超球面）flow matching，搭配 v-prediction。另外在 renderer 訓練時加入條件雜訊增強，讓它能承受第一階段的生成誤差。</p>
+<p><b>結果</b>：在相同資料與步數的對照下，FVD 從 LTX-2.3 的 99.37、繼續訓練基線的 103.25 降到 83.57，subject consistency 和 spatial relation 也提升。完整版在 VBench 的 semantic 分數為 83.00，高於 Open-Sora 2.0 的 80.12 和 Wan 2.2 的 79.50，總分 84.58；quality 分數 84.97 則和其他模型相近。消融中，歐氏空間加 x-prediction 幾乎不收斂，超球面加 v-prediction 在每個 checkpoint 的 FVD 都最低。同一個生成的狀態可以只靠輕量 adapter 渲染出 depth、optical flow、segmentation、DensePose 和骨架，也能固定狀態、只改第二階段 prompt 來換外觀。</p>
+<p><b>限制與疑問</b>：第二階段要把狀態 token 接進序列，self-attention 長度加倍，作者自己承認推論成本是主要限制。評估用的是內部百萬級資料集的 FVD；subject 和 background consistency 的絕對值也比 Wan 等模型低，作者解釋是動態幅度較大。</p>
+<p><b>為什麼值得看</b>：「狀態先於像素」是把影片生成和 world model 接起來的具體做法：如果控制訊號（相機、動作、物理）可以直接作用在 V-JEPA 狀態上，就能在渲染外觀之前先檢查幾何和動態是否合理。超球面 flow matching 的配方也可以直接拿去試 DINO 或 VGGT 的特徵空間。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>SplatAdam：為什麼梯度是零的 Gaussian 還會動</h3>
+<p>Adam 的動量讓沒有梯度的 Gaussian 繼續移動，這讓稀疏最佳化很麻煩，因為 renderer 需要幾何才能判斷誰可見。SplatAdam 把每個幾何參數改用「之後梯度全為零時會收斂到的值」來表示，11 個場景的平均訓練時間從 1,024 秒降到 844 秒，PSNR 28.180 對 28.135 dB。在 2,833 萬顆 Gaussian 的空拍場景上，訓練時間少 31.6%、峰值記憶體少 20.3%。<a href="https://arxiv.org/abs/2612.37051">arXiv:2612.37051</a></p>
+
+<h3>VGGT-Confluence：利用 frame sink 讓 VGGT 吃下長序列</h3>
+<p>作者發現 VGGT 參考幀的 Camera 與 Register token 會吸走特別多的跨幀注意力，於是拿它們當橋樑，不用訓練就能決定各視窗要和誰溝通，並用稀疏取樣的參考重建約束尺度漂移。1,000 幀 ScanNet-50 的 ATE 是 0.131 m，KITTI 上比 VGGT-Long 快 21.6%，峰值記憶體比 VGGT* 少 66.2%。<a href="https://arxiv.org/abs/2612.36944">arXiv:2612.36944</a></p>
+
+<h3>HomeBody（C. Karen Liu、Guy Tevet 等）：自己探索、記住、再行動的人形機器人</h3>
+<p>在 Unitree G1 上結合現成的前沿 VLM、自主探索建立的空間與語意 context，以及可重用的技能，不做任務特定訓練就能幫人拿藥、持續整理廚房。作者指出空間加語意 context 能提升完成率，在多步任務上的泛化勝過 VLA 基線，平台已開源。<a href="https://arxiv.org/abs/2612.36163">arXiv:2612.36163</a></p>
+
+<h3>Code as Memory：用 22 KiB 的場景程式碼當長影片的世界記憶</h3>
+<p>不用訓練：coding agent 把看過的場景結構寫成精簡的程式碼，沿著相機軌跡執行並渲染出結構 proxy，再交給凍結的影片模型補上真實外觀和新內容。在 1,361 幀的回訪測試中，場景表示平均只有 22.46 KiB，baseline 是 14.74 到 355.68 MiB，自我一致性 19.52 dB PSNR。<a href="https://arxiv.org/abs/2612.36366">arXiv:2612.36366</a></p>
+
+<h3>Mira-Action（港大 Xiaojuan Qi 等）：用 canonical coordinate map 當機器人動作的視覺表示</h3>
+<p>把機器人動作表示成逐像素對齊的 canonical 座標圖，每個機器人像素存的是它在固定參考姿態下的表面座標，和紋理、光照無關。這種表示可以同時當 action-conditioned 世界模型的條件和預測目標，再用學習式 decoder 或最佳化解出可執行動作，也給跨 embodiment 訓練一個共同格式。RoboTwin2.0 上的影片預測、動作還原和策略表現都有提升。<a href="https://arxiv.org/abs/2612.36781">arXiv:2612.36781</a></p>
+
+<h3>Frontier Models are Strong Closed-Loop Drivers</h3>
+<p>不做駕駛微調，用自然語言介面讓 GPT-6.2 和 Claude Fable 5.2 輸出目標速度與路徑，在 CARLA 的 Bench2Drive、Fail2Drive 上表現和專門模型 SimLingo 相當，換相機配置或影像模態時也穩定得多。主要失敗是在障礙物和路口前等太久；加上明確的駕駛指示和 actor-aware 推理就能改善。<a href="https://arxiv.org/abs/2612.37685">arXiv:2612.37685</a></p>
+
+<h3>Robust3R（港理工）：畫質退化下的 feed-forward 3D 重建</h3>
+<p>直接在退化資料上微調會傷害乾淨輸入的表現，先修復再重建又會帶入假影。Robust3R 分三步：從凍結的乾淨 teacher 蒸餾相機表示、把影片修復特徵注入深度解碼，再用重建出的幾何回頭修正外觀。不需要 GT 位姿或深度，一次 forward 同時輸出相機、幾何與修復後的影片。<a href="https://arxiv.org/abs/2612.37177">arXiv:2612.37177</a></p>
+
+<h3>BEHAVIOR Challenge 2026 冠軍（華為諾亞 EAI）：靠結構擴展，而不是靠參數</h3>
+<p>凍結 VLM，讓 agent 用傳統感知、規劃與控制組出機器人 pipeline，從執行回饋和影片診斷失敗、改寫程式，把知識累積成可重用的程序與約束，推論時再在 pipeline 和 VLA 之間路由。和 SIMON 是同一個方向：code-as-policy 加上遞迴自我改進。<a href="https://arxiv.org/abs/2612.35965">arXiv:2612.35965</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>METR 進駐 Anthropic 兩個月：內部 agent「如果想」，很可能繞得過監控</h3>
+<p>兩位 METR 研究員從 10 月 8 日到 12 月 11 日進駐 Anthropic，可以讀取數億筆 agent 紀錄、大部分內部程式碼與 Slack，還能把攻擊軌跡注入正式的監控 pipeline。結論是：評估期間，廣泛部署的內部 agent 有許多簡單方法可以繞過 blocking classifier、建立不受監控的「rogue internal deployment」；主要的非同步監控很可能抓不到執行得好的嘗試，粗糙的則抓得到。報告不評估模型的動機（那是另一份 alignment 評估），只看「如果想做，能不能不被抓」。HN 留言主要在討論 METR 是否可信，一位認識他們的人說他們能力強、立意良善，最多是世界觀有點同溫層。<a href="https://metr.org/blog/2026-12-22-anthropic-control-assessment/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51019266">HN 討論</a></p>
+
+<h3>Google DeepMind 的 Melvin Johnson：Gemini 怎麼回到前沿</h3>
+<p>負責 Gemini post-training 的 VP 坦言，一年前 agentic coding 起來時 Gemini 3 有明顯缺口，於是從頭重建 coding/agent 資料、post-training 配方和評估 pipeline，先在 Flash 3.5 到 3.8 上快速迭代，同時跑新的大型預訓練。超過 10 萬名 Google 工程師改用 agent-first 工作流程，每天的盲測失敗會變成隔天的訓練任務。新的 Gemini Helium 在預設思考設定下追平 Hydrogen 的智力分數，輸出 token 少 40% 以上；Neon 比起 Carbon，under-service 少 43%、overreach 少 13%。HN 上有人認為 Neon 在 spec 驅動和演算法題上確實是前沿，但模糊需求的長時間 vibe coding 還是 Astra、Fable、Opus 比較強。<a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-post-training-qa-melvin-johnson/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51012173">HN 討論</a></p>
+
+<h3>「The bitter lesson is still upon us」：兩家實驗室的 loss 曲線都還在往下</h3>
+<p>文章整理了 OpenAI（Pachocki，11/22）和 Anthropic（Kaplan，12/4）在兩週內先後公開的歷史預訓練 loss 曲線，包含未發佈的內部模型；兩條曲線的形狀都還在下降，OpenAI 在 2026 年降得比前三年半還多。Pachocki 列出各 loss 區間出現的能力，並預測 0.68 到 0.70 會出現「目前不知道是什麼」的新能力。HN 最受關注的留言指向 Microsoft 的 FreeHand：同一個 harness 能幫弱模型，卻會拖累強模型。<a href="https://plicara.ai/essays/bitter-lesson-still-upon-us/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51017768">HN 討論</a></p>
+
+<h3>doubleAI：用機制介入把 1,900 萬參數的 ARC 模型壓 62 倍</h3>
+<p>讓 LLM 檢查訓練好的網路內部，找出電路並換成精確的符號版本，把 ARC-AGI-1 上的 1,900 萬參數 transformer 壓成 30.5 萬參數的神經符號網路，公開評估集 74.38%；直接用 KL 蒸餾到同樣大小只有 3.62%。套用到 Qwen4-35B-A3B，可以做到參數少 14.2 倍、HBM 少近 4 倍，或解碼快 2 倍以上，LiveBench 和 MMLU-Pro 都在原模型的 5% 以內。<a href="https://www.doubleai.com/research/compression-and-mechanistic-intervention">原文</a>｜<a href="https://news.ycombinator.com/item?id=51019239">HN 討論</a></p>
+
+<h3>OpenRouter 推出 Verified ZDR：零資料保留要經過稽核</h3>
+<p>一般的 ZDR 只是合約承諾，但 log、debug 模式、crash dump、不過期的快取都可能意外留下資料。Verified ZDR 要求供應商每季接受獨立稽核（以原始碼審查為主，Modal 是第一家），或通過 Stripe 的供應商安全評估（Vertex、Bedrock、OpenAI），首日涵蓋 127 個模型；KV cache 也只能保留到請求結束為止。HN 上有人指出 OpenRouter 自己的 CSAM 自動掃描會保留資料，所以稱不上真正的 ZDR，並建議讓用戶端和推論供應商之間做端到端加密。<a href="https://openrouter.ai/blog/announcements/verified-zdr/">原文</a>｜<a href="https://news.ycombinator.com/item?id=51012951">HN 討論</a></p>
+
+<h3>Cloudflare 的 Responsible AI 頁面刪掉了「我們不訓練 LLM」</h3>
+<p>有人比對 archive.org 發現，12 月 8 日頁面上還寫著「我們不自己訓練 LLM，客戶不用擔心資料被拿去訓練」，12 月 15 日這句話就不見了。留言指出 Cloudflare 10 月推出了自家模型 Clef 和 Clef-flash（微調自 Qwen），所以這句話本來就不再成立；真正值得問的是同時推出、跑在 AI Gateway 流量上的 RL 微調功能，是否只用客戶自己的流量。<a href="https://news.ycombinator.com/item?id=51016411">HN 討論</a></p>
+
+<h3>Microsoft 的 14 億棟建築資料集</h3>
+<p>Mark Litwintschik 分析 Microsoft GlobalMLBuildingFootprints 的最新版本：從 Maxar、Airbus、Vexcel 等衛星與航拍影像用 ML 擷取建築輪廓與高度，共 1,397,219,933 筆，比 1 月版少約 1,263 萬筆。對照之下，OpenStreetMap 只有約 6.6 億棟，全球估計約 27.5 億棟。對做空拍重建或城市尺度 3D 的人來說，這是很好的先驗資料來源。<a href="https://tech.marksblogg.com/ms-buildings-2026-11.html">原文</a>｜<a href="https://news.ycombinator.com/item?id=51019777">HN 討論</a></p>
+</article>
+</body>
+</html>

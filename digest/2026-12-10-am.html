@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-10（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-10（週四）</h1>
+<p><b>今日導讀</b>：今天的主題是「把東西拆開」。EdenLive 把遊戲的規則與狀態交給程式、只讓模型負責「畫」；Adobe 的 FAR 把 world action model 拆到只剩凍結的視覺特徵加一個回歸頭，結果又快又準；PointSplatV2 則把多視角、多時間的觀測收攏成一組共用的 4D Gaussian。新聞方面，密碼學是主角：NSA 的演算法建議、Google 的量子攻擊估算、AISI 對開放權重模型的資安評測。（arXiv 今早的 new list 仍是昨晚那一批，這裡挑的是昨晚沒講到的。）</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. EdenLive（VAST / Tripo，Yan-Pei Cao，HF 502 票）：規則交給程式，模型只負責即時「渲染」</h3>
+<p><a href="https://arxiv.org/abs/2612.11880">arXiv:2612.11880</a>｜cs.CV｜VAST（project page 在 tripo3d.ai）</p>
+<p><b>問題</b>：互動式 video world model 通常讓同一個網路同時學「狀態怎麼轉移」和「畫面長怎樣」。這樣狀態很難檢查、很難編輯，而且即時模型本來就有限的容量被拿去學 dynamics。EdenLive 反其道而行：上游的程式（coding agent 寫出的小遊戲或遊戲引擎）擁有規則與世界狀態，輸出一段粗糙的 proxy 參考影片，EdenLive 只負責依照「目標第一幀 + 文字 prompt」把它渲染成精細影片。核心問題是：同一個 renderer 能不能吃下從 graybox 方塊到真實錄影等粒度差很多的參考，而且跑得動即時？</p>
+<p><b>方法</b>：參考影片的編碼器從 DINOv3 ViT-L/16 初始化，在 reference–target 影像對上微調，損失是同位置 patch 的 cosine 對齊 + patch 級 InfoNCE（τ=0.07）+ 經 gradient reversal 的 domain discriminator（讓「粗」與「細」的參考映射到相同特徵空間）。生成器從 Wan2.2-TI2V-5B 與 Wan2.1-I2V-14B 初始化；參考特徵以 channel concat 方式接到 DiT 輸入（patch embedding 加寬、新通道零初始化），所以 token 數與 attention 成本完全不變。訓練大量使用「self-paired」資料：未配對影片當自己的目標，只對參考分支做外觀擾動。之後是 chunk-causal 的 teacher forcing SFT，再用 Self Forcing 式 on-policy rollout 做 few-step 蒸餾（Self-Gradient Forcing，DMD 式的 real/fake score 差）。推論時每個 chunk 3 個 latent frame、4 步去噪、不用 CFG、KV cache 帶 attention sink 加滾動視窗；cache 裡的 key 不先轉 RoPE，而用 cache slot 索引重新定位，讓 query–key 距離維持在訓練範圍內。解碼改用 LightTAE；遊戲事件句子只替換 cross-attention cache。</p>
+<p><b>結果</b>：H100 上 5B 模型 832×480 為 73.52 FPS、1280×704 為 29.80 FPS（單卡），14B 在 8 卡 832×480 為 26.76 FPS；對照 AgentGarten 36.14 FPS（832×480）、StreamCWM 1.69 FPS。5B 單卡首幀延遲 826 ms，inter-chunk 間隔 P95 148 ms。30 秒長序列（Table 1）上，14B 的相機旋轉誤差 11.61°（AgentGarten 12.24°、StreamCWM 19.26°），VQAScore 0.804、aesthetic drift 0.042 都是最好；但相機平移誤差 AgentGarten 反而最低（0.152 vs 14B 的 0.185）。Gemini 當評審的 pairwise Elo 中，14B 在 reference control 拿 1704 分，AgentGarten 1495。</p>
+<p><b>限制與疑問</b>：作者自己承認參考物件與目標身份的對應是隱式的，而且有限長度的 cache 沒有專門的記憶，物件被遮住再出現時細節會跑掉。短時（5 秒）比較 Seedance 2.0、MiniMax H3 等只有定性圖。資料規模在正文中沒寫清楚。另外，「24 FPS 單卡」只對 5B 成立，14B 需要 8 張 H100。</p>
+<p><b>為什麼值得看</b>：這是「模擬器 + 神經渲染器」路線一次很完整的工程示範：狀態完全可控（HP 從 100 掉到 83 是程式算的、只是畫上去），模型專心做外觀。對機器人研究的直接用途是 sim-to-real 資料增強，論文也示範把人手換成機械夾爪。值得追的問題：把 proxy 換成物理模擬器的深度/分割輸出，能否當作一個便宜的 photoreal 層，配合 policy 學習用；以及缺少長期記憶的問題能否借 3D 表示（如 Gaussian）來補。</p>
+
+<h3>2. A Simple World Action Model（UCSD × Adobe，Manmohan Chandraker、Zhe Lin、Xiaojuan Qi）：凍結特徵 + 回歸就夠了？</h3>
+<p><a href="https://arxiv.org/abs/2612.07966">arXiv:2612.07966</a>｜cs.RO｜UCSD、Adobe｜HF 31 票</p>
+<p><b>問題</b>：最近一波 world action model（WAM）通常同時具備三樣東西：對下游資料微調視覺模型、預測未來畫面（imagination）、迭代去噪產生動作。作者問：對「訓練時見過的任務、預測下一段 action chunk」這件事，這三樣真的必要嗎？他們的答案是：好的預訓練視覺特徵就夠了。</p>
+<p><b>方法</b>：FAR（feature-to-action regression）。視覺編碼器完全凍結，試了七種：I-JEPA-H、V-JEPA2-H、DINOv3-H+、DINOv3-7B，以及 Wan2.2 I2V、MiniMax H3、FLUX.2 Klein 這三個生成模型的 VAE encoder。多層特徵經 fuser 壓成 256 個 1280 維 token，與空白 action token 一起送進 12 層 transformer，任務 ID 透過 AdaLN 注入，最後 MLP 頭一次輸出整段 H 步動作。損失只是正規化動作空間中的 L1。沒有未來影像、沒有去噪、真實環境中連 robot state 和歷史觀測都沒用。LIBERO 訓練約 2–4 小時（8×A100）。</p>
+<p><b>結果</b>：LIBERO 平均成功率 FAR（I-JEPA-H）98.50%，端到端延遲 46.74 ms；對照 LaWAM 98.80%／232.69 ms、FasterWAM 98.75%／428.86 ms、π0.5 97.90%／278.63 ms、OpenVLA-OFT 97.45%。RoboTwin 2.0 上 FAR（DINOv3-H+）93.00%，僅次於 ImageWAM 93.45%，但延遲 59.82 ms 對 314.73 ms；π0.5 是 79.75%。加上 CUDA Graphs 與選擇性編譯後，I-JEPA-H 版本降到 7.81 ms（不含 I/O 5.70 ms）。真實世界用 Unitree G1 抓輸送帶上移動的杯子，6.0 cm/s 時 FAR（I-JEPA-H）20 次成功 12 次，FastWAM 與 π0.5 都是 0 次。ablation 中，JEPA/DINO 類編碼器在 LIBERO 上 96.5–98.5%，生成模型 VAE 只有 93.2–95.7%。</p>
+<p><b>限制與疑問</b>：作者講得很誠實：只用 task ID、只測見過的任務、只做短時預測；LIBERO Long 上 FAR 96.00% 低於 LaWAM 和 Cosmos Policy 的 98.00%，暗示長時任務 imagination 可能仍有用。LIBERO 已接近飽和，98.5 vs 98.8 的差異其實說明不了太多；真實實驗每格只有 20 次。baseline 的成功率是在 A100 上取得的，延遲則是在 H100 上量的。</p>
+<p><b>為什麼值得看</b>：這是一篇很好的「sanity baseline」論文：任何新 WAM 若不能明顯贏過「凍結 DINOv3 + 回歸頭」，就該重新想清楚 imagination 到底帶來什麼。對動態任務，延遲直接換成成功率（6 cm/s 下推論期間杯子只移動約 0.29 cm，FastWAM 則移動 3.39 cm）。另一個有趣的發現是重建導向的 VAE latent 不適合做動作回歸，這和昨天幾篇用影片生成模型當 policy backbone 的論文形成對照。作者提出的下一步是「慢的大腦 + FAR 當小腦」，很適合拿來接 VLM planner。</p>
+
+<h3>3. PointSplatV2（浙大 × 阿里巴巴，Xiaowei Zhou，HF 27 票）：用 query 一次預測整段的 4D Gaussian</h3>
+<p><a href="https://arxiv.org/abs/2612.11717">arXiv:2612.11717</a>｜cs.CV｜浙江大學 CAD&amp;CG 國家重點實驗室、阿里巴巴 Token Hub</p>
+<p><b>問題</b>：現有 feed-forward 4D 重建大多「每個視角、每個時間點各自吐 Gaussian」（pixel-aligned），導致時間上閃爍、primitive 大量重複，也無法把多視角與多時間的觀測合併成一個緊湊的 4D 表示；而 optimization-based 方法（4DGS、FreeTimeGS）雖然一致、緊湊，每個場景卻要跑很久。</p>
+<p><b>方法</b>：以 Depth Anything 3（DA3-B）編碼器產生多尺度特徵，加上 Plücker ray/RGB 與時間步嵌入，形成一個 latent field。關鍵是「時空 query」：前景用中間時刻的 mask 建 visual hull 再體素化，背景用第一幀 DA3 深度反投影體素化，兩者合成 query 序列；query 對 latent field 做 cross-attention，經 4 層 transformer 後每個 query 預測 16 個 FreeTimeGS 式 4D Gaussian（4D 均值、速度、時間方差等），均值是相對 anchor 的殘差。訓練損失是 L1 + 0.8·LPIPS；第二階段加入 BAST loss，讓相鄰 chunk 在重疊幀上的渲染一致，以處理長序列的接縫。推論時以 4 幀為視窗、重疊 1 幀滑動。另有可選的 120 步 test-time optimization（TTO）。</p>
+<p><b>結果</b>：DNA-Rendering 動態前景（8 視角、512×512）：PSNR 26.09、每 chunk 只有 77k 個 Gaussian、每幀 0.23 s；前作 PointSplat 26.98 dB 但需要 284k 個、0.43 s；L4GM 20.22 dB；TokenGS 23.90 dB／82k。加 TTO 後 27.85 dB（每幀 11.09 s）。Neural3DV 全畫面上 28.55 dB、LPIPS 0.096，TokenGS 為 25.83／0.141。跨資料集（SelfCap、Google Immersive、ENeRF-Outdoor）分別 20.02／16.00／21.37 dB，TokenGS 只有 13.74／12.45／15.09。長序列 25–150 幀 PSNR 穩定在約 26 dB，每幀時間 238–258 ms。</p>
+<p><b>限制與疑問</b>：不加 TTO 時，PSNR 其實輸給前作 PointSplat，賣點是 3.7 倍更少的 primitive、1.9 倍更快與時間一致性；ablation 中「逐幀 3DGS 輸出」PSNR 26.17 也略高於完整模型，只是要 4 倍 primitive。對 geometry prior 很敏感：0.5° 的 pose 噪聲就讓 PSNR 從 24.08 掉到 22.00。背景 query 只來自第一幀，之後才露出來的區域沒有 query 支援。L4GM 與 TokenGS 是作者自行在其設定下微調的版本。</p>
+<p><b>為什麼值得看</b>：「用一組可學的 3D anchor 去讀特徵、而不是每個像素都吐 primitive」正在成為 feed-forward 3D/4D 的共同方向，這篇把它推到動態場景並給出完整的 ablation（hull query vs 深度 query vs 可學 query）。對做 4D avatar、多相機動捕或機器人場景重建的人，77k Gaussian、約 0.25 s/幀的設定已經接近可以串進線上系統；可延伸的方向包括讓背景 query 隨時間增補，以及把 pose 也一起估計以降低對校正的依賴。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>StateWAM：替 world action model 加上持續存在的 3D 世界狀態</h3>
+<p>把視覺特徵提升到共用的 3D voxel grid，跨視角與時間融合，並依可見性丟掉過時證據；另外保留近期與關鍵過去狀態的精簡快照，與 proprioception 一起當條件。作者報告所有視角斷訊（blackout）的零樣本設定下比 X-WAM 高至多 24.3 個百分點、真實長時任務成功率 68.5%（提升 42.5 點）、RoboTwin 2.0 Clean/Random 93.6%／93.1%。剛好可以和上面的 FAR 對照：一個說記憶很重要，一個說連歷史都不必看。<a href="https://arxiv.org/abs/2612.11841">arXiv:2612.11841</a></p>
+
+<h3>ContactWM：用「接觸 token」當人形機器人全身互動的 world model 介面</h3>
+<p>環境以成對的接觸 token 表示，涵蓋機器人連桿、物體與場景中彼此靠近（甚至還沒碰到）的表面對，讓模型在撞上之前就能預期接觸，也讓 policy gradient 能穿過正在接近的幾何。OmniRetarget 平台攀爬上 tracking 成功率 56.0%，拿掉幾何只剩 3.5%；整個 OmniRetarget 訓練集上 80.3% 對 PPO 的 26.4%（相同模擬步數）。<a href="https://arxiv.org/abs/2612.12429">arXiv:2612.12429</a></p>
+
+<h3>CoWorld：多智能體的 video world model 資料集與模型</h3>
+<p>結合 415 view-hours 的真實第一人稱錄影，以及 GTA V、Minecraft、Counter-Strike、It Takes Two 的多人畫面，用統一的時間標註協定對齊動作、場景事件與相機運動。模型把多個視角並排打包，並把所有控制序列化成一個帶時間的 prompt，直接重用預訓練影片生成器。作者宣稱跨視角一致性優於現有多智能體 world model，且能零樣本推廣到沒看過的多人遊戲與操作任務。<a href="https://arxiv.org/abs/2612.11927">arXiv:2612.11927</a></p>
+
+<h3>EXPLORE：給 VLA 做 test-time 強化學習</h3>
+<p>作者指出 VLA 在線上 RL 時，候選 action chunk 會擠在預訓練 policy 的高機率區，稀疏的成敗回饋也太弱。EXPLORE 在模擬器中做 test-time RL，平衡探索與利用，並用從密集物理互動回饋算出的 process reward。在 SimplerEnv-WidowX、DexMG、RoboCasa 上，對 autoregressive 與 diffusion 兩類 VLA backbone 都有一致提升（摘要沒給具體數字）。<a href="https://arxiv.org/abs/2612.12304">arXiv:2612.12304</a></p>
+
+<h3>RfM：從影片擴散模型「零樣本」綁骨架</h3>
+<p>Rig-from-Motion 不用任何已綁定的訓練資料：VLM 產生動作描述，預訓練影片擴散模型依此生成動畫，再從中學出共用的 skinning weight 與精簡骨架（用可微分的 gate 選 joint），並加上稀疏、自交、重力等正則。又一個「影片模型當 3D 先驗」的例子，可以和前天的 GTM（用影片模型做形狀對應）放在一起讀。<a href="https://arxiv.org/abs/2612.12264">arXiv:2612.12264</a></p>
+
+<h3>Sample&amp;Fuse（Amazon）：Gaussian 自己告訴你該去輸入視角的哪裡找細節</h3>
+<p>feed-forward 3DGS 的 novel view 常缺細節。作者的觀察是：每條光線上 Gaussian 的 compositing weight 本身就是一個深度分佈，於是從這個分佈取多個深度、回到輸入視角取樣顏色，再學習逐像素地和渲染結果融合。單次前向、不靠生成先驗；在一個 backbone 上訓練的網路可直接改善沒見過的 backbone，六視角時 LPIPS 平均降 38%，也能零樣本用在 4K。<a href="https://arxiv.org/abs/2612.13496">arXiv:2612.13496</a></p>
+
+<h3>One-VIO：不需要內參與外參校正的 learned VIO</h3>
+<p>從零開始線上估計相機內參與 camera–IMU 外參，支援任何鏡頭（相機模型在 180° 以上仍有效、直接追未校正影像）。用一萬多筆真實校正學出的鏡頭先驗分離焦距與畸變，陀螺儀約束焦距，慣性後端從單位矩陣開始估旋轉、lever arm 與時間偏移。有官方校正時精度和頂尖 VIO 相當；沒有校正時，能追蹤的 held-out 序列數是最佳 baseline 的兩倍以上。<a href="https://arxiv.org/abs/2612.12068">arXiv:2612.12068</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Theta：直接拿神經網路權重訓練的 3B「foundation model」</h3>
+<p>Weight Space Labs 與聖加侖大學發表 Theta：一個 transformer VAE，把網路權重以「一個神經元的輸入權重」為單位切成 256 維 token，壓成 128 維 latent，再解碼回可用的權重。資料是從 Hugging Face 93.4 萬個模型中挑出的 5 萬個（約 1,700 億個權重 token，中位數 2.82 億參數），三種尺寸都在一台 8×H100 上跑一個 epoch。結果：沒看過的 ImageNet ResNet-50 重建後 top-1 60.4%（原本 76.3%），在 latent 裡做 10 步 Adam 可拉回 67.4%；在 latent 空間訓練小 CNN 達到 66% CIFAR-10 所需步數比直接用 Adam 少 2.8 倍。HN 留言的主要質疑是 2 倍壓縮其實很少、VAE 的高斯 latent 未必貼合真實權重流形，以及資料中大量是 Qwen 微調版、證據偏薄。<a href="https://weightspacelabs.ai/theta/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50823377">HN 討論</a></p>
+
+<h3>「網路需要新的鎖，別讓 NSA 來挑」</h3>
+<p>這篇文章主張 AI 正在暴露現有加密的弱點，換鎖勢在必行，但 NSA 的建議不可靠。幾個具體點：NSA 核可清單只剩 384 位元以上的橢圓曲線，被解讀為 256 位元曲線可能比想像中弱；Google 將在 2027 年 3 月 15 日停止信任使用最常見 256 位元曲線的憑證；在 NSA 要求下，Google、OpenAI、Anthropic 暫停了 AI 驅動的密碼學研究。作者建議 KEM 選 FrodoKEM（金鑰約大 14 倍，德法機關推薦）而非結構較多的 ML-KEM，簽章選只依賴雜湊的 SLH-DSA 而非 ML-DSA，並呼籲歐洲自訂一份安全邊際更大的清單。可和昨晚那封「限制 LLM 做密碼學研究是場災難」的公開信一起看。<a href="https://soghoian.net/blog/internet-needs-new-locks/">原文</a>｜<a href="https://news.ycombinator.com/item?id=50826306">HN 討論</a></p>
+
+<h3>Google Quantum AI：在大多數加密貨幣的出塊時間內破解 secp256k1</h3>
+<p>Craig Gidney、Ryan Babbush 等人提出把 Shor 演算法拆成「拿到公鑰前」與「拿到公鑰後」兩階段，並把後者分散到一群預先 prime 好的量子電腦上，讓每個目標只需一次群運算的延遲。估計至多 13 台量子互連或 37 台經典互連的機器，可在快時脈超導架構上把私鑰恢復壓到約 21 秒；作者說這讓 Bitcoin 的 on-spend 攻擊成功率從約 61% 升到約 96%，也首次讓 Ethereum 落入射程。HN 上 tptacek 等人提醒：目前沒有「密碼學相關量子電腦」即將出現的證據，論文所需的 1,457 個邏輯量子位元換算下來是數百萬個實體量子位元；另一串則在討論 P2PKH 地址隱藏公鑰的保護其實沒那麼可靠（中本聰的幣、地址重用）。<a href="https://arxiv.org/abs/2612.13694">論文</a>｜<a href="https://news.ycombinator.com/item?id=50821821">HN 討論</a></p>
+
+<h3>英國 AISI：開放權重的 Kimi K3.1 Pro 在新網路靶場上和 Claude Mythos 5 相當</h3>
+<p>AISI 建了三個新的模擬企業網路靶場。在 23 步的 Doing Life 上，Kimi K3.1 Pro 10 次中完整攻破 3 次，Mythos 5（關閉系統層防護）2 次；更難的 DL Advanced 上 Kimi 成功 1 次；最難、沒有預設攻擊路徑的 Zero Energy，兩者 12 次都沒完成，GPT-6 Astra 與 GPT-6.2 Astra 則每次完成的 run 都解開了。Kimi 沒有拒絕任何任務，四次成功平均花費約 42 美元 API 費用。AISI 的結論是開放與封閉模型差距約 4 到 7 個月；但靶場沒有主動防守者，每個靶場只有 10 到 12 次嘗試，差異未必顯著。<a href="https://www.aisi.gov.uk/blog/kimi-k3-1-pro-performs-comparably-to-claude-mythos-5-on-our-new-cyber-ranges">原文</a>｜<a href="https://news.ycombinator.com/item?id=50826435">HN 討論</a></p>
+
+<h3>HashiCorp CI 系統遭入侵，HCP Terraform 暫停服務</h3>
+<p>HashiCorp 12 月 5 日發現 CI 系統有惡意活動，12 月 9 日更新說 HCP Terraform 環境內也發現未授權存取，已暫停服務以圍堵。公司稱目前沒有證據顯示已發布的版本或 signing key 被動過，自架的 Vault、Terraform、Consul 等不受影響。建議用戶檢查日誌中的入侵指標、用 lock file 鎖定 Terraform 依賴、暫時不要自動升級 HashiCorp 軟體。調查仍在進行。<a href="https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844">公告</a>｜<a href="https://news.ycombinator.com/item?id=50825254">HN 討論</a></p>
+
+<h3>Kodak 重新生產微縮膠捲</h3>
+<p>Kodak 宣布重返微縮膠捲（microfilm）生產，八款新配方產品即將上市，2027 年起由英國的 Genus 全球獨家經銷。Kodak 稱依檔案標準沖洗與保存可存放 500 年，理由是機構正在採用類比加數位的混合策略，以防網路攻擊與資料遺失；另外業界最後一家主要供應商已在 2025 年退出。對照上面幾則資安新聞，「不需要任何軟體就能讀」的媒介突然顯得很合理。<a href="https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/">新聞稿</a>｜<a href="https://news.ycombinator.com/item?id=50818663">HN 討論</a></p>
+
+<h3>輕鬆一下：Shader 數學的十個等級</h3>
+<p>Xor 在 FragCoord.xyz 上的互動教學，把 shader 用到的數學從簡單到困難排成十級：四則運算（亮度、對比）、floor/fract 的階梯（像素化）、向量、內積與法向量（漫射光）、指數衰減、三角函數、矩陣、位元運算（把多個通道塞進一個整數）、screen-space 導數（反鋸齒、normal mapping），最後是解析積分（不用 ray march 的高度霧）。做 rendering 或 Gaussian splatting 的人應該會對後兩級很有感。<a href="https://fragcoord.xyz/t/tf1bv2g5">原文</a>｜<a href="https://news.ycombinator.com/item?id=50780575">HN 討論</a></p>
+</article>
+</body>
+</html>

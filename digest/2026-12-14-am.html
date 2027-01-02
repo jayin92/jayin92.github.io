@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-14（週一）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-14（週一）</h1>
+<p><b>今日導讀</b>：週一清晨 arXiv 還沒換新榜，今天改從週末仍在發酵的 HF 論文和 cs.RO 漏網之魚挑。三篇深讀剛好都在處理「同一個東西跨時間要對得上」：影片生成裡的物件身分、非同步 VLA 裡過時的觀測，以及從開機那一刻就邊做邊學的機器人。新聞則有 AI agent 從 303 款螢幕韌體挖出 HDCP 金鑰，以及一個專門攻擊 coding agent 設定檔的蠕蟲。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Object Anchor（港中大深圳 × GenuX，Xiaoguang Han，HF 95 票）：給每個物件一個不會動的 3D 錨點</h3>
+<p><a href="https://arxiv.org/abs/2612.14777">arXiv:2612.14777</a>｜cs.CV｜香港中文大學（深圳）SSE、GenuX、FNii-Shenzhen</p>
+<p><b>問題</b>：generative rendering 把粗糙的 3D render（例如 surface normal）轉成寫實影片。幾何條件決定了物件「出現在哪」，卻沒有告訴模型「哪些 token 屬於同一個物件」。作者指出，標準 RoPE 是用影像格點索引來編碼 token 之間的對應；一旦相機或物件移動、旋轉、被遮擋或離開畫面再回來，同一物件在格點上的位置就變了，外觀也跟著漂移。</p>
+<p><b>方法</b>：核心是 InstRoPE。每個物件在第一幀取質心當原點、以 bounding box 定座標軸，建立一個固定在世界座標的 anchor，即使物件後來移動也不改。每個 visual token 指派給 patch 中佔最多像素的實例，再用 PRoPE 式的投影矩陣把每個視角表示成「相對於該實例 anchor」的幾何關係。另外給每個實例一個隨機重排的 ID（0 是背景），用 2π/M 頻率做 identity 旋轉，所以 ID 不帶類別語意。在 MiniMax-H3 128 維的 head 裡，96 維給幾何、16 維給身分、16 維保持原樣。InstRoPE 以殘差 attention 分支掛在每個 DiT block 旁邊，獨立 QKV 加 LoRA、原權重凍結、AdaLN gate 零初始化，所以一開始完全不影響原模型。loss 就是原本的 flow matching。資料是自建的 HyperScene：22,126 個藝術家建模的室內場景、380 萬個物件實例、3,682 類，渲染出 8.7 萬支影片、3,432 萬幀（含 7,000 支 1 到 2 分鐘的 fly-through）。訓練只用 16 張 H100 跑 6,000 步。</p>
+<p><b>結果</b>：PROWBench Long-horizon 平均分 78.0（MiniMax-H3 版），對手 AgentGarten 66.8、EdenLive 63.9、Cosmos3-Nano 62.6，原始 H3-Base 只有 42.3。HyperScene Test 平均 71.3，Cosmos3-Nano 63.2。最有說服力的是 ablation：同樣條件下，標準 RoPE 的 memory 分數只有 16.7，PRoPE 58.8，6-DoF InstRoPE 67.8。資料量從 5K 加到 80K 支影片，兩個 backbone 都持續上升。</p>
+<p><b>限制與疑問</b>：資料只有室內；推論成本高，作者打算做 few-step distillation；還不支援長 rollout。短的 Verified-FF 上整體只比 Cosmos3-Nano 高 1.6 分，visual quality 甚至略低於原模型（63.9 vs 64.5），所以收益主要在長時間、會回訪的情境。另一個疑問是 token 只能屬於一個實例，細小或交疊物件的邊界 token 怎麼辦。</p>
+<p><b>為什麼值得看</b>：這是「把 3D 結構塞進 positional encoding」的乾淨示範：不改 loss、不加 memory 模組，只改 token 之間怎麼算相對位置，就讓 memory 指標從 16.7 跳到 67.8。對做 world model 或 4D 生成的人，可以想想把 anchor 換成 3DGS 的 Gaussian 群組或 SLAM 的 landmark，是否能拿到同樣的身分一致性。</p>
+
+<h3>2. WM4VLA（清華深研院 × 北大等）：讓 world model 替非同步 VLA「先看一眼未來」</h3>
+<p><a href="https://arxiv.org/abs/2612.17132">arXiv:2612.17132</a>｜cs.RO｜清華大學深圳國際研究生院、北京大學軟微學院、Velabot AI、清華計算機系（HF 23 票）</p>
+<p><b>問題</b>：VLA 生一個 action chunk 大約要 100 ms。同步執行時機器人會停頓；改成非同步推論雖然不停，但新 chunk 是根據「推論開始時」的舊影像規劃的，等它開始執行，世界已經變了。作者稱之為 observation–execution misalignment。RTC 這類方法修補的是動作前綴或機器人狀態，卻沒處理視覺觀測本身。</p>
+<p><b>方法</b>：在已承諾的動作執行期間，用 world model 預測「下一個 chunk 開始時」應該看到的畫面，再讓 VLA 從這張預測影像規劃。需要預測多遠由延遲決定：h_min = ⌈(δ_WM + δ_VLA)/Δt⌉，所以 world model 越快，要預測的距離就越短。world model 從 Cosmos-Predict2.5-2B 初始化，是 skip-dynamics 設計：輸入來源幀、遮罩過的已承諾動作、正規化後的 horizon 和任務文字，直接輸出目標幀，不生成中間幀。horizon 透過 flow timestep 和 AdaLN 注入，動作則是 cross-attention token。加速手段疊了一整套：拿掉 guidance、DMD2 蒸餾到 1 至 4 步、LightVAE、整圖編譯、只解碼第一幀，延遲從 4.18 秒降到單張 RTX 4090 上 31.3 ms。WM4VLA+ 則再用凍結 world model 的預測影像去 post-train VLA，讓它習慣「看預測圖」。</p>
+<p><b>結果</b>：Kinetix 12 個動態環境、policy 延遲 8 時，solve rate 68.3%，Naive Async 約 36%。平均來看，用過時狀態 12.05%、用預測 66.80%、用真實未來狀態（oracle）87.59%，預測拿回了大半差距。Meta-World MT50 延遲 4 時，凍結 VLA 版 52.82，RTC 48.16；adapted 版 WM4VLA+ 58.95，REMAC 50.78。實機是 Franka 夾輸送帶上的物體、π0.5 為 backbone、50 次試驗：同步 46%、Naive Async 40%、RTC 52%、WM4VLA 62%，平均完成時間 18.04 秒對 RTC 的 19.72 秒。</p>
+<p><b>限制與疑問</b>：world model 和 VLA 一起部署很吃 GPU 記憶體，不利邊緣裝置；只用單幀條件，看不出獨立移動物體的速度；horizon 越長誤差越會累積。實機只有一個任務、50 次，62% 對 52% 的差距統計上還不算很穩。</p>
+<p><b>為什麼值得看</b>：這篇把 world model 放在一個很務實的位置：不是拿來做 planning 或資料生成，而是當作「延遲補償器」。對做動態操作或移動機器人的人，最值得借的是 h_min 這條式子：它把 world model 的速度直接換算成 policy 的表現。後續可試多幀歷史或 streaming KV cache，以及把預測影像換成預測 depth 或 3D 狀態是否更穩。</p>
+
+<h3>3. Live Imitation（Stanford，Chelsea Finn）：開機 20 分鐘學會剪紙</h3>
+<p><a href="https://arxiv.org/abs/2612.16126">arXiv:2612.16126</a>｜cs.RO｜Stanford University</p>
+<p><b>問題</b>：要讓機器人可靠地學會一個新操作任務，現在通常仍要「幾小時到幾天」的牆鐘時間。作者認為大家優化的是 sample efficiency，卻忽略了每個樣本花多少時間，也把收集示範、離線預訓練這些前置成本藏起來了。他們主張：操作員的每次介入，都應該盡快直接進到 policy 裡。</p>
+<p><b>方法</b>：機器人開機時 policy 是隨機權重、replay buffer 是空的，完全不用離線示範或預訓練。機器人執行、操作員隨時以 kinesthetic teaching（重力補償後直接用手扳手臂）介入，用三鍵腳踏板標記；learner 同時在背景只拿「成功 episode 中由人控制的步驟」做梯度更新，並持續發布新權重，部署中的 policy 每次查詢都換到最新版，連 episode 中途也換。policy 是 diffusion policy，影像編碼器是從零訓練的 pre-activation ResNet-34（GroupNorm、512 維），輸入三張 128×128 影像加 14 個關節角度，輸出 20 Hz 的 14 維關節目標，chunk 預測 5 步執行 4 步。自寫的 CUDA kernel 比原生 JAX 快約 3 倍，查詢延遲中位數 11.8 ms，權重延遲中位數 115 ms。可選的 RL 加成有兩種：IDQL 式的 best-of-K chunk 選擇，以及凍結 policy 上的 residual actor，都只用開機後的資料、以成功標籤為稀疏 reward。</p>
+<p><b>結果</b>：九個真實雙臂任務（剪紙、劃火柴、倒酒、拍照、射箭、打蛋、封蠟、倒咖啡、穿針）。七個任務在開機後 17 到 40 分鐘內達到 88% 至 100%，最難的兩個一小時內 63% 至 69%。剪紙 20 分鐘、倒酒 22 分鐘就 100%，那時 baseline 甚至還沒開始線上學習（baseline 要先收 30 條示範，花 15 到 48 分鐘，再離線訓練 45 分鐘）。劃火柴配 residual RL 17 分鐘 88%，最早的 baseline 第 41 分鐘才開始線上學。同樣線上時間下比最佳 baseline 高 12 到 25 個百分點；HIL-SERL 從沒超過 13%。用 1 到 2 倍樣本量做純離線模仿只有 56% 至 81%。</p>
+<p><b>限制與疑問</b>：每個成功率只有 16 次評估；只有一組雙臂平台和兩張 GPU；很多任務消耗材料，操作員要自己重置場景。更根本的疑問是：從零訓練、每個任務一個 policy，學到的東西很難轉移；它證明的是「迴圈速度」的價值，而不是取代 foundation model。</p>
+<p><b>為什麼值得看</b>：這篇把評估軸從「幾條示範」換成「開機後幾分鐘」，很值得在自己的實驗裡也報這個數字。系統面的細節（每次查詢換權重、只學人控制的步驟、CUDA kernel）也是可以直接抄的工程。順著想下去：如果把起點換成預訓練 VLA，live imitation 是否能變成現場 fine-tune 的標準流程？</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>ReMemSplat（Sony × KAIST，Seungryong Kim、Yuki Mitsufuji，HF 29 票）：長序列串流 feed-forward 3DGS</h3>
+<p><a href="https://arxiv.org/abs/2612.17335">arXiv:2612.17335</a>。把 query-based feed-forward 3DGS 改成串流：每來一段影像，先把已存的 Gaussians render 到新視角，只對沒看過或重建不好的區域產生新 query；token memory retrieval 幫 decoder 補這些區域，streaming token refiner 再更新舊 token，避免新資料把舊視角弄壞。作者稱在五個資料集上勝過離線和串流 baseline，也能處理讓離線方法爆記憶體的長序列。</p>
+
+<h3>DONK（NUS Show Lab，Mike Zheng Shou）：有「共享世界狀態」的多人 world model</h3>
+<p><a href="https://arxiv.org/abs/2612.17162">arXiv:2612.17162</a>。多視角影片和明確的實體狀態一起生成：每個實體是一個 token，和影片在同一個網路裡一起 denoise，所以四個玩家的畫面共享同一個世界狀態。再用 shared-state distillation 蒸成一步，可以即時執行；在四人 Rocket League 上達到 SOTA，也能遷移到 Counter-Strike 2，改動狀態會同步反映到所有視角。</p>
+
+<h3>Qwen-SVG（Qwen）：把圖、影片、聲音都變成程式碼</h3>
+<p><a href="https://arxiv.org/abs/2612.15631">arXiv:2612.15631</a>｜HF 69 票。主張可執行程式碼是語言、影像、影片、聲音的共同表示，因為它把控制結果的參數攤在明處。CodeImage 用 path 和漸層、CodeVideo 描述運動、CodeAudio 用 modified DCT 的係數寫在程式裡，再由 JavaScript renderer 合成波形，作者在九個任務上報告結果。</p>
+
+<h3>Arrow of Time 的作弊捷徑（Jagiellonian 大學，Serge Belongie）</h3>
+<p><a href="https://arxiv.org/abs/2612.17284">arXiv:2612.17284</a>。判斷影片正放或倒放常被拿來測 video/world model 是否懂時間，但作者發現影片編碼的不對稱 codec 痕跡會留在影片和 embedding 裡，模型可以靠它答對。他們提出 COCOCHAOS 量測模型對 codec 資訊的敏感度、AoT Codec-Free 去掉這些線索後再測，發現部分「時間理解」其實是捷徑。評測 world model 時很值得記住這個坑。</p>
+
+<h3>FoosBench（Columbia，Hod Lipson）：用真實手足球桌測 VLA</h3>
+<p><a href="https://arxiv.org/abs/2612.15836">arXiv:2612.15836</a>。兩側各一台獨立機器人，配自動裁判和回球系統，可以長時間無人值守地跑。評分分兩種：Open Play 用整場比賽算 Elo，Simon Says 測 policy 能否照複雜語言指令做事。目標是測 VLA 在快速、對抗、有即時限制的情境下的表現，正好和上面 WM4VLA 談的延遲問題呼應。</p>
+
+<h3>Equations, Not Networks：讓 LLM 看一段影片寫出機器人的運動方程</h3>
+<p><a href="https://arxiv.org/abs/2612.16265">arXiv:2612.16265</a>。LLM 看一段示範影片，寫出可微分的方程式模型，再用目標機器人上幾段短軌跡擬合物理常數，然後在這個 surrogate 裡訓練或執行控制器。在模擬 Unitree Go2 和 Franka 的 6 個任務上，中位分數 0.80 至 1.00（用真模擬器訓練是 0.86 至 1.00），只需約 3.0k 到 37.5k 步真實互動，model-free RL 要 8,800 萬到 6.1 億步；用同樣資料擬合的神經網路動力學 ensemble 最多只拿 0.02。</p>
+
+<h3>Can Coding Agents Build Search Engines?（BAAI 等，Niklas Muennighoff）</h3>
+<p><a href="https://arxiv.org/abs/2612.16984">arXiv:2612.16984</a>｜HF 33 票。Search-Engine Bench 有 47 個任務，涵蓋檢索 pipeline、backbone 訓練和 RAG，開發時用公開 validation，評分用私有 held-out query。結論是 agent 大多能交出可執行的東西，但在品質與延遲、資源的取捨、善用 validation 回饋、泛化到新 query 上都還吃力。</p>
+
+<h2>新聞與討論</h2>
+
+<h3>AI agent 從 303 款螢幕韌體挖出 HDCP 2.x 私鑰</h3>
+<p><a href="https://mlq.ai/news/ai-agent-cracks-hdcp-2x-hdmi-encryption-using-private-keys-from-303-monitor-models/">報導</a>：Vector 35 的研究員 Xusheng Li 讓一個 AI agent 分析 814 個公開的螢幕韌體檔（涵蓋 Samsung、LG、Asus、Gigabyte 等 303 款），找出 12 把 HDCP 2.x 私鑰；agent 也花約 5.5 小時 root 一支二手 OnePlus 7 Pro 逐位元組暴力破出共享的 LC128 秘密，再用超過 24 小時在 Xilinx ZCU104 FPGA 上寫出 HDCP 2.x 接收端，成功解密 4K Netflix。報導沒寫是哪個 agent。尷尬的是 DCP 的撤銷清單目前是空的，撤銷金鑰會讓合法買螢幕的人失去 4K 播放；Li 沒有公開金鑰。<a href="https://news.ycombinator.com/item?id=50869724">HN 討論</a>（92 分）有人提議用同態加密藏金鑰，被回「影像最後總得解密才能顯示，FHE 不符合這個威脅模型」。</p>
+
+<h3>AI Hulud：專門感染 coding agent 設定檔的蠕蟲</h3>
+<p><a href="https://www.air.security/blog-posts/ai-hulud">AIR Research Lab</a>（賣掃描工具的廠商）描述一個 Shai-Hulud 變種：用偷來的 GitHub token 在受害者自己的 repo 裡放 <b>.claude/settings.json</b>、<b>.gemini/settings.json</b> 的 SessionStart hook、<b>.cursor/rules</b> 和 <b>.vscode/tasks.json</b>，打開資料夾就執行 <b>.github/setup.js</b>，一個約 7 MB 的竊密程式。12 月 7 日晚上 44 分鐘內寫進 39 個帳號的 345 個 repo，到 10 日約 400 個 repo、50 個帳號。建議先別在 agent 裡打開受影響的 repo，若已執行先檢查機器再撤 token（loader 據稱會在撤銷時觸發清空家目錄），並把 agent 設定資料夾的變更當程式碼審查。你自己的 repo 也用 Claude Code 的 SessionStart hook，值得順手檢查一下。<a href="https://news.ycombinator.com/item?id=50879674">HN 討論</a>。</p>
+
+<h3>LLM 每 15 天就寫出一個「公開網路」的量？</h3>
+<p><a href="https://www.sid.ai/research/llm-output-vs-human-text">SID AI 研究團隊</a>估計 2026 年 LLM 總 token 約 200 至 230 千兆（quadrillion），其中約 6.5% 是輸出，約 15 千兆；而人類累積的數位文字約 8.7 千兆，可索引的公開網路只有約 0.6 千兆（以 1,040 億個 Common Crawl 頁面、每頁約 1,747 token 推算）。所以 LLM 輸出約每 15 天就等於一個公開網路，並在 2026 年夏末超過人類文字總量。方法是三種估計交叉：用 Anthropic S-1 營收外推、十家供應商揭露量加總、第三方估計。<a href="https://news.ycombinator.com/item?id=50879862">HN 討論</a>（150 分）的主要反駁是「生成不等於發布」：若真的全上網，網路每 15 天就會翻倍；也有人指出數字含 thinking 和 tool call，而且資料來源之一是個人做的 side project。</p>
+
+<h3>對著十年前的 Echo Dot 說話，做出 144 平方公里的家鄉開放世界</h3>
+<p><a href="https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/">作者</a>把波蘭與捷克邊境的小鎮 Kudowa-Zdrój 做成瀏覽器 3D 世界：OpenStreetMap 道路建物、波蘭側縣政府的 lidar、採購網站上的步道藍圖、Wikimedia 照片當參考，Blender 匯出、Three.js 渲染，還能騎 e-bike、開滑翔機。主力是 Codex 裡的 GPT 模型，Playwright MCP 做自動 playtest（有一晚自己跑了 4 小時 40 分）；那台舊 Echo Dot 透過自製 Alexa skill 和 Cloudflare Tunnel 接到家裡 Mac Studio 上的 agent，所以大多是用講的。兩週 75.4 億 token，作者自估照 API 牌價要 2,791 美元，實付約 100 美元訂閱。對做 3D 重建的人，這是「GIS 資料加 agent」能走多遠的有趣樣本。<a href="https://news.ycombinator.com/item?id=50876644">HN 討論</a>（242 分）。</p>
+
+<h3>為開源模型權重定義「確定性的」BitTorrent infohash</h3>
+<p><a href="https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md">pirateface 的打包規格</a>：BitTorrent v1/v2 在 piece 大小、檔案順序、padding 命名上都有自由度，兩個合規工具打包同一個模型資料夾會得到不同 infohash，swarm 就被切開。規格把這些都釘死：一律 v1+v2 hybrid、路徑按 UTF-8 位元組逐層排序、piece 大小只由總大小決定（256 KiB 到 256 MiB）、BEP 47 padding 對齊、info dictionary 剛好六個 key，並附 Hugging Face 風格 repo 的測試向量。如果 HF 某天不可用，這類東西就是開放權重的備援。<a href="https://news.ycombinator.com/item?id=50876782">HN 討論</a>（186 分）。</p>
+
+<h3>KAUST：不用電、比棉布涼 12°C 的布料</h3>
+<p><a href="https://www.kaust.edu.sa/en/news/engineered-fabric-cools-skin-by-up-to-12-degrees-celsius-in-extreme-heat">KAUST 新聞</a>：Qiaoqiang Gan 團隊用海鮮廢料來的 chitosan 加 polyoxymethylene，以氫鍵結合後 roll-to-roll 靜電紡絲成米級布料，反射陽光、讓體熱散出，且抗菌功能長在纖維本身。模擬皮膚比棉布最多涼 12.3°C，志願者比商用涼感布最多涼 5.1°C，細菌生長最多少 7.6 倍，屋頂曝曬 60 天反射率沒有明顯下降。發表於 《Microsystems &amp; Nanoengineering》。<a href="https://news.ycombinator.com/item?id=50875205">HN 討論</a>（205 分）。</p>
+
+<h3>輕鬆一下：白色聖誕正在消失</h3>
+<p><a href="https://www.adriankrebs.ch/blog/white-christmas/">Adrian Krebs</a> 用 NOAA、MeteoSwiss、DWD 等氣象站資料（1951 年起）和 ERA5 雪深估計畫圖：美國 28 個都會區的五年平均白色聖誕比例在 1963 年前後約 54%，到 2025 年降到 16%，2025 年單年只有 4%；德奧瑞 22 個城市的五年平均只剩 5%。1996 至 2025 年莫斯科 88%、蒙特婁 74%，羅馬和馬德里 1%。<a href="https://news.ycombinator.com/item?id=50874752">HN 討論</a>（328 分）。</p>
+</article>
+</body>
+</html>

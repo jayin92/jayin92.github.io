@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 晚報｜2026-12-18（週五）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 晚報｜2026-12-18（週五）</h1>
+<p><b>今日導讀</b>：今晚的主題是「把機器人系統變便宜」。三篇深度閱讀各從一個角度砍成本：RoboForcing 把跨 embodiment 的動作條件世界模型蒸餾成 4 步串流生成；PEAR-Go 讓用文字推理控制機器人的大模型少想 78% 的 token；DirectAct 則乾脆把 flow matching action expert 的去噪拿掉，一次前向就輸出整段動作。新聞部分有 DeepMind 用 AI agent 證明 libsignal 的機器碼安全性、一個知識截止在 1999 年底的 20B 模型，以及用 ESP32 的 Wi-Fi 射頻跑 LTE 的瘋狂專案。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. RoboForcing（Riemann Dynamics × NTU × 上海交大 × 中科大 × 港中文 × 清華，HF 17 票）：人手和夾爪共用一種動作語言的串流世界模型</h3>
+<p><a href="https://arxiv.org/abs/2612.28590">arXiv 2612.28590</a>｜cs.CV / cs.RO｜Runjia Qian、Yuhan Zhou 等 23 位作者，通訊作者為 Yangguang Li</p>
+<p><b>問題</b>：action-conditioned video world model 想同時吃人類第一人稱影片和各種機器人資料，卻卡在兩件事：人手和夾爪的動作空間、相機配置都不同；而且自回歸生成太慢，無法當成即時互動的模擬器。</p>
+<p><b>方法</b>：關鍵是一個共用的動作表示。作者把 MANO 手部關節點與夾爪 keypoint 用每幀相機位姿投影到影像平面，共 42 個 slot（左右各 21 個），每個 slot 做成 Gaussian heatmap，再加上手部區域與 keypoint 存在與否兩個 channel，成為 44 維特徵。一個小 MLP 經由 zero-init 投影和 gate，把這些特徵注入 48 層 backbone 的每一層之前，訓練時有 0.5 機率關掉 keypoint 注入，讓模型也能只靠相機幾何生成。相機內外參則用 PRoPE 以相對射影變換放進 attention。Backbone 是 single-stream DiT MoE：hidden 2048、128 個 routed expert（top-8）加一個 shared expert，總參數 30.09B、每個 token 約 2.91B active；VAE 為 16 channel，用 flow matching 訓練，手部區域的 loss 權重為 1 + 9·M_hand。資料池有 6.18M 個 clip、7,227 小時，其中 6,068 小時是機器人（模擬與真實的單臂、雙臂、humanoid、手持夾爪），1,159 小時是人類第一人稱影片。訓練分四階段：雙向 Bi-SFT → block-causal teacher forcing（把乾淨與加噪的同一段 clip 放進同一條序列，每個 chunk 一次前向就能對真實歷史訓練）→ consistency distillation 到 4 個取樣層級 → DMD。推論用 KV cache 串流生成，一次輸出 81 幀、24 fps 的 3.33 秒影片。</p>
+<p><b>結果</b>：在 99 個 held-out 案例上，Bi-SFT 全幀 PSNR 20.89，Causal-TF 19.56，4 步的 Causal-CD 20.28、Causal-DMD 20.01；keypoint 誤差 Causal-DMD 最低（0.075）。蒸餾後每段 clip 只要 101 次 block forward，teacher 是 1,621 次。在 30 個人手案例上與 Cosmos3 比較，keypoint 誤差 0.075 對 Cosmos3 Nano 的 0.230、Super 的 0.245，30 個案例全勝；對照組：WiLoR 在真實影片上量到 0.048，沒有 keypoint 條件的早期 checkpoint 則是 0.279。在機器人 benchmark 上 Causal-DMD 為 24.03 dB，比它的 teacher 高 1.03。</p>
+<p><b>限制與疑問</b>：論文沒有獨立的限制章節。從表格看，DMD 的全幀 PSNR 仍低於雙向模型與 CD，手部 PSNR 也輸 CD，蒸餾並非免費午餐。與 Cosmos3 的比較只有 30 例，且 Cosmos3 吃的是 57 維手部動作而不是 heatmap，指標又是以 WiLoR 偵測結果計算，對自家表示天生有利。PSNR 在生成任務上本來就粗糙，缺少下游 policy 評估或規劃成功率。</p>
+<p><b>為什麼值得看</b>：「把動作投影成影像平面上的 heatmap」是一個很乾淨的跨 embodiment 介面，和 Track Action Model 那類 point-track policy 是同一種思路。如果你在做人類影片轉機器人，可以直接借這個條件化方式；另一個值得追的問題是這種世界模型能否當 policy evaluator——今天快速瀏覽裡的 TwinTrial 正好說明這件事沒那麼簡單。</p>
+
+<h3>2. PEAR-Go（新加坡國立大學，Xinchao Wang 團隊，HF 35 票）：讓推理模型控制機器人時少想一點</h3>
+<p><a href="https://arxiv.org/abs/2612.29072">arXiv 2612.29072</a>｜cs.RO / cs.LG｜Zigeng Chen、Zhenxiong Tan、Ruonan Yu、Xinchao Wang（NUS）</p>
+<p><b>問題</b>：robot-use agent（RUA）是讓通用推理模型用文字描述動作來控制機器人。作者前作 PEAR 用二元成功獎勵做 RL 有效，但訓練 Qwen3.8-27B 要在 256 張 GPU 上花 33k H100 GPU-hours。他們認為二元獎勵兩頭都沒效率：分不出「差一點成功」和「毫無進展」，也分不出「簡短推理成功」和「長篇大論成功」。</p>
+<p><b>方法</b>：三個元件。（1）Atomic-Task Training：在夾爪開合處把示範切成短子任務，各有指令與成功判定，示範只提供起始狀態、從不提供動作，40 個任務得到 12,492 個起點，第一步「有學習訊號的 rollout」比例從 12% 提高到 40%。（2）Thinking Allowance Reward：成功的 rollout 獎勵為 r = 1/(1+E/s)，E 是超出每回合配額的思考 token 數；第一回合配額 3.5k、之後每回合 1k（取自 base model 的中位數），s 在第一階段為 8k、之後 16k；失敗為 0，成功者的負 advantage 截為 0。（3）Action-aware Context Dropping：只在推論時用，保留第一回合、最後一次夾爪動作那一回合及其後所有內容，丟掉更早的思考與影像，但保留動作和機器人狀態。訓練用 GRPO 式更新，每組 8 個 rollout，lr 1e-6，不用 KL、entropy bonus 和 clipping，三階段課程（原子任務 → 完整任務 → 加入長任務），16 張 B200 共約 3k GPU-hours。</p>
+<p><b>結果</b>：LIBERO 平均成功率 76.5%，PEAR 73.4%，base model 只有 1.3%；每回合生成 token 從 58.8k 降到 13.0k（−78%）。分項不全面領先：Goal 75.8 對 57.4 大勝，但 Spatial 80.0 輸給 85.6、Long 52.0 略輸 53.4。LIBERO-PRO 63.3% 對 61.8%（token 14.4k 對 72.0k），LIBERO-Plus 64.8% 對 60.7%。zero-shot 的 RoboLab-120 為 26.8% 對 20.4%（base 4.8%）。每個動作延遲在 LIBERO 是 6.3 秒，PEAR 37.6 秒；作者在自己硬體上用 PEAR 的配方跑相近時間只到 18.0%。消融中，前 32 步 TAR 的 rollout 平均 14.7k token、無 TAR 為 43.2k，成功率相近（23.0% 對 22.0%）。</p>
+<p><b>限制與疑問</b>：作者承認仍需要一個偶爾會成功的 base model，否則 RL 沒有訊號；而每個動作 5 到 6 秒的延遲離即時控制還很遠。另外 3k B200 對 33k H100 的比較混了硬體世代，雖然有在同硬體重跑 PEAR 的對照，但那只是「相近時間」下的比較。</p>
+<p><b>為什麼值得看</b>：這是「reasoning model 直接當 robot policy」路線裡少見認真算帳的工作。思考配額獎勵和按夾爪事件裁切 context 都很容易搬到其他 embodied agent 或 VLM 規劃器上；若要做低延遲版本，可以考慮讓長推理只在夾爪事件附近觸發，其餘時間交給小型 action head。</p>
+
+<h3>3. DirectAct（北京大學 × 南方科大 × NUS，Weihao Yu，HF 14 票）：action expert 其實不用去噪</h3>
+<p><a href="https://arxiv.org/abs/2612.29037">arXiv 2612.29037</a>｜cs.RO｜Yuanhao Guo、Junhao Tan、Hejun Zhang、Boxuan Dong、Bin Xiao、Weihao Yu（北大）、Junyi Hu（南方科大）、Zhenxiong Tan（NUS）</p>
+<p><b>問題</b>：從 π0 以來，VLA 和 world action model（WAM）的 action expert 大多用 flow matching 反覆去噪生成動作 chunk。這篇問了一個很直接的問題：直接回歸整個 chunk，能不能省下計算又不掉性能？</p>
+<p><b>方法</b>：幾乎不改架構。保留 conditioning backbone 和 action expert，拿掉 noise 輸入，在 action projection 之後把動作內容 embedding 設為 0，只靠 positional encoding 區分 chunk 內的每一步，時間輸入固定為 t=0；訓練目標是一次前向輸出整段示範動作，預設用 Huber loss（δ=1）。沒有 noise 取樣、沒有速度積分，也不需要 teacher 蒸餾。在兩種 backbone 上測：Fast-WAM（Wan2.2-TI2V-5B 影片 backbone 加約 1B 的 DiT action expert，保留影片預測 loss）與 π0.5 式 VLA（PaliGemma 加 Gemma-300M action expert）。資料為 RoboTwin 2.0 的 27,225 條軌跡、LIBERO 1,712 條示範，以及 1,000 條真實 Franka 示範。</p>
+<p><b>結果</b>：RoboTwin 上 10 步 flow matching 91.26%、DirectAct 91.03%，遠勝 one-step FM 的 79.06% 和 MeanFlow 的 79.14%。LIBERO 上 DirectAct 94.15%，高於 FM 的 93.48%，略低於 MeanFlow 的 94.65%。真實 Franka 四個任務各 50 次，FM 平均 89.5%、DirectAct 88.5%；翻支架（43 對 37）和裝籃（45 對 42）DirectAct 較好，圓柱插入（41 對 50）明顯較差。action expert 本身加速 7.74 到 9.47 倍，但整個 policy 只快 1.19 到 1.98 倍，因為大頭在 backbone。收斂也較快：RoboTwin Clean 在 15,000 次更新時 88.24% 對 FM 的 83.52%。</p>
+<p><b>限制與疑問</b>：最有意思的是多路徑實驗。若每個場景只有一種示範路徑，DirectAct 96.92% 勝過 FM 的 93.69%；但當同一場景同時出現兩種路徑，DirectAct 掉到 75.25%，FM 還有 90.56%——回歸會把兩種模式平均掉，這正是生成式 action head 存在的理由。把前 24 個動作換成專家前綴就能把它拉回 91.42%，說明問題出在一開始選哪條路。作者也承認只測了兩種架構、兩個模擬 benchmark 和四個真實任務，大規模預訓練與跨 embodiment 仍是未知。</p>
+<p><b>為什麼值得看</b>：這篇給了一個清楚的判準：資料多模態性低時，去噪多半是浪費；多模態性高時，它才有價值。做 VLA 的人可以先量自己資料在同一狀態下的動作分歧程度，再決定 action head 的形式；也可以試「先用離散 token 或短前綴決定模式，再直接回歸剩下的 chunk」的混合設計。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>WorldAtlas（Ming-Hsuan Yang、Felix Heide、Enze Xie 等，HF 49 票）：世界生成的統一 benchmark</h3>
+<p>把影片生成、相機控制生成、3D/4D 生成和可互動世界模型放進同一套評測：5,000 個影像條件規格、960 個記憶輸入、4,961 支參考影片，評生成品質、時空一致性、物理合理性、可控性與長時記憶。測了 44 個模型或變體，發現畫質高的模型常常相機控制差或動態不合理；19 個同時測 30 秒和 60 秒的模型裡，18 個動作準確度下降、17 個回訪重建能力下降。<a href="https://arxiv.org/abs/2612.29238">arXiv 2612.29238</a></p>
+
+<h3>COOK-E（Seungryong Kim、Yuke Zhu、Danfei Xu、Jiajun Wu、Marc Pollefeys 等，HF 43 票）：機器人幫忙做菜，反而更慢</h3>
+<p>五個長時程廚房任務的人機協作 benchmark，涵蓋序列與平行分工、精細操作、時間限制和共用資源，並用 VLM 加狀態引擎做出會調適的「人類夥伴」。在模擬與真實環境測試前沿 embodied agent 與 VLA，結果人機團隊平均表現不如人類單獨做；原因是操作不精確、規劃弱、推論延遲高，佔住共用工作空間、逼人類收拾殘局。指標除了完成度，還量了人類負擔與機器人貢獻。<a href="https://arxiv.org/abs/2612.27404">arXiv 2612.27404</a></p>
+
+<h3>Correlation Is Not Agreement（Yujun Shen、Bo Dai 等，Robbyant）：世界模型當 policy 評審不夠格</h3>
+<p>提出 TwinTrial 配對協定：在 Franka DROID 上對三個 policy 做 419 次真實試驗，與世界模型的模擬結果逐一對照，另外提出用人類第一人稱影片預訓練、不需相機校正的 Ego-100k。結論是世界模型可以把 policy 排對順序，卻有 46% 的判定是錯的，多半是把真實成功畫成失敗；閉迴路一致率只有 48–52%，而重複真實試驗間是 71%。人類影片預訓練與更長的 post-training 能減少假失敗。<a href="https://arxiv.org/abs/2612.26425">arXiv 2612.26425</a></p>
+
+<h3>Pelican-Sim 2.0（X-Humanoid，HF 11 票）：一個世界模型模擬導航、駕駛與操作</h3>
+<p>把全域移動與局部操作都表示成可組合的「動作影片」，用三流 diffusion transformer 分三階段訓練，涵蓋導航、自駕、機械臂操作與移動操作；另有 Agentic Keyframe Memory 檢索先前看過的場景與物體視角來引導生成。作者宣稱在 WorldOracle、WorldSimProbe、HTEWorld 上排名第一，並將釋出訓練程式與權重。<a href="https://arxiv.org/abs/2612.28983">arXiv 2612.28983</a></p>
+
+<h3>SceneCompiler（HF 12 票）：先編譯出簡化 3D 場景，再讓 VLM 回答空間問題</h3>
+<p>不需訓練：挑出和問題相關的少數幀，建一個可執行的簡化 3D 場景，再渲染出能顯示所問空間關係的視角交給 VLM。在 ReVSI 與 MMSI-Video-Bench 上搭配 GPT、Gemini、Qwen，準確度高於直接做影片 QA，推論成本約只有三分之一，並以更低成本追平或超過最強的免訓練方法。<a href="https://arxiv.org/abs/2612.26210">arXiv 2612.26210</a></p>
+
+<h3>StereoGraft（Dani Lischinski 等，HF 10 票）：不訓練就把文字生影片模型變成立體影片</h3>
+<p>觀察到從早期中間預測估出的深度，在細節出現前就已穩定，因此右眼視角可以從左眼取樣過程中「分枝」，用深度引導的 latent warping 生成；「donor chain」定期對齊共享表面，新露出的區域則保留右眼自己的預測。在 Wan 2.1 與 LTX-2.3 上測試，真實影片轉換的多視角不一致比最接近的免訓練基線少 18–22%，文字生立體影片的時間不到一半。<a href="https://arxiv.org/abs/2612.29130">arXiv 2612.29130</a></p>
+
+<h3>ActAlign（UTS，HF 7 票）：讓 VLA 的表徵懂動作</h3>
+<p>作者認為 VLA 在機器人起始狀態或相機視角改變時泛化差，是因為 VLM 表徵以物體和語意為中心、不懂動作。ActAlign 用動作 embedding 當稠密監督，透過 decoder 重建目標對齊表徵，且與 diffusion action head 共用 action decoder，讓對齊和動作生成在同一個 latent 空間；不需額外標註，在模擬與真實 benchmark 上都提升了泛化。<a href="https://arxiv.org/abs/2612.21677">arXiv 2612.21677</a></p>
+
+<h3>AutoCV-Bench（MBZUAI，Salman Khan、Ming-Hsuan Yang 等，HF 7 票）：前沿模型能自己做 CV 專案嗎</h3>
+<p>46 個應用層級的電腦視覺問題、六個領域，每題都有人類專家參考解與算力預算。測四個前沿模型兩種角色：獨立 agent 端到端開發，或當專家指導固定的 coding agent。前沿模型平均已達人類參考水準並勝過 coding agent 基線，但排名隨設定變動；作者也觀察到模型會直接「看」資料來修正 pipeline。<a href="https://arxiv.org/abs/2612.29408">arXiv 2612.29408</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>DeepMind 用 AI agent 證明 libsignal 機器碼層級的安全性</h3>
+<p>Swarat Chaudhuri、Pushmeet Kohli 等人提出 AlphaProof Code：人類和 AI 在 Lean 裡寫規格，自主 agent 寫機器可檢查的證明。對象是 Signal 協定參考實作 libsignal 未經修改、編譯後的 Arm 機器碼，產出約 400 萬行 Lean 證明，建立在約 15,000 行人工審過的 Signal 專用規格與一套可重用的 15,000 行 Arm 語意形式化上。作者稱這是廣泛部署的密碼實作第一次在未修改的編譯碼上取得安全證明；論文 56 頁，程式與證明開源於 google-deepmind/code-verification。<a href="https://arxiv.org/abs/2612.26424">論文</a>｜<a href="https://news.ycombinator.com/item?id=50946331">HN 討論</a></p>
+
+<h3>Relic-Y2K：一個以為自己活在 1999 年最後一天的 20B 模型</h3>
+<p>General Reasoning 從頭訓練的 20B 模型，用約一兆 token 的 2000 年前文本（公有領域書籍、早期網頁、政府文件、論文、程式碼），知識截止 1999-12-31，目的是拿來檢驗「在不知道答案時能否預測科學結果」。幾個有趣的測試：Higgs 質量中位數猜 94 GeV（實際 125.3）；LIGO 首次偵測有 79% 答中子星合併（實際是雙黑洞）；太陽微中子問題 5,000 個答案中只有 1 個提到正確的大混合角解；長期預測常常不比隨機好。權重開放在 Hugging Face。<a href="https://www.gr.inc/releases/relic">官方頁面</a>｜<a href="https://news.ycombinator.com/item?id=50946994">HN 討論</a></p>
+
+<h3>NoModem：在 5 美元的 ESP32-S3 上跑 LTE，不用數據機晶片也不用 SIM</h3>
+<p>把 ESP32-S3 的 Wi-Fi 射頻當 SDR 讀寫原始 I/Q，LTE 訊號處理部分來自 srsRAN，用 SoftSIM 取代 SIM 卡，最後變成一個有 IP、能開 UDP/TCP socket 的網路介面。目前接收端已能掃描 band 1、3、7 的基地台；連線只在實驗室的 10 MHz band 1 測試基地台上做過，最新測試 24 次全部成功。限制很多：MTU 80 bytes、上行每個小封包 0.4 到 2 秒、連線約一分鐘就斷線重連。作者強調未經授權在 LTE 頻段發射幾乎各地都違法，預設關閉發射。<a href="https://github.com/jonathanmuller/NoModem">GitHub</a>｜<a href="https://news.ycombinator.com/item?id=50947421">HN 討論</a></p>
+
+<h3>AI 拼回 FBI 證物裡的碎紙：89.7% 對 FBI 的 24.7%</h3>
+<p>作者拿司法部公開的 109 頁碎紙掃描 PDF，請 AI 模型切出每一條碎片並配對正反面，得到 17,637 個 cutout，再由多個 agent 對照 FBI 的部分重建與其他資料比對。結果放回了估計 9,772 片中的 8,768 片（約 89.7%），FBI 以 Matchmaker 工具的嘗試只放回約 24.7%。背面的文字行幫忙解決模糊配對，有一次交換兩條相似碎片後，正反面錯位從 436 像素降到約 3 像素。文章沒交代具體分割與匹配演算法，部分位置仍屬暫定。<a href="https://thijs.net/posts/epstein-files-unshredded">原文</a>｜<a href="https://news.ycombinator.com/item?id=50930817">HN 討論</a></p>
+
+<h3>Magnolia：歐洲營運的免費後量子 CA</h3>
+<p>由 Filippo Valsorda 等人在羅馬成立的 Geomys 營運，簽發 Merkle Tree Certificates（MTC）：一張 MTC 可以小到約 2,300 bytes，而 ML-DSA-44 的憑證鏈約 13.3 kB。透過 ACME 簽發，目前開發者可用實驗服務搭配 Chrome Canary 的測試根憑證庫，尚未進入任何正式 root store；Geomys 表示有資格在 Chrome Quantum Resistant Root Program 早期階段申請成為 MTC CA。<a href="https://blog.magnolia-ca.eu/hello/">公告</a>｜<a href="https://news.ycombinator.com/item?id=50942178">HN 討論</a></p>
+
+<h3>Pangram 的「誤判賞金」被領走了</h3>
+<p>AI 文字偵測公司 Pangram 懸賞 2,500 美元，徵求 2021 年前發表、至少 750 字、卻被判為 AI 機率 75% 以上的人類文本。得主先用小分類器加 43 個 subagent 掃過 2.14 億字網路小說與 3,460 萬個 Common Crawl 頁面，篩到 9,793 篇仍一無所獲；最後是靠直覺，在一個 2020 年的催眠腳本資料夾中找到合格的誤判。Pangram 認為萬分之一的誤判率主張仍成立，但新增了「重複、催眠式文本」這類錯誤，將在後續模型改善。<a href="https://www.pangram.com/blog/false-positive-bounty-update-2026">原文</a>｜<a href="https://news.ycombinator.com/item?id=50944080">HN 討論</a></p>
+
+<h3>機器學習課程還該教什麼？</h3>
+<p>Jörg Frochte 調查德國 134 所公立學校的 224 個入門 ML/AI 模組，主張在 agent 能做大部分應用工作後，「實作」的比重下降、「判斷」上升——設定分析目標、檢查結果、為結果負責。調查發現：列出產出目標的模組中有 59% 沒有要求學生評估或解讀結果；沒有任何模組把「和 naive baseline 比較」列為學習成果；只有 15% 的學程要求推導分析目標。建議之一是學校提供所有學生同一個 AI agent，並以不使用 agent 的口頭討論決定是否通過。<a href="https://arxiv.org/abs/2612.28743">論文</a>｜<a href="https://news.ycombinator.com/item?id=50948271">HN 討論</a></p>
+
+<h3>BX3D：在原版 NES 上「跑」3D 平台遊戲</h3>
+<p>Benj Edwards 的實驗性 3D 場景編碼：卡匣存 32 個相機角度的預先渲染視角，共用一個 8×8 tile 庫，NES 只追蹤角色位置、地面高度和相機方向來挑 tile；角色有 16 種 sprite 尺寸隨遠近切換，被山丘遮住的部分會遮罩。唯一的額外硬體是 MMC5 mapper，用它的逐 tile 調色盤做較平滑的明暗。本質上是把 3D 問題轉成「預算好的視角查表」，和 image-based rendering 的老思路相通。<a href="https://www.bxfoundry.com/bx3d/">專案頁</a>｜<a href="https://news.ycombinator.com/item?id=50935913">HN 討論</a></p>
+</article>
+</body>
+</html>

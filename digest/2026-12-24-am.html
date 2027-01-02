@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper &amp; News 早報｜2026-12-24（週四）</title>
+<style>
+body { max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.75;
+       font-family: system-ui, -apple-system, "Noto Sans TC", sans-serif; color: #1f2328; background: #fff; }
+a { color: #00796b; }
+h1 { line-height: 1.3; }
+h2 { margin-top: 2.5rem; border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+li { margin-bottom: .6rem; }
+@media (prefers-color-scheme: dark) { body { color: #e8eaed; background: #202124; } a { color: #4db6ac; } }
+</style>
+</head>
+<body>
+<article>
+<h1>Paper &amp; News 早報｜2026-12-24（週四）</h1>
+<p><b>今日導讀</b>：今天三篇深度閱讀講的是同一件事：生成模型很會畫，但需要一個「顯式的錨」才能記得住、做得對。Atlas 給影片世界模型一張邊生成邊維護的俯視地圖當記憶，ProxyEditor 先讓 coding agent 用 Three.js 把編輯排練成 3D 代理影片再交給影片模型渲染，KIT 則把生成的人類示範影片轉成「何時、何處接觸」的紀錄，讓人形機器人學會搬多個物件。arXiv 今天的新列表在台灣時間早上九點後才更新，所以快速瀏覽挑的是昨天列表裡還沒介紹過、以及 HF 上正熱的論文。</p>
+
+<h2>深度閱讀</h2>
+
+<h3>1. Atlas（Odyssey × Oxford × MBZUAI，Philip Torr）：讓影片世界模型邊走邊畫地圖，回頭時世界還是同一個</h3>
+<p><a href="https://arxiv.org/abs/2612.35528">arXiv:2612.35528</a> · cs.CV · Odyssey、University of Oxford、MBZUAI（第一作者 Alexander Pondaven 在 Odyssey 實習期間完成）。注意：這和月初介紹過的 World Labs Atlas 是不同的工作，只是同名。</p>
+<p><b>問題</b>：可互動的影片世界模型有個老毛病，角色轉一圈或走回原地時，看到的常常是另一個世界。常見的補法是把過去的影格存起來再檢索，但成本跟著「生成長度」而不是「世界大小」成長；存下來的影格也會過期，羊走開了，舊畫面裡牠還在。KV cache 類的記憶則是依時間排列，不是依空間。</p>
+<p><b>方法</b>：Atlas 從 Wan2.1-T2V-1.3B 初始化一個 Diffusion Transformer，同時生成第一人稱 RGB 畫面和一張示意性的俯視地圖，條件是角色的動作（靜止、前進、轉向或組合），解析度 256×256、20 fps。地圖涵蓋角色周圍 32×32 個方塊的視窗，存在一個世界座標的 map cache 裡（附二元有效遮罩）。另有一份外觀記憶，每個世界格子存一個 code，初始為中性灰的 VAE code；寫入靠一個學出來的 sigmoid gate（門檻 0.5），讀取借用地圖 token 的 key 加上 RoPE。關鍵的一步是：一個確定性的偵測器從生成出來的地圖裡找到角色標記，以此決定下一個視窗中心，所以記憶是「按位置」讀寫，不是按時間。重新進入視窗的已知格子會在去噪過程中被 inpaint 回去。訓練資料是 MineRL 產生的 Minecraft 平原村莊，81 幀片段，87 個世界（71 訓練、16 保留），7 種生物；分三階段（15k 雙向、3k causal、36k 記憶步），loss 是 flow matching 加權重 0.05 的 gate BCE，可見性標籤來自遊戲引擎、只在訓練時用。訓練時還會把 context 幀換成雜訊或模型自己生成的幀，逼模型真的去用記憶。</p>
+<p><b>結果</b>：評測用「Kept」指標（同一種生物是否重新出現）。在短轉、長轉、地圖內行走、走出地圖四個探針上，Atlas 是 1.00 / 1.00 / 0.77 / 0.42，FVD 160；PERSIST 即使拿到真實初始 3D voxel 狀態也只有 0.76 / 0.73 / 0.21 / 0.05（FVD 402），WorldMem 0.46 / 0.43 / 0.10 / 0.02，RGB KV cache 長轉時已掉到 0.01，WorldWeaver 幾乎全為 0。把 Atlas 的記憶關掉只剩 0.07 / 0.08 / 0.10 / 0.04，可見改善幾乎全來自記憶。動態場景中，回來的羊有 91% 保持原本顏色（無記憶時 31%）；多個角色可共用一份記憶。消融裡拿掉 write gate 或拿掉地圖傷害最大。走到 128 個方塊遠，Kept 仍在 0.25 到 0.38 之間，逐漸退化。</p>
+<p><b>限制與疑問</b>：作者自己承認，訓練用的是引擎渲染的地圖與可見性標籤，換到真實場景得先重建地圖；地圖上沒有明顯特徵的東西（小路、遠景）記不住，相似身分（馬和騾）會搞混，動態也只在有生成地圖的地方更新。我的疑問是：Minecraft 的方塊世界天然離散、俯視圖很好定義，換成連續、多層的室內或城市場景，「地圖」該長什麼樣子？</p>
+<p><b>為什麼值得看</b>：這篇把「世界記憶」從時間軸搬到空間軸，而且地圖本身是模型生成的，不是外掛的 SLAM。對做 3D 重建的人來說，自然的延伸是把那張示意地圖換成 feed-forward 重建（例如 VGGT 類）給出的 BEV 或稀疏 3D 表示；對做機器人的人，一張隨生成維護的俯視圖也正好是導航規劃可以直接讀的東西。</p>
+
+<h3>2. ProxyEditor（北大 × Kling AI Research × 港科廣 × 港大 × 中科院自動化所）：先用 3D 程式排練，再讓影片模型渲染</h3>
+<p><a href="https://arxiv.org/abs/2612.10888">arXiv:2612.10888</a>（v2）· cs.CV · Peking University、Kling AI Research（project lead）、HKUST (GZ)、HKU、CASIA</p>
+<p><b>問題</b>：現在的影片編輯器做換色、換物件這類空間與外觀編輯已經很穩，但遇到需要時間編排（多步動作的先後）、因果推理（推倒骨牌後會怎樣）、或參考另一段影片做結構轉移的任務，連封閉的前沿系統也常失手。作者認為原因是端到端編輯器把「時空規劃」和「像素合成」糾纏在一起。</p>
+<p><b>方法</b>：拆成兩階段。第一階段是 proxy compiler：多模態 coding agent（預設 Kimi K3.1 Pro）讀取標有座標的原始關鍵幀和指令，先寫 JSON 計畫，再寫一段在中性背景上的 Three.js 程式，用可重用的關節 rig 和關鍵幀動作，經 headless renderer 輸出一段 proxy 影片。流程是規劃、編譯、驗證、修補，最多四輪精確的 search-and-replace 修正；驗證時把原影片與 proxy 在關鍵事件時間點排成格子比對，並做 scope 稽核，避免把靜態場景也建進來。重點是「edit-local」：proxy 只表示要改變的結構，被編輯的角色、接觸、軌跡、形變和少量顏色提示，其餘全留在原影片裡。第二階段的渲染器是凍結的 open-weight MiniMax-H3（INT8，shifted rectified-flow 影片 transformer），只加 rank-32 LoRA；全程以原影片為條件，proxy 只在 20 步去噪的前 5 步（σ≈0.973）注入。訓練資料 ProxyTemp-5K 是 5,352 對內部語料的單軌「時間編輯」對，訓練一個 epoch、batch 24、AdamW 1e-4；離線 proxy 是讓 agent 看著真實目標建的。</p>
+<p><b>結果</b>：OmniEdit-Bench（690 題，Gemini-3.1-Pro 以 0–5 分評）總分 3.34，比 H3-Open 的 2.62 高 27.2%，也高於 H3-Proprietary 3.06、Wan 3.0 3.02、Seedance 2.5 2.56、Kling 4.0 2.39。分軌看：時間軌 2.51（+93.2%，同域），推理軌 2.88（+45.8%）、參考軌 3.47（+25.1%）、空間軌 4.03（+7.2%）都是 zero-shot，空間軌略輸 Wan 3.0 的 4.09。PhyCoVE 物理編輯 joint success 14.1%，Seedance 2.5 為 12.0%；CoVEBench union accuracy 74.77，略低於 Wan 3.0 的 77.08。換用 GPT-6.2-Sol 當評審與主評審相關 r=0.996，盲測人類偏好對 Wan 3.0 淨勝 22.5%（Fleiss' κ=0.63）。消融很有意思：全場景 proxy 3.37 分、每段 $5.65，edit-local 3.34 分、每段 $0.28，便宜 20.2 倍；只用約 1,000 段訓練就到 3.23，超過全量資料的無 proxy LoRA（3.03）；把規劃器換成 Claude Opus 5.5 得 3.35。</p>
+<p><b>限制與疑問</b>：純外觀編輯不適合走 3D proxy；訓練語料是內部資料，主要結果仰賴 VLM 評審（雖然有第二評審與人評）。第一階段要跑多輪 agent，延遲不低，作者把蒸餾掉這一段列為未來工作。另外 proxy 是 agent 看著 ground truth 建的，推論時沒有這個便利，這中間的落差值得追問。</p>
+<p><b>為什麼值得看</b>：這是「程式當中介表示」路線在影片生成上很乾淨的一次驗證：可執行的 3D 程式負責物理與時序，影片模型只負責讓它看起來真。對 world model 和機器人研究的啟示很直接：同樣的 plan-in-3D、render-in-pixels 架構可以拿來生成對齊動作的示範影片，或者當作 VLA 的視覺想像，而 proxy 本身就是可檢查、可修改的計畫。</p>
+
+<h3>3. KIT: Keep-In-Touch（Stanford Mac Schwager × Rovo Labs）：從一段生成的人類影片，學會人形機器人的多物件搬運</h3>
+<p><a href="https://arxiv.org/abs/2612.37691">arXiv:2612.37691</a> · cs.RO · Stanford University、Rovo Labs</p>
+<p><b>問題</b>：為每個新的人形機器人 loco-manipulation 任務錄真人示範很貴，用影片模型從一張圖加一句指令生成示範便宜得多。但影片沒有接觸量測，3D 重建和 retarget 的誤差會讓手浮在物體上方或穿進去，policy 只好自己重新摸索怎麼抓。如果一隻手要先放開一個物件再去抓另一個（把箱子放上推車、再拉把手），問題更嚴重。</p>
+<p><b>方法</b>：GPT-6 Sol 把指令展開成有時間的動作序列，MiniMax H3 Max 依起訖畫面與提示生成 15 秒影片（指定 1.35 m 的角色）；SAM 3D 重建每個物件並依實測尺寸縮放。核心表示是「接觸紀錄」：哪個身體部位、和哪個物件（或地板）、在哪段時間、在物件座標系下的相對位姿。偵測規則是手距物件 3 cm 內（容許 25 cm 深度不確定）、相對速度低於 0.5 m/s、持續至少 0.25 秒。人體用 GVHMR 擬合 SMPL-X、HaMeR 估手、FoundationPose 加 SAM 2 遮罩對齊估物件位姿，再解一個 B-spline 修正讓身體同時符合影像關鍵點和接觸紀錄。用 UMR retarget 到 Unitree G1 加 Dex3 手，再以 Gauss–Newton 微調腰和手臂讓手腕對上接觸目標；MotionBricks 產生不同起始位置的接近動作。訓練端是一個 3×2048 的 MLP 可微 world model，預測機器人與物件狀態以及每對身體–物件的接觸負載；residual policy 疊在凍結的 SONIC tracker 上，透過 world model、接觸頭和 tracker 直接對 return 微分（延伸 SuperMimic 到多物件），reward 包含指定手–物件對的負載、手落在目標區域、手腕追蹤等。</p>
+<p><b>結果</b>：三個多物件任務各自只從一段生成影片學：傾斜拉手推車、立起拖行李箱、雙手推平板車。MuJoCo Warp 400 Hz 模擬、1,024 個平行環境，測試成功率 KIT 為 88.1 / 92.5 / 83.8%。拿 OmniRetarget 的參考動作配 KIT 的 reward 只有 47.5 / 17.2 / 75.9，GRAIL 是 0 / 3.1 / 65.0；兩個 baseline 用自己的 reward 全部是 0。參考動作品質（手部幀同時滿足距離與不穿透）KIT 99.1–99.8%，OmniRetarget 10.8–45.4%。同樣預算下的 PPO 一個都送不到，延長訓練後要 10.4 到 17.6 倍預算才第一次在驗證集送達。在 112 段 OMOMO 動捕搬箱上 KIT 通過 71.4%，baseline 最多 1.8%。每個 policy 平均 2.7 GPU 小時（單張 RTX PRO 6000 Blackwell）。消融最有說服力：拿掉接觸監督後送達率仍有 96–99%，但真正「用對的手抓住」的成功率掉到 0.3 / 32.2 / 0，只看送達率會選錯模型。實機在 G1 上展示了六個技能。</p>
+<p><b>限制與疑問</b>：每個技能只來自一段示範且需已知物件尺寸，對沒看過的形狀泛化未測；遮擋時要手動標接觸；實機依賴 OptiTrack 提供骨盆與物件位姿，也還沒有重複試驗的統計。</p>
+<p><b>為什麼值得看</b>：「生成影片當示範」最近很熱，這篇指出瓶頸其實在接觸，而不是動作的整體樣子，並用一個很簡單的結構化表示解掉。對做 HOI 重建或影片生成的人，這等於給了一個下游可量化的指標：生成的影片能不能產生可執行的接觸。下一步自然是讓影片模型直接輸出接觸，或用 ProxyEditor 那種 3D 代理先把接觸排好再渲染。</p>
+
+<h2>快速瀏覽</h2>
+
+<h3>Scaling RL in World Models for Generalist Embodied Agents</h3>
+<p>把預訓練的統一多模態模型 Omni 用第一人稱人類影片、UMI 錄製與真機軌跡微調成多視角、動作條件的 world model，再用 agent 自動建任務池（從錄影找任務、用影像編輯擴增初始場景、以 world model rollout 驗證），在 world model 裡平行 rollout、用 VLM reward 以 PPO 訓 VLA。任務數從 16 擴到 1,024、配 16,384 個初始場景，228 個沒見過的真機任務成功率從 RL 前的 41.58% 升到 70.70%，執行也更快、更聽指令。（Zhilong Zhang、Yang Yu、Ceyuan Yang 等）<a href="https://arxiv.org/abs/2612.35592">arXiv:2612.35592</a></p>
+
+<h3>The Pygmalion Problem：影片模型分不清海報上的人和真人</h3>
+<p>影片生成模型會讓照片海報、畫和雕像動起來，頻率和真人差不多：Cosmos 裡海報人物在 59% 的 rollout 中會動，真人 57%。作者發現 Wan2.2 的特徵其實幾乎能完美區分兩者，但「會不會動」在去噪最早、最吵的階段就決定了；免訓練的 sampler DRA 在這段時間把被描繪的內容錨住，讓「活過來」的比例在 Cosmos 從 52% 降到 7.8%、Wan2.2 從 65% 降到 0.6%。要機器手臂去拿只存在於海報上的物體，Cosmos 有 38% 會憑空變出一個可抓的實物。對拿影片模型當機器人 world model 的人，是個值得放進評測的失敗模式。<a href="https://arxiv.org/abs/2612.35704">arXiv:2612.35704</a></p>
+
+<h3>Learning a Spatial Memory Codec for Video World Models（Kfir Aberman、Or Patashnik）</h3>
+<p>和 Atlas 同題、不同解法：每段影片被壓成少量學出來的記憶條目，每條配一個記錄「在哪、何時被看到」的 landmark 索引；生成時先挑固定數量最相關的 landmark，再只讀對應條目。作者展示在視角改變與完整 U-turn 時仍保持一致，並能從近兩小時、遠超訓練長度的觀測中檢索。可以和 Atlas 的顯式地圖對照著讀。<a href="https://arxiv.org/abs/2612.36761">arXiv:2612.36761</a></p>
+
+<h3>FlashRobo：讓會「想」的 VLM policy 接近即時</h3>
+<p>開源 VLM 當機器人 policy 時平均每個決策產生超過 3,200 個推理 token，在 GB300 上也要 4 秒以上。FlashRobo 用三招：精簡推理的後訓練（token 降到 0.66 倍、成功率反升 4.4 點）、專用 draft model 做 multi-token prediction（接受長度 3.2 → 4.06）、擴展到雙 GPU 的 decode megakernel（每步 4.6 ms，SGLang 8.2 ms）。合起來 LIBERO 每個決策的思考時間從 18.2 秒降到 1.3 秒，約 1 Hz，整套開源。<a href="https://arxiv.org/abs/2612.36461">arXiv:2612.36461</a></p>
+
+<h3>MemSeek（Sehoon Ha 等）：會找東西、也記得東西在哪的人形 VLA</h3>
+<p>一個 whole-body VLA 從地圖錨定的物件記憶中選目標：視覺路徑靠隨頭部轉動的頸部相機學「搜尋」，有 gate 的記憶路徑學「回到視野外的已知目標」。收了 60 小時含全身、靈巧手與頸部動作的遙操作資料，讓真實 Unitree G1 在物件不全在視野內的場景中端平底鍋、推洗衣籃、踢球。初步試驗中學到的搜尋比腳本掃描快 39.8%，記憶找隱藏目標比 π0.5 快 64.2%。<a href="https://arxiv.org/abs/2612.36166">arXiv:2612.36166</a></p>
+
+<h3>Looped ConvNeXt（Anand Bhattad）：迴圈式視覺模型不需要 self-attention</h3>
+<p>重複套用同一組局部卷積，感受野每一輪都長大，不必加層加參數。參數相當時，Looped ConvNeXt 在 ImageNet-1K 上從 1 到 6 輪都贏過最強的 looped ViT：約 10 GFLOPs 下 12M 參數拿到 81.53%（looped ViT 79.50%）；DINO 自監督 3.39M 參數 k-NN 67.72% 對 66.66%，推論 FLOPs 少 38%；256×256 類別條件生成，104M 參數 FID 無 CFG 18.93 對 24.97、有 CFG 3.80 對 4.67。<a href="https://arxiv.org/abs/2612.37755">arXiv:2612.37755</a></p>
+
+<h3>TopoFT：讓 TRELLIS.2 生成拓撲乾淨的 mesh</h3>
+<p>TRELLIS.2 支援任意拓撲，代價是常出現 non-manifold 結構。作者定位問題主要出在 Stage-2 的 shape-SLat 生成，提出線上後訓練：把 mesh 層級的 group-relative advantage 拆成加總相等的 token 歸因，再用錨定的雙分支目標強化好的局部軌跡、壓制壞的。四個沒見過的基準上 non-manifold 邊、點和邊界邊都下降，激進 QEM 簡化的達標率從 52.7–91.0% 升到 95.8–99.4%，切片時的破牆比例從 15.7–22.9% 降到 8.0–14.5%。<a href="https://arxiv.org/abs/2612.36843">arXiv:2612.36843</a></p>
+
+<h2>新聞與討論</h2>
+
+<h3>Anthropic OSS Scanner 第一份成績單：85,077 份報告、21,337 個已修補</h3>
+<p>10 月上線的免費、需主動加入的開源漏洞掃描服務，目前 594 個專案加入；截至 12 月 15 日送出 85,077 份報告，維護者已修補 21,337 份，整體約 25%、高與嚴重等級約 35–36%（12,253 份中 4,378 份）。12 月抽查 100 個高與嚴重發現有 99 個達到揭露標準，維護者回報只有 3.5% 不是真 bug，約 84% 的報告附上經另一個 agent 檢查過的修補。案例之一是 OpenBSD fork 的競態條件：專家原以為無法利用，Claude Mythos Preview 花約 48 小時寫出可用的 root 提權 exploit。API 成本估計約 870 萬美元、每份約 79 美元。<a href="https://www.anthropic.com/research/oss-scanner-dec-2026">原文</a> · <a href="https://news.ycombinator.com/item?id=51025439">HN 討論</a>：QEMU 與 GNU coreutils 的維護者都說報告多半是真 bug，但寫得太冗長，有附 reproducer 時才省事；也有人擔心小專案從此依賴大型實驗室的免費掃描。</p>
+
+<h3>Show HN：追蹤 HN 上對各家 AI 實驗室與模型的情緒</h3>
+<p>作者用 Algolia API 抓 HN 留言、以自動分類器判斷正負（在約 100 則手標樣本上與人一致 92%），公司分數和模型分數分開算。2026 年 12 月 Anthropic 約 -34、OpenAI 約 -33，是最負面的兩家；Anthropic 從 4 月起急跌，Meta 從 -18 回升到 -9，DeepSeek 今年轉正。模型方面 Mistral 5（+68）、DeepSeek V4.1 Flash（+66）最受好評，32 個模型中有 20 個最新分數低於上市時，Opus 5.6 比 Opus 5.5 低 57 點。<a href="https://www.adriankrebs.ch/hn-lab-sentiment/">原文</a> · <a href="https://news.ycombinator.com/item?id=51026332">HN 討論</a>：留言多在質疑方法（100 則樣本太少、量沒有按作者正規化、實驗室會偷換服務中的模型），也有人指出「討厭公司、喜歡模型」本身就是有趣的訊號。</p>
+
+<h3>用一般 Rust 打贏手調 CUDA</h3>
+<p>VectorWare 把未修改的 CPU 風格 Rust 跑在 GPU 上：每個 std::thread 對應一個 warp、每個 SIMD lane 對應 warp 中的一條 lane。Smith–Waterman 序列比對的 hyalite 對上與 NVIDIA 工程師合作的 CUDASW++ 4.0，GB10 上 1,925 對 1,629 GCUPS（+18%），H100 和 B200 +16%，L40S +6%，A100 +4%，同時脈下耗電少 6–14%；BLAKE3 在 GB10 上調到 103.3 GB/s，約 CPU 的 3.3 倍。注意這是廠商文章，portable SIMD 仍需 nightly，訓練與推論還沒測。<a href="https://www.vectorware.com/blog/beating-cuda-with-ordinary-rust/">原文</a> · <a href="https://news.ycombinator.com/item?id=51025260">HN 討論</a>：最熱的爭論是「warp 是不是 SIMD 單元」，反方認為控制流、記憶體階層和暫存器配置都不同，硬當成一樣會寫出爛程式。</p>
+
+<h3>Show HN：Inferrax，在 23 GiB 裡跑 95B 的 MoE</h3>
+<p>一個 Rust 加 Metal 4.1 寫的 Apple Silicon 推論引擎，直接 mmap MLX 的 SafeTensors，不靠 Python、MLX 或 llama.cpp，並提供 OpenAI 與 Anthropic 相容的 API。塞進 Mistral Large 5（95B 總參、7B active）的方法是：共享權重載入時再量化成 MXFP4/NVFP4（約 4.3 → 2.3 GiB），routed experts 留在磁碟，每層 512 個中挑約 10 個、在 GPU 計算時平行讀入，放在固定大小的 LRU cache。作者自測 23 GiB 設定在 M5 Pro 上約 91 tok/s；Qwen4-35B-A3B 在 M5 Max 上約 183 tok/s，MLX 約 82。4-bit 格式的 top-1 token 一致率約 77%，精度代價不小。<a href="https://github.com/erfanzar/inferrex">原文</a> · <a href="https://news.ycombinator.com/item?id=51022963">HN 討論</a></p>
+
+<h3>Shellvetica：一個裝在字型檔裡的 Unix</h3>
+<p>eieio 做了一個以 TrueType 字型發佈的類 Unix 系統：裝上字型，在任何支援這套字型 shaping 的文字編輯器裡就能打 $ 開頭的指令，有 cut、grep、ed，還遵守檔案權限。字型裡沒有任何 JavaScript，全靠 shaping 規則運算；換行要打空格加反斜線，超過約 20 行可能因編輯器而耗盡記憶體。純粹好玩，也是對「字型 shaping 其實是一台計算機」的漂亮示範，今天 HN 第一名。<a href="https://eieio.games/shellvetica/">原文</a> · <a href="https://news.ycombinator.com/item?id=51025885">HN 討論</a></p>
+
+<h3>完全植入式人工耳蝸：麥克風、電池都藏進皮膚底下</h3>
+<p>Med-El 的 TICI Unico 9 月在歐洲上市，是第一個商用的完全植入式系統：皮下麥克風、頭骨上的處理器和不可更換的充電電池，充一小時可用一天、滿電最長 40 小時。Cochlear 第三代正在 92 人的試驗中，Envoy Medical 改用貼在砧骨上的壓電感測器、電池放胸口，10 名受試者 12 個月後字詞辨識從 15% 升到 53%。難點在於皮膚會吃掉高頻、提高靈敏度又會收到呼吸咀嚼聲，處理器只有幾百微瓦可用。<a href="https://spectrum.ieee.org/fully-implantable-cochlear-implant-device">原文</a> · <a href="https://news.ycombinator.com/item?id=51022222">HN 討論</a></p>
+
+<h3>東加押注海底火山地熱</h3>
+<p>東加目前最多 80% 電力來自進口柴油。西雅圖新創 Endurance Energy 要在距東加塔布島 40 到 50 公里的海底火山鑽井，用超過 250 ºC 的流體加熱加壓 CO2 推動放在海床上的渦輪，再以海纜送電；第一套 2 MW 預計 2027 年底，最多六套、約 12 MW，可供約 80% 尖峰需求。但先前在俄勒岡外海的 100 kW 試驗機啟動幾秒就因軟體 bug 和纜線絕緣滲水失效，Stanford 的 Roland Horne 也懷疑這麼多水下活動零件能否經濟運作。<a href="https://spectrum.ieee.org/tonga-offshore-geothermal">原文</a> · <a href="https://news.ycombinator.com/item?id=51006769">HN 討論</a></p>
+</article>
+</body>
+</html>
